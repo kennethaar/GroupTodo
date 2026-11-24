@@ -13,18 +13,35 @@ versions; wording not shown there still needs mockups. Add new rules to
 ## Order
 
 1. Patterns every view shares (V1)
-2. Waiting for (V2)
-3. Task details (V2)
-4. Projects (V2)
-5. Weekly review (V2)
-6. People and Organisations (V2)
-7. Report, Timeline and Hours (V2)
-8. Routines, Chores and Trackers (V2)
-9. Pages (V2)
-10. Settings (V2)
-11. Horizons (V1)
+2. Next (V2)
+3. Waiting for (V2)
+4. Task details (V2)
+5. Projects (V2)
+6. Weekly review (V2)
+7. People and Organisations (V2)
+8. Report, Timeline and Hours (V2)
+9. Routines, Chores and Trackers (V2)
+10. Pages (V2)
+11. Settings (V2)
+12. Horizons (V1)
+13. Book: off unless turned on
 
-Still open: Next, Book.
+## 1b. Next · V2 Balanced
+
+- `ctxBar()`: "I am at:" chips for contexts with open actions; one tap shows
+  only that context, kept per device in PREF.
+- List grouped by context, add row first (lands in the chosen context).
+- Board groups by state (To do · Doing · Waiting); the context is a chip that
+  opens a picker.
+- Readings List · Board · Agenda (Late, Today, Tomorrow, This week, Later);
+  Month and the context tools (List contexts, Sort contexts) in ⋯.
+
+## 13. Book · off unless turned on
+
+- Book stays in the code, but shows only when turned on as an add-on in
+  Settings › Your toolkit. It is not a level on the ladder.
+- Vaults that already have a book get it turned on, so nothing disappears.
+- No plugin system for now.
 
 ## 1. Patterns every view shares · V1 Minimal
 
@@ -57,20 +74,23 @@ Still open: Next, Book.
 - Date rows use the same five setters (CLAUDE.md entry points).
 - Repeat is one row opening the existing repeat picker.
 - More fold state kept in PREF.
-- User note: outlines must stay possible. See open questions.
+- Outlines stay: the panel shows the first level of steps. A step with its
+  own steps shows "▸ 3 steps", and "Open as outline" zooms into the task in
+  its page, where the full tree lives. The panel never shows a deep tree.
 
 ## 4. Projects · V2 Balanced
 
 - `projectRow()`: name, next action, exception chip ("1 late", "No next
   action", stale review), done/total.
-- `wipLine()` above the list when too many are active, linking to Review ›
-  Projects.
+- Every active project is visible in the list, one row each: no paging, no
+  "show more", no extra click to see more projects. David Allen counts 30–100
+  projects, often 50–75, for most people, so the list must scale to that.
+- No 3–5 WIP warning (it would always fire). Fewer is better, so the head only
+  shows the count ("62 active"). This replaces the CLAUDE.md WIP rule.
 - Board: Active · Waiting · Someday; Completed and Cancelled under a
   "Done ▸" fold column.
 - Readings: List · Board · ⋯ (Timeline, Reports). Weekly review leaves the
   readings. + New project is the add row; From a template in ⋯.
-- User note: 3–5 is far too few for some; no extra clicks per project.
-  See open questions.
 
 ## 5. Report, Timeline and Hours · V2 Balanced
 
@@ -132,8 +152,10 @@ Still open: Next, Book.
 
 ## Open questions
 
-- Next: not decided (recommended V2).
-- Book: user wants it out of core as a plugin. There is no plugin system yet.
-- Waiting for: where the follow-up deck lives; "filter by who is calling".
-- Projects: the WIP number, and what "no extra clicks" rules out.
-- Task details: how outlines (steps with their own steps) show in the panel.
+- Waiting for, proposed: the follow-up deck is a "Follow up" button in the
+  head, shown while anything is late, and the deck is also the Waiting for
+  step of the review. "Who are you talking to?" (type-ahead, or a person's
+  avatar) narrows Waiting, Next @agenda and that person's open tasks to one
+  person. A browser cannot see incoming calls, so it cannot pick the caller
+  for you.
+- CLAUDE.md's "WIP target of three to five" rule must change with Projects.
