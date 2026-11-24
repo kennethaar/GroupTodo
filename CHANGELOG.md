@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.4.0 - 2026-11-24
+
+- Journal: today opens with Needs you, but only when something does:
+  late work, waiting-fors past their follow-up day (or two weeks old), active
+  projects not reviewed for three weeks, and the weekly review when due.
+  Each says why it is there and has one action: Done, Ask, Review or Start
+  review. Deal with it and it goes. Under it, Add a task puts a task on
+  today. The day's head is the date, its arrows and View; Focus, Present,
+  Hide done and Light or dark wait under View. (#495)
+
 ## 2.3.0 - 2026-11-24
 
 - Next › List: a view's switch shows three ways to see it at most; the

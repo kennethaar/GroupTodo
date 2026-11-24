@@ -4471,6 +4471,47 @@ var GTD_TEST = (() => {
       ok(content().querySelectorAll(".vseg > button").length <= 3, "still three at most");
     } finally { go("projects", {sub: "list"}); go("next", {sub: "list"}); await settle(); }
   });
+  test("#495 Today opens with Needs you: late work, overdue waiting-fors, a stale project and the review", async () => {
+    const late = scratchProject("needs late", [["TODO", "Return the drill"]]);
+    const wait = scratchProject("needs wait", [["WAIT", "Quote from [[p/Testneeds Bob]]"]]);
+    const stale = scratchProject("needs stale", [["TODO", "Sketch the shed"]]);
+    setDue(getPage(late).blocks[0], shiftISO(T(), -3));
+    setDue(getPage(wait).blocks[0], shiftISO(T(), -2));
+    getPage(stale).props.reviewed = "[[" + shiftISO(T(), -40) + "]]";
+    for (const p of [late, wait, stale]) touch(p);
+    clearMemo();
+    const every = CFG.reviewEveryDays, was = needsYou;
+    try {
+      CFG.reviewEveryDays = 0;
+      go("today", {todayDay: null, todayWho: null}); await settle();
+      const band = content().querySelector(".needsband");
+      ok(band, "a Needs you band");
+      const head = content().querySelector(".todayhead");
+      ok(band.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_PRECEDING, "under the day's heading");
+      for (const [w, what] of [["Return the drill", "late work"], ["Quote from", "a waiting-for past its follow-up"],
+        [pageTitle(stale), "an active project not reviewed for weeks"], ["Weekly review", "the review, when due"]])
+        has(band.textContent, w, what);
+      const reviewRow = [...band.querySelectorAll(".nrow")].find(r => r.textContent.includes("Weekly review"));
+      eq(reviewRow.querySelectorAll("button:not(.tick)").length, 1, "one action per thing");
+      // The head: the date, ‹ ›, View ▾ only. Focus, Present and Hide done live under View.
+      const right = head.querySelector(".vhead-r");
+      ok(!right.querySelector(":scope > .focusbtn, :scope > .presentbtn, :scope > .presentwrap"), "no Focus or Present in the head");
+      const menu = head.querySelector("details.viewmenu");
+      ok(menu && /Focus/.test(menu.textContent) && /Present/.test(menu.textContent), "Focus and Present under View");
+      // Add a task heads the day's tasks, and lands on today.
+      const add = content().querySelector(".addrow");
+      ok(add && (band.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING), "Add a task, under the band");
+      has(add.textContent, "Today");
+      // A calm day: no band, no alarm.
+      needsYou = () => [];
+      render(); await settle();
+      ok(!content().querySelector(".needsband"), "nothing needs you: no band");
+    } finally {
+      needsYou = was; CFG.reviewEveryDays = every;
+      for (const p of [late, wait, stale]) removePage(p);
+      clearMemo(); go("today"); await settle();
+    }
+  });
   test("setBlockState to DONE, and undo puts it back", () => {
     const path = scratchProject("state", [["TODO", "Finish the thing"]]);
     const b = getPage(path).blocks[0];
@@ -9944,12 +9985,12 @@ var GTD_TEST = (() => {
     ok(menu, "a View menu");
     has(menu.querySelector("summary").textContent, "View");
     const words = [...menu.querySelectorAll("button")].map(b => b.textContent).join(" | ");
-    // #323 Focus stands in the top right corner; History is by the saved line, Help under the Timer.
-    for (const w of ["Focus", "History", "Help"]) ok(!words.includes(w), w + " is not in View: " + words);
-    // #445 Focus top right. #494 Light or dark is set once: under View, not in a heading or bar.
+    // #323 History is by the saved line, Help under the Timer.
+    for (const w of ["History", "Help"]) ok(!words.includes(w), w + " is not in View: " + words);
+    // #495 the head is the day, its arrows and View: Focus and Present wait under View; Light or dark too (#494).
     const r = head.querySelector(":scope > .vhead-r");
-    ok(r.lastElementChild && r.lastElementChild.classList.contains("focusbtn"), "Focus is the last thing in the heading, top right");
-    ok(menu.querySelector(".themebtn"), "Light or dark is under View (#494)");
+    ok(!r.querySelector(":scope > .focusbtn, :scope > .presentbtn"), "no Focus or Present in the head (#495)");
+    ok(/Focus/.test(words) && menu.querySelector(".themebtn"), "Focus and Light or dark are under View (#495, #494)");
   });
   test("#395 on a wide screen the Journal has no top bar; what it held moves, not goes", async () => {
     const bar = () => document.querySelector("header.top"), seen = n => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== "hidden";
@@ -9972,27 +10013,27 @@ var GTD_TEST = (() => {
       ok(Math.abs(mid(h1) - mid($("#btnBack").getBoundingClientRect())) <= 4,
         "the day's name on the line of Back and Forward: " + Math.round(mid(h1)) + " vs " + Math.round(mid($("#btnBack").getBoundingClientRect())) + " (#473)");
       ok(h1.left >= $("#btnFwd").getBoundingClientRect().right, "beside them, not under them (#473)");
-      ok(document.elementFromPoint(head.querySelector(".presentbtn").getBoundingClientRect().left + 5,
-        mid(head.querySelector(".presentbtn").getBoundingClientRect()))?.closest(".presentbtn"), "the unseen bar takes no click from the heading (#473)");
+      const vm = head.querySelector(".viewmenu > summary");
+      ok(document.elementFromPoint(vm.getBoundingClientRect().left + 5, mid(vm.getBoundingClientRect()))?.closest(".viewmenu"),
+        "the unseen bar takes no click from the heading (#473)");
       ok(seen($("#sideSearch")), "Search in the sidebar");
       // #323 Help floats in the bottom right corner, under the Timer.
       const help = $("#floatHelp"), timer = $("#timerFloat .nav-item.timer");
       ok(seen(help), "Help shows in the bottom right corner");
       ok(innerWidth - help.getBoundingClientRect().right < 40 && innerHeight - help.getBoundingClientRect().bottom < 40, "in the corner");
       ok(!timer || timer.getBoundingClientRect().bottom <= help.getBoundingClientRect().top + 1, "under the Timer");
-      focusCapture();   // what N does
-      ok(seen(bar()) && document.activeElement === $("#cap"), "N, to capture, brings the bar back with the caret in it");
-      ok(content().querySelector(".todayhead").getBoundingClientRect().top >= bar().getBoundingClientRect().bottom - 1,
-        "and the bar covers no heading (#473)");
-      $("#cap").blur();
+      focusCapture();   // what N does: since #495 Today has its own Add a task row
+      ok(document.activeElement === content().querySelector(".addrow input"), "N, to capture, goes to Today's Add a task (#494, #495)");
+      ok(!seen(bar().querySelector(".capture")), "so the bar stays away and covers no heading (#473)");
+      document.activeElement.blur();
       setSidebarHidden(true); render(); await settle();
       await sameSpot("sidebar folded");
       // #395 folded, the sidebar's way back shows; the capture line still does not.
       ok(seen($("#burger")), "with the sidebar hidden there is no way back to it");
       ok(!seen(bar().querySelector(".capture")), "the capture line shows once the sidebar is folded");
       focusCapture();
-      ok(seen(bar().querySelector(".capture")) && document.activeElement === $("#cap"), "N still brings the capture line");
-      $("#cap").blur();
+      ok(document.activeElement === content().querySelector(".addrow input"), "N still goes to Add a task");
+      document.activeElement.blur();
       setSidebarHidden(false);
       go("next"); await settle();
       ok(seen(bar()), "Next keeps its bar");
@@ -13559,7 +13600,7 @@ var GTD_TEST = (() => {
       out.click(); await settle();
       ok(!document.body.classList.contains("bookfocus"), "it leaves Focus");
       go("today"); await settle();
-      ok(!content().querySelector(".todayhead .viewmenu .focusbtn"), "the Journal's View menu does not hold Focus");
+      ok(content().querySelector(".todayhead .viewmenu .focusbtn"), "the Journal's Focus waits under View (#495)");
       // Two areas side by side: Focus keeps the one you write in, and only that one.
       const cards = () => [...content().querySelectorAll(".jview .jgrid > .jcard:not(.trkcol)")];
       LOADED.set(other, newRecord(other, Backends.memory(other)));

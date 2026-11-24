@@ -4,6 +4,19 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_HOLD = 2500;
 const NEWS_ANIM = {
+  "2.4.0#495": `
+    cap | Needs you
+    say | Today starts with what needs you.
+    + pg col
+    + h ln > pg | NEEDS YOU · 3
+    + a chip > pg | Late 2 days · Return the drill   Done
+    + b chip > pg | Waiting 9 days · Quote from Bob   Ask Bob
+    + c chip > pg | Review due · Weekly review   Start review
+    w 1200
+    p a
+    - a
+    say | Deal with one and it goes. On a calm day, no band.
+    w 1500`,
   "2.0.0#494": `
     cap | Add where you are
     say | Every list starts with Add a task.

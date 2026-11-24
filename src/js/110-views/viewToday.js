@@ -184,7 +184,12 @@ function viewToday() {
      day: somebody else's page, and trackers before the first. Focus stands
      top right, History by the saved line, Help under the Timer (#323). */
   const closeMenu = e => e.currentTarget.closest("details")?.removeAttribute("open");
+  /* #495 the head is the day, its arrows and View: Focus, Present and Hide
+     done are changed now and then, so they wait under View too. */
   const viewItems = [
+    !who ? focusButton("day") : null,
+    !who && daySpaces.includes(V.space) ? presentButton(dayPath(V.space)) : null,
+    hideSwitch(),
     // Set once, so not in the bar (#494): pick which light and dark under Settings › Styles.
     el("button", {class: "textbtn themebtn", onclick: () => toggleTheme()}, "Light or dark"),
     !who && !trkOn ? el("button", {class: "textbtn", onclick: () => { PREF.set("today.tab", "facts"); render(); }}, "Track this day") : null,
@@ -212,7 +217,6 @@ function viewToday() {
         who ? null : el("button", {class: "dayarrow dayimport", title: "Your calendars, meeting reminders and how to add one",
           onclick: () => openCalendars()}, svgIcon(ICON_DATE), " Calendar settings")),
       day !== today ? el("button", {class: "textbtn backtoday", onclick: () => toDay(null)}, "Back to today") : null),
-    wideOnly(hideSwitch()),
     viewMenu);
   head.classList.add("todayhead");
   // The arrows and Back to today stand by the day they move (#395).
@@ -234,8 +238,6 @@ function viewToday() {
     onclick: () => { JOURNAL_MORE_OPEN = !JOURNAL_MORE_OPEN; render(); }}, "⋯"));
   /* ▶ Present ▾ the day of the area you are in, beside Focus as on a page
      (#431); Focus stands last, in the top right corner (#323). */
-  if (!who && daySpaces.includes(V.space)) head.querySelector(".vhead-r").append(wideOnly(presentButton(dayPath(V.space))));
-  if (!who) head.querySelector(".vhead-r").append(wideOnly(focusButton("day")));
   if (day !== today) {
     head.classList.add("offday");
     head.querySelector("h1").after(el("span", {class: "sub"}, el("span", {class: "when"}, day < today ? "In the past" : "Ahead")));
@@ -248,6 +250,10 @@ function viewToday() {
   if (!who) { const cd = countdownStrip(); if (cd) c.append(cd); }
   if (!who) { const bdays = birthdayBox(); if (bdays) c.append(bdays); }
   if (!who) { const morning = morningBox(); if (morning) c.append(morning); }
+  /* #495 what needs you first, only when something does; then Add a task,
+     which puts it on today. */
+  if (!who && day === today) { const nb = needsBand(); if (nb) c.append(nb); }
+  if (!who && day === today) c.append(addTaskRow({}));
   /* What is due and the trackers are tabs: one open at a time, and pressing
      the open one again folds it away. */
   /* The @context tab with nothing in it says no more than the @context chip

@@ -477,6 +477,7 @@ js/65-gtd-scanners/resumeHeldHere.js
 js/65-gtd-scanners/resumeHeldTasks.js
 js/65-gtd-scanners/stuckActiveProjects.js
 js/65-gtd-scanners/stalestActiveProjects.js
+js/65-gtd-scanners/needsYou.js
 js/65-gtd-scanners/oldestTodosForContext.js
 js/65-gtd-scanners/contextList.js
 js/66-urgency/vars-URGENCY.js
@@ -2028,6 +2029,7 @@ js/110-views/openActionsOf.js
 js/110-views/openActionsByPerson.js
 js/110-views/todaySection.js
 js/110-views/vars-wideOnly.js
+js/110-views/needsBand.js
 js/110-views/viewToday.js
 js/110-views/vars-JW_MIN_PX.js
 js/110-views/jwShares.js

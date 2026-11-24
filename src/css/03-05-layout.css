@@ -12,7 +12,7 @@ body.sidebar-hidden #sidebar{display:none}
 }
 #main{display:flex;flex-direction:column;overflow:hidden;min-width:0;position:relative}
 #work{flex:1;display:flex;min-height:0}
-#content{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;padding:0 22px 96px}
+#content{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;padding:0 22px 96px;scrollbar-gutter:stable}
 /* A page docked beside the view, narrow and its own scroll. */
 #pagePane{width:min(var(--panew,400px),70vw);flex:none;overflow-y:auto;overflow-x:hidden;padding:0 18px 96px;
   border-left:1px solid var(--border);background:var(--bg)}
