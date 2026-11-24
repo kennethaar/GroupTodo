@@ -4,6 +4,19 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_HOLD = 2500;
 const NEWS_ANIM = {
+  "2.6.0#497": `
+    cap | Your toolkit
+    say | Turn on more when you want it.
+    + pg col
+    + a chip > pg | 1 Lists · Always on
+    + b chip > pg | 2 Organise · Turn on
+    + c chip > pg | 3 Outline · Turn on
+    + d chip > pg | 4 Present · Turn on
+    w 900
+    p d
+    t d | 4 Present · On
+    say | Each level on its own: Lists and Present, no GTD, works too.
+    w 1500`,
   "2.5.0#496": `
     cap | A calmer sidebar
     say | Today and Next first, then your Lists.
@@ -114,21 +127,5 @@ const NEWS_ANIM = {
     w 1200
     say | It stays bright when the next line comes.
     + b ln > pg | • Founded in 1946
-    w 1500`,
-  "1.212.0#485": `
-    cap | Your camera in the talk
-    say | Shift+C puts you on the slides. The slide picks where.
-    + pg col
-    + t ln > pg | Roadmap 2027
-    + v chip > pg | ● You, big behind the title
-    w 1500
-    say | A plain slide: you in a round bubble in the corner.
-    + b chip > pg | ◯ Bubble
-    s b | border-radius:999px
-    w 1500
-    say | The presenter window: Auto, or pick one for this slide.
-    + a chip > pg | Auto (Bubble)
-    + g chip > pg | Big
-    p g
     w 1500`,
 };

@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.6.0 - 2026-11-24
+
+- Settings: Your toolkit leads Settings, and shows on Today while a level
+  is off: Lists (always on), Organise (waiting for, projects, people, the
+  weekly review), Outline (the line tools) and Present, with Book as an
+  add-on. Each turns on and off on its own, so Lists and Present without
+  GTD works; Tour opens its help. A vault already in use has everything on,
+  so nothing goes away; a fresh start begins with Lists. (#497)
+
 ## 2.5.0 - 2026-11-24
 
 - Sidebar: shaped like To Do. Journal is called Today, and the day's own

@@ -976,6 +976,12 @@ js/90-view-state/vars-navList.js
 js/90-view-state/navShows.js
 js/90-view-state/navSay.js
 js/90-view-state/navMore.js
+js/90-view-state/vars-KIT_LEVELS.js
+js/90-view-state/kitState.js
+js/90-view-state/kitOn.js
+js/90-view-state/setKit.js
+js/90-view-state/applyKit.js
+js/90-view-state/toolkitCard.js
 js/90-view-state/renderNav.js
 js/90-view-state/vars-LOADING.js
 js/90-view-state/loadingTicker.js

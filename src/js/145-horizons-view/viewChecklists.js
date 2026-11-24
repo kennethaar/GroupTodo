@@ -7,6 +7,7 @@ function viewChecklists() {
   const v = vaultSettingsParts();
   const cal = calendarSettingsSection();
   const parts = [
+    ["toolkit", "Your toolkit", toolkitCard("settings")],   // #497 what the app does for you, first
     ["sync", "Vault & sync", v.sync],
     ["you", "You", v.you],
     ["styles", "Styles", styleSection()],

@@ -254,6 +254,9 @@ function viewToday() {
      which puts it on today. */
   if (!who && day === today) { const nb = needsBand(); if (nb) c.append(nb); }
   if (!who && day === today) c.append(addTaskRow({}));
+  // #497 Your toolkit, while a level is still off and until it is put away.
+  if (!who && day === today && PREF.get("kit.cardHidden") !== "1" && [...KIT_LEVELS, ...KIT_ADDONS].some(l => !kitOn(l.id)))
+    c.append(toolkitCard("today"));
   /* What is due and the trackers are tabs: one open at a time, and pressing
      the open one again folds it away. */
   /* The @context tab with nothing in it says no more than the @context chip

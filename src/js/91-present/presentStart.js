@@ -7,6 +7,7 @@
    as a choice in the slide preview does (#465). With `wait` it opens on the
    waiting screen, counting down to the page's starts:: (#486). */
 function presentStart(path, {root = null, on = false, presenter = false, step = null, wait = false} = {}) {
+  if (!kitOn("present")) { notify("Present is off. Turn it on in Settings › Your toolkit.", "info"); return; }
   presentStop();
   slidePeekHide();
   slidePresented(path, true);

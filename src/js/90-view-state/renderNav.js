@@ -1,4 +1,5 @@
 function renderNav() {
+  applyKit();   // #497 what is off in Your toolkit, on the body for CSS
   const me = whoAmI();
   $("#brandName").textContent = me || "Set your name";
   // #447 the logo stays GroupToDo's; your picture is its own button at the right.
@@ -32,6 +33,9 @@ function renderNav() {
     if (it === "pins") { nav.append(...navPins()); continue; }
     if (it.id === "timer") { if (floats) float.prepend(timerNavItem(it)); else nav.append(timerNavItem(it)); continue; }
     const here = state.view === it.id || (it.id === "projects" && state.view === "review" && !reviewShown);
+    // #497 the GTD places come with Organise; Book with its add-on.
+    if (!here && KIT_ORGANISE_NAV.includes(it.id) && !kitOn("organise")) continue;
+    if (!here && it.id === "book" && !kitOn("book")) continue;
     if (!here && !navShows(it)) continue;
     const into = it.more ? moreBox : nav;
     if (it.more && here) moreHere = true;

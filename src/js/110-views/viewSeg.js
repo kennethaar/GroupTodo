@@ -12,6 +12,8 @@ function viewSeg(view) {
   /* The contexts have no sidebar entry of their own (#312): their two readings
      are at the end of Next's switch. */
   if (view === "next") subs.push(...SUBS.contexts.map(([k, label]) => ["@ctx:" + k, label]));
+  // #497 without Organise a view is one list: its first reading, or the one you are on.
+  if (!kitOn("organise")) subs.splice(0, subs.length, ...subs.filter(([k], i) => i === 0 || k === cur).slice(0, 1));
   const pick = k => k === "@review" ? go("review") : k.startsWith("@ctx:") ? pickSub("contexts", k.slice(5)) : pickSub(view, k);
   const now = subs.find(([k]) => k === cur);
   let front = subs.slice(0, max);

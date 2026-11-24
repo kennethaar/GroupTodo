@@ -4471,6 +4471,51 @@ var GTD_TEST = (() => {
       ok(content().querySelectorAll(".vseg > button").length <= 3, "still three at most");
     } finally { go("projects", {sub: "list"}); go("next", {sub: "list"}); await settle(); }
   });
+  test("#497 Your toolkit: each level turns on alone, and gates the sidebar, readings, line tools and Present", async () => {
+    const kept = PREF.get("kit", null), labels = () => [...document.querySelectorAll("#nav .nav-item .lbl")].map(n => n.textContent);
+    try {
+      // An existing user starts with everything on: nothing they use goes away.
+      for (const k of ["organise", "outline", "present"]) ok(kitOn(k), k + " is on for a vault already in use");
+      ok(kitOn("lists"), "Lists is always on");
+      // Settings has the toolkit first, with four levels and Book.
+      go("checklists"); await settle();
+      const part = content().querySelector(".setpart");
+      eq(part.id, "set-toolkit", "Your toolkit leads Settings");
+      for (const w of ["Lists", "Organise", "Outline", "Present", "Book"]) has(part.textContent, w);
+      // Organise off: the GTD places leave the sidebar, and a view shows one reading.
+      setKit("organise", false); await settle();
+      const l = labels();
+      for (const w of ["Waiting for", "Projects", "People"]) ok(!l.includes(w), w + " is GTD: off with Organise: " + l);
+      ok(l.includes("Today") && l.includes("Next"), "Today and Next stay");
+      go("next", {sub: "list"}); await settle();
+      eq(content().querySelectorAll(".vhead .vseg > button").length, 1, "one way to see it");
+      ok(!content().querySelector(".vhead .vmore"), "and nothing under ⋯");
+      // Present stays on alone: mixed needs fit (Lists + Present, no GTD).
+      ok(kitOn("present") && !document.body.classList.contains("kit-no-present"), "Present on without Organise");
+      // Present off: its buttons go, and P does nothing but say where to turn it on.
+      setKit("present", false); await settle();
+      ok(document.body.classList.contains("kit-no-present"), "Present off");
+      document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      presentStart(journalPath(T())); await settle();
+      ok(!$("#deck .slide"), "no slides");
+      has($("#toasts").textContent, "Your toolkit", "it says where to turn it on");
+      // Outline off: the line tools go.
+      setKit("outline", false); await settle();
+      ok(document.body.classList.contains("kit-no-outline"), "Outline off");
+      // On Today, the card shows while something is off.
+      go("today", {todayDay: null}); await settle();
+      const card = content().querySelector(".toolkitcard");
+      ok(card, "Your toolkit on Today while a level is off");
+      const on = [...card.querySelectorAll("button")].find(b => b.textContent === "Turn on" && b.closest("[data-kit=present]"));
+      ok(on, "Turn on for Present");
+      on.click(); await settle();
+      ok(kitOn("present"), "turned on from the card");
+    } finally {
+      kept == null ? localStorage.removeItem("gtd.pref.kit") : PREF.set("kit", kept);
+      applyKit(); document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      renderNav(); go("today"); await settle();
+    }
+  });
   test("#496 the sidebar: Today, Next, Lists and More; a place arrives with its reason and stays", async () => {
     const keys = ["nav.seen", "nav.new", "nav.moreOpen", "pins"], kept = keys.map(k => [k, PREF.get(k, null)]);
     const labels = () => [...document.querySelectorAll("#nav > .nav-item .lbl")].map(n => n.textContent);
@@ -7660,7 +7705,8 @@ var GTD_TEST = (() => {
     });
     test("#397 Settings is the one place for setup: Vault & sync is a part of it, routines have a place of their own", async () => {
       const closeModals = () => { for (let i = 0; i < 4 && $("#modalRoot").firstChild; i++) closeModal(); };
-      const navLabels = () => [...document.querySelectorAll("#nav > .nav-item:not(.pin) .lbl")].map(n => n.textContent);
+      // #496 under More counts as in the sidebar too.
+      const navLabels = () => [...document.querySelectorAll("#nav > .nav-item:not(.pin) .lbl, #nav > .navmore > .nav-item .lbl")].map(n => n.textContent);
       try {
         // Every way to Vault & sync opens the Settings page, not a dialog beside it.
         openVaultDialog();
