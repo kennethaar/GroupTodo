@@ -77,7 +77,7 @@
 .sheetopt[aria-pressed="true"]::before{content:"✓"}
 .twinbanner,.fab{display:none}
 @media (max-width:640px){
-  .vseg{display:none}
+  .vseg,.vmore{display:none}
   .vsel{display:inline-grid}
   .projhead{flex-wrap:nowrap;align-items:center;margin-bottom:12px}
   .projhead.tagline .sub,.projhead .twinbtn,.projhead .newbtn{display:none}
@@ -190,3 +190,10 @@
 .crumbz b{color:var(--fg);font-size:17px}
 .jgrid{display:grid;gap:0 20px}
 .jcol{min-width:0}
+
+/* #494 the readings past three wait under ⋯ beside the switch. */
+.vmore{position:relative;align-self:center}
+.vmore>summary{list-style:none;padding:4px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);
+  color:var(--fg2);cursor:pointer;min-height:32px;display:grid;place-items:center}
+.vmore>summary::-webkit-details-marker{display:none}
+.vmore[open]>summary{background:var(--bg3)}

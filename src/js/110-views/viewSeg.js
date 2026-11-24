@@ -1,7 +1,9 @@
 /* The readings of a view, as one segmented control at the end of the heading. */
 /* On a phone the same readings are one dropdown, "List ▾", beside the title. */
+/* #494 three at most in the switch, the rest under ⋯. The reading you are on
+   always stands in the switch, so you see where you are. */
 function viewSeg(view) {
-  const cur = subNow();
+  const cur = subNow(), max = 3;
   const subs = SUBS[view].filter(([k]) => k === cur || subShown(view, k));
   /* The weekly review is a reading of Projects that has screens of its own:
      it opens as its own view. The way back sits above its title (vhead),
@@ -12,10 +14,20 @@ function viewSeg(view) {
   if (view === "next") subs.push(...SUBS.contexts.map(([k, label]) => ["@ctx:" + k, label]));
   const pick = k => k === "@review" ? go("review") : k.startsWith("@ctx:") ? pickSub("contexts", k.slice(5)) : pickSub(view, k);
   const now = subs.find(([k]) => k === cur);
+  let front = subs.slice(0, max);
+  if (now && !front.includes(now)) front = [...subs.slice(0, max - 1), now];
+  const rest = subs.filter(s => !front.includes(s));
+  const more = rest.length ? el("details", {class: "vmore",
+    onkeydown: e => { if (e.key === "Escape" && e.currentTarget.open) { e.currentTarget.removeAttribute("open"); e.currentTarget.querySelector("summary").focus(); } },
+    onfocusout: e => { if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) e.currentTarget.removeAttribute("open"); }},
+    el("summary", {class: "textbtn", title: "More ways to see it", "aria-label": "More ways to see it"}, "⋯"),
+    el("div", {class: "vmenu"}, ...rest.map(([k, label]) => el("button", {class: "textbtn",
+      onclick: e => { e.currentTarget.closest("details").removeAttribute("open"); pick(k); }}, label)))) : null;
   return el("span", {class: "vswitch"},
     el("div", {class: "vseg", role: "group", "aria-label": "View as"},
-      ...subs.map(([k, label]) => el("button", {"aria-pressed": String(cur === k),
+      ...front.map(([k, label]) => el("button", {"aria-pressed": String(cur === k),
         onclick: () => pick(k)}, label))),
+    more,
     el("span", {class: "vsel"}, el("span", {"aria-hidden": "true"}, (now ? now[1] : "") + " ", svgIcon(ICON_CARET)),
       fselect("View as", cur, subs, pick)));
 }

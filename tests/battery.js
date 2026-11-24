@@ -4034,7 +4034,8 @@ var GTD_TEST = (() => {
   });
   test("#312 #318 Next's view switch offers List contexts and Sort contexts; the way back sits above the title", () => {
     makeContext("Testswitchctx");
-    const segBtn = label => [...document.querySelectorAll("#content .vseg button")].find(b => b.textContent === label);
+    // #494 past three, a reading waits under ⋯, still in the switch.
+    const segBtn = label => [...document.querySelectorAll("#content .vswitch button")].find(b => b.textContent === label);
     const back = () => document.querySelector("#content .vback button");
     const backAbove = () => { const b = back(), h = document.querySelector("#content .vhead h1");
       return b && h && (b.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) && b.getBoundingClientRect().bottom <= h.getBoundingClientRect().top + 1; };
@@ -4431,6 +4432,44 @@ var GTD_TEST = (() => {
       ok(t.firstElementChild && t.firstElementChild.matches(".chip.ctx"), "the context chip leads the title");
       eq(t.textContent.replace(t.firstElementChild.textContent, "").trim(), "Call Bob about the tiles", "verb first, the context not said twice");
     } finally { if (card) card.remove(); removePage(path); clearMemo(); }
+  });
+  test("#494 a click on a task's words opens its details on the right; Escape closes them", async () => {
+    const path = scratchProject("details", [["TODO", "Paint the hallway [[c/home]]"]]);
+    clearMemo();
+    try {
+      go("next", {ctxFilter: null}); LIST_Q.set("next", "Paint the hallway"); render(); await settle();
+      const row = [...content().querySelectorAll(".task")].find(r => r.textContent.includes("Paint the hallway"));
+      row.querySelector(".t-title").click(); await settle();
+      const panel = $("#modalRoot .scrim.side");
+      ok(panel, "the details open beside the list");
+      ok(panel.querySelector(".modal, .box, aside, div").getBoundingClientRect().left > innerWidth / 2, "on the right");
+      document.activeElement.blur();
+      document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+      await settle();
+      ok(!$("#modalRoot .scrim.side"), "Escape closes them");
+    } finally { closeModal(); LIST_Q.delete("next"); removePage(path); clearMemo(); go("next"); }
+  });
+  test("#494 a view's switch shows at most three readings; the rest wait under ⋯", async () => {
+    try {
+      for (const v of ["next", "projects"]) {
+        go(v, {sub: "list"}); await settle();
+        const sw = content().querySelector(".vhead .vswitch");
+        const shown = sw.querySelectorAll(".vseg > button");
+        ok(shown.length <= 3, v + ": " + shown.length + " readings in the switch");
+        const more = sw.querySelector(".vmore");
+        ok(more && more.querySelectorAll("button").length > 0, v + ": the rest under ⋯");
+        ok(!/List contexts/.test(sw.querySelector(".vseg").textContent), v + ": the context tools are not readings in the switch");
+      }
+      // A reading from ⋯ opens, and then stands in the switch so you see where you are.
+      go("projects", {sub: "list"}); await settle();
+      const tl = [...content().querySelectorAll(".vmore button")].find(b => !b.textContent.startsWith("Weekly review"));
+      const label = tl.textContent;
+      tl.click(); await settle();
+      ok(subNow() !== "list", "the reading opened");
+      const on = content().querySelector(".vseg > button[aria-pressed=true]");
+      ok(on && on.textContent === label, "the reading you are on is in the switch");
+      ok(content().querySelectorAll(".vseg > button").length <= 3, "still three at most");
+    } finally { go("projects", {sub: "list"}); go("next", {sub: "list"}); await settle(); }
   });
   test("setBlockState to DONE, and undo puts it back", () => {
     const path = scratchProject("state", [["TODO", "Finish the thing"]]);
@@ -12856,7 +12895,7 @@ var GTD_TEST = (() => {
         withActions(30);
         ok(!navLabels().includes("Weekly review"), "not due, 30 to sort: not in the sidebar: " + navLabels());
         go("projects"); await settle();
-        ok([...content().querySelectorAll(".vseg button")].some(b => b.textContent.startsWith("Weekly review")),
+        ok([...content().querySelectorAll(".vswitch button")].some(b => b.textContent.startsWith("Weekly review")),
           "Projects still offers the review");
         go("today"); await settle();
         withActions(31);

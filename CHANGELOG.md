@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.3.0 - 2026-11-24
+
+- Next › List: a view's switch shows three ways to see it at most; the
+  rest wait under ⋯ beside it, and the one you are on always stands in the
+  switch. A click on a task opens its details on the right, and Escape now
+  closes them at once. (#494)
+
 ## 2.2.0 - 2026-11-24
 
 - Next › List: a row reads tick, context, then the words. A context written

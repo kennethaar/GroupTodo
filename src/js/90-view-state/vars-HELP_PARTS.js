@@ -155,6 +155,7 @@ const HELP = {
       ["?.focusbtn", "One action at a time, nothing else on screen."],
       ["?.twinbtn", "Actions with nearly the same words. Click to merge them."],
       [".vseg, .vsel", "Other ways to see the same actions."],
+      ["?.vmore", "More ways to see them, and the context tools."],
       ["?.nfiltbtn", "The filters. The number is how many are on."],
       ["?.fbar input[type=search]", "Filter by words."],
       ["?.nguess", "Phone: the context you seem to be in. Show all puts it away."],

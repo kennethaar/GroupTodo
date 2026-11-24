@@ -389,16 +389,8 @@ function showTaskDetail(path, block, space) {
                               : "Tell whoever it names where it stands. Alt+U on the line."))),
       el("div", {class: "field"}, el("div", {class: "fmthead"}, el("label", {}, "Notes"), formatBar(notes)), notes),
       el("div", {class: "field"}, trail)),
-    onKey: e => {
-      /* Escape hands the panel over to the grid rather than closing it. Once
-         the grid has it, the grid's own Escape hands it back, and the one after
-         that closes the panel as it always did, so nothing is taken away. */
-      if (e.key === "Escape" && !e.aroundLeft) {
-        const grid = $("#modalRoot") && $("#modalRoot").querySelector(".around");
-        if (grid && !grid.classList.contains("picking")) return aroundSelect(grid);
-      }
-      return false;
-    },
+    // #494 Escape closes the details, as anywhere: the grid is reached with Tab.
+    onKey: () => false,
     onClose: () => closeMenu(),
   });
 
