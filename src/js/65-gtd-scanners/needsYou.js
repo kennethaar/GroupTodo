@@ -14,5 +14,10 @@ function needsYou() {
   for (const p of stalestActiveProjects(Infinity))
     if (p.reviewedDate && p.idleDays >= 21) out.push({kind: "stale", path: p.path, title: p.title, days: p.idleDays});
   if (reviewDue()) out.push({kind: "review", days: daysSinceReview()});
+  /* #498 still only in this browser after the first day: a real risk to your
+     tasks, so it is an exception here, not grey text at the foot. */
+  if (!PREF.get("first.day")) PREF.set("first.day", today);
+  const onDisk = V.backend && (V.backend.kind === "fs" || V.backend.kind === "http");
+  if (!onDisk && PREF.get("first.day") < today && (coachDone("add") || nextActions().length)) out.push({kind: "where"});
   return out;
 }

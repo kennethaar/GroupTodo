@@ -4,8 +4,7 @@ function coachSteps() {
      asks, in the same order, so coming back to one of them is not a new idea.
      Crossing something off your own list is not a lesson anybody needs taught,
      so the third step ends at "added" and the strip itself is what gets ticked. */
-  const steps = [
-    {k: "who", done: coachDone("who") || hasFullName(whoAmI()), auto: hasFullName(whoAmI()),
+  const who = {k: "who", done: coachDone("who") || hasFullName(whoAmI()), auto: hasFullName(whoAmI()),
      label: "Who are you", cta: "Add name", redo: "Change name",
      hint: hasFullName(whoAmI()) ? "" : "your full name",
      why: "Your name goes on what you add and what you close. Two people called Kenneth is " +
@@ -13,16 +12,22 @@ function coachSteps() {
      act: () => promptInput({
        title: "Your name", value: whoAmI(), cta: "Save", label: "Full name",
        onSave: n => { setIdentity(n, Spaces.active); coachMark("who"); render(); },
-     })},
-    {k: "where", done: coachDone("where") || onDisk, auto: onDisk,
+     })};
+  const where = {k: "where", done: coachDone("where") || onDisk, auto: onDisk,
      label: "Where the files live", cta: "Choose folder", redo: "Change folder",
      hint: onDisk ? "" : "right now they live in this browser only",
      why: "Pick a folder and they become plain .md files there. Share the folder to share the list.",
-     act: () => openSpaceStorageSetup()},
-    {k: "add", done: coachDone("add"), label: "Add your first task",
-     hint: "type it in the box at the top and press Enter",
-     why: "Getting it out of your head and into GroupToDo. The system will grow with your needs."},
-  ];
+     act: () => openSpaceStorageSetup()};
+  const add = {k: "add", done: coachDone("add"), label: "Add your first task",
+     hint: "type it in Add a task and press Enter",
+     why: "Getting it out of your head and into GroupToDo. The system will grow with your needs."};
+  /* #498 a task within two seconds, as in To Do: the first task (or your To
+     Do lists) comes first; who you are and where the files live wait until
+     there is something to put a name on and to save. */
+  const steps = coachDone("add") ? [add, who, where] : [add,
+    {k: "todo", done: false, optional: true, label: "Coming from Microsoft To Do?", cta: "Bring my lists",
+     hint: "paste a list, or a CSV from Outlook Tasks",
+     why: "Your lists come along in three steps. Nothing changes in To Do.", act: () => openTodoImport()}];
   /* Once there is a task, the payoff: Next, where you pick what to do. Opening
      Next ticks it, so it is never a lesson in ticking (UX-002). */
   if (coachDone("add"))

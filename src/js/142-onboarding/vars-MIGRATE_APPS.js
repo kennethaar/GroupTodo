@@ -10,6 +10,8 @@ const MIGRATE_FOLDER_STEPS = [
   "Back here, add that folder as a new area.",
 ];
 const MIGRATE_APPS = [
+  // #498 its own three steps in the app, no download: see openTodoImport.
+  ["Microsoft To Do", []],
   ["Obsidian", ["In the importer, Choose vault or export folder: pick your Obsidian vault folder."]],
   ["Dynalist", ["In Dynalist, export your documents as OPML files into one folder.",
     "In the importer, Choose vault or export folder: pick that folder."]],

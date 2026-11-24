@@ -4471,6 +4471,67 @@ var GTD_TEST = (() => {
       ok(content().querySelectorAll(".vseg > button").length <= 3, "still three at most");
     } finally { go("projects", {sub: "list"}); go("next", {sub: "list"}); await settle(); }
   });
+  test("#498 Microsoft To Do: an Outlook Tasks CSV and a pasted list are read, mapped and brought in", async () => {
+    // Outlook's export: quoted fields, a comma inside one, a completed task, High priority, local dates.
+    const csv = "\"Subject\",\"Start Date\",\"Due Date\",\"Reminder On/Off\",\"Reminder Date\",\"Reminder Time\",\"Date Completed\",\"Priority\",\"Notes\",\"Status\"\r\n" +
+      "\"Buy tiles, grey\",,\"28.11.2026\",\"False\",,,,\"Normal\",\"The 30x30 ones\",\"Not Started\"\r\n" +
+      "\"Call the plumber\",,,\"True\",\"26.11.2026\",\"09:00:00\",,\"High\",,\"Not Started\"\r\n" +
+      "\"Order skip\",,,\"False\",,,\"20.11.2026\",\"Normal\",,\"Completed\"\r\n";
+    const [kitchen] = todoParseCsv(csv, "Kitchen");
+    eq(kitchen.name, "Kitchen");
+    eq(kitchen.tasks.map(t => t.title), ["Buy tiles, grey", "Call the plumber", "Order skip"]);
+    eq(kitchen.tasks[0].due, "2026-11-28", "a local date read as a day");
+    eq(kitchen.tasks[0].notes, "The 30x30 ones");
+    ok(kitchen.tasks[1].important, "High priority is Important");
+    eq([kitchen.tasks[1].remind.date, kitchen.tasks[1].remind.time], ["2026-11-26", "09:00"], "the reminder's day and time");
+    ok(kitchen.tasks[2].done, "Completed is done");
+    // A pasted list: a line ending in : starts a list, an indented line is a step, ★ is Important.
+    const pasted = todoParsePaste("Groceries:\nMilk\n  Low fat\nBread ★\n\nGarden:\nPrune the roses\n", "My list");
+    eq(pasted.map(l => l.name), ["Groceries", "Garden"]);
+    eq(pasted[0].tasks.map(t => [t.title, t.steps, !!t.important]), [["Milk", ["Low fat"], false], ["Bread", [], true]]);
+    eq(todoParsePaste("Wash the car\nPay rent", "Chores")[0].name, "Chores", "no header: the name you gave");
+    // Brought in: a List is a pinned project, a Project is not pinned, completed left out unless asked.
+    const keptPins = PREF.get("pins", null), made = [];
+    try {
+      kitchen.name = "Test498 Kitchen"; pasted[1].name = "Test498 Garden";
+      const res = todoImport([{list: kitchen, as: "list"}, {list: pasted[1], as: "project"}], {completed: false, important: true});
+      made.push(...res.paths);
+      eq([res.tasks, res.lists], [3, 2], "two of Kitchen's three (one was done) and the garden's one");
+      const kp = res.paths[0], blocks = getPage(kp).blocks;
+      eq(blocks.map(b => b.title), ["Buy tiles, grey", "Call the plumber #important"]);
+      eq(dueDate(blocks[0]), "2026-11-28", "due kept");
+      eq(blocks[0].children.map(c => c.title), ["The 30x30 ones"], "notes are a line under it");
+      ok(pins().some(p => p.path === kp), "a List is pinned: it is one of your Lists");
+      ok(!pins().some(p => p.path === res.paths[1]), "a Project is not");
+      // The wizard: three steps, Back on each, one main button, and the toast.
+      openTodoImport(); await settle();
+      const box = () => $("#modalRoot");
+      has(box().textContent, "Coming from Microsoft To Do?");
+      ok(/Paste a list/.test(box().textContent) && /CSV/.test(box().textContent), "paste or a CSV");
+      [...box().querySelectorAll("button")].find(b => /Paste a list/.test(b.textContent)).click(); await settle();
+      box().querySelector("textarea").value = "Test498 Errands:\nPost the parcel\n";
+      [...box().querySelectorAll("button")].find(b => b.textContent === "Next").click(); await settle();
+      has(box().textContent, "Here is what we found");
+      ok([...box().querySelectorAll("button")].some(b => /Back/.test(b.textContent)), "Back on the step");
+      ok(box().querySelector("select"), "pick what each list becomes");
+      document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      [...box().querySelectorAll("button")].find(b => /^Bring in/.test(b.textContent)).click(); await settle();
+      const left = box() && [...box().querySelectorAll("button")].find(b => /Later/.test(b.textContent));
+      if (left) { left.click(); await settle(); }
+      has($("#toasts").textContent, "Brought in 1 task in 1 list. Your To Do is unchanged.");
+      const errands = [...V.pages.keys()].find(p => pageTitle(p) === "Test498 Errands");
+      ok(errands, "the list is made"); made.push(errands);
+      eq(state.view, "today", "you land on Today");
+      // Offered where people look for it.
+      ok(MIGRATE_APPS.some(([n]) => n === "Microsoft To Do"), "in Coming from another app?");
+    } finally {
+      closeModal();
+      for (const p of made) if (p && V.pages.has(p)) removePage(p);
+      keptPins == null ? localStorage.removeItem("gtd.pref.pins") : PREF.set("pins", keptPins);
+      document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      clearMemo(); renderNav();
+    }
+  });
   test("#497 Your toolkit: each level turns on alone, and gates the sidebar, readings, line tools and Present", async () => {
     const kept = PREF.get("kit", null), labels = () => [...document.querySelectorAll("#nav .nav-item .lbl")].map(n => n.textContent);
     try {
@@ -15415,7 +15476,7 @@ var GTD_TEST = (() => {
       render(); await settle();
       const card = $("#content .migrate");
       ok(card, "the first Journal shows the card");
-      eq([...card.querySelectorAll(".migapp")].map(b => b.textContent), ["Obsidian", "Dynalist", "Logseq", "WorkFlowy"], "one button per app");
+      eq([...card.querySelectorAll(".migapp")].map(b => b.textContent), ["Microsoft To Do", "Obsidian", "Dynalist", "Logseq", "WorkFlowy"], "one button per app (Microsoft To Do since #498)");
       [...card.querySelectorAll(".migapp")].find(b => b.textContent === "Dynalist").click(); await settle();
       has($(".modal")?.textContent, "Bring your notes from Dynalist", "an app opens its steps");
       has($(".modal")?.textContent, "OPML", "Dynalist's steps start from its OPML export");

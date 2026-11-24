@@ -5,6 +5,18 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.7.0 - 2026-11-24
+
+- Coming from Microsoft To Do: bring your lists in three steps. Paste a
+  list, or choose CSV files from Outlook Tasks; say what each becomes (a
+  list, pinned in the sidebar, a project or a responsibility); then keep
+  them safe in a folder, or later. Steps become sub-tasks, Important
+  #important, notes a line under the task; due days and reminders keep
+  their day; done tasks stay behind unless you ask. Getting started now asks
+  for the first task (or your To Do lists) first, and your name and folder
+  after. Tasks still only in this browser after the first day show in Needs
+  you. (#498)
+
 ## 2.6.0 - 2026-11-24
 
 - Settings: Your toolkit leads Settings, and shows on Today while a level

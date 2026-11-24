@@ -304,3 +304,12 @@ button.coach-dot{background:none;padding:0;font:inherit;color:transparent}
 /* The once-only tip on how a waiting task reads best (#347): quiet, not an alert. */
 .waittip{margin:10px 0 0;padding:8px 10px;border-radius:6px;background:var(--accent-soft);color:var(--fg);font-size:12.5px;line-height:1.45}
 .waittip code{font-size:12px;overflow-wrap:anywhere}
+
+/* #498 Coming from Microsoft To Do: three steps, one main button, Back. */
+.tdimport p{color:var(--fg2);margin:0 0 12px}
+.tdimport .tdname{width:100%;margin-bottom:8px;padding:8px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--bg)}
+.tdimport .tdpaste{width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);font:inherit;resize:vertical}
+.tdimport .tdmap{width:100%;border-collapse:collapse;font-size:13.5px}
+.tdimport .tdmap td{padding:6px 4px;border-bottom:1px solid var(--border)}
+.tdimport .tdmap td:first-child{font-weight:600}
+.tdimport .tdfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}

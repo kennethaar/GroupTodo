@@ -22,6 +22,10 @@ function needsBand() {
         who ? act("Ask " + firstNameOf(who), () => openAskForUpdate(who, x.a.block))
             : act("Open", () => inSpace(x.a.space, () => openTaskDetail(x.a.path, x.a.block, x.a.space))));
     }
+    if (x.kind === "where") return el("div", {class: "nrow"},
+      el("span", {class: "why late"}, "Only in this browser"),
+      el("span", {class: "nwhat"}, "Your tasks are not in a folder yet"),
+      act("Choose folder", () => openSpaceStorageSetup()));
     if (x.kind === "stale") return el("div", {class: "nrow"},
       el("span", {class: "why stale"}, "Not reviewed " + weeks(x.days)),
       what(x.title, () => openPage(x.path)),

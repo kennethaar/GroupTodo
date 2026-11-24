@@ -2927,6 +2927,12 @@ js/141-area-checklist-dialogs/openRunHere.js
 js/141-area-checklist-dialogs/runListUnder.js
 js/142-onboarding/vars-MIGRATE_APPS.js
 js/142-onboarding/openMigrateSteps.js
+js/142-onboarding/csvRows.js
+js/142-onboarding/todoDate.js
+js/142-onboarding/todoParseCsv.js
+js/142-onboarding/todoParsePaste.js
+js/142-onboarding/todoImport.js
+js/142-onboarding/openTodoImport.js
 js/142-onboarding/migrateCard.js
 js/142-onboarding/openOnboarding.js
 js/142-onboarding/onboardNameField.js

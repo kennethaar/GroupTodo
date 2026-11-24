@@ -4,6 +4,19 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_HOLD = 2500;
 const NEWS_ANIM = {
+  "2.7.0#498": `
+    cap | Coming from Microsoft To Do?
+    say | Paste a list, or a CSV from Outlook Tasks.
+    + pg col
+    + a chip > pg | Groceries · 12 tasks · A list
+    + b chip > pg | Holiday plans · 5 tasks · A project
+    + c chip > pg | Bring in 17 tasks
+    w 1000
+    p c
+    - a
+    - b
+    t c | Brought in 17 tasks in 2 lists. Your To Do is unchanged.
+    w 1500`,
   "2.6.0#497": `
     cap | Your toolkit
     say | Turn on more when you want it.
