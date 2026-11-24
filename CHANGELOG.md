@@ -5,7 +5,7 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
-## 1.219.0 - 2026-11-24
+## 2.0.0 - 2026-11-24
 
 - Next › List: add where you are. Next, a context, a project's page and
   Projects each start with an Add a task row (Add a project on Projects).

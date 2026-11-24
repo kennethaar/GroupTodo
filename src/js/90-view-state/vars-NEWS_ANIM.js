@@ -4,7 +4,7 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_HOLD = 2500;
 const NEWS_ANIM = {
-  "1.219.0#494": `
+  "2.0.0#494": `
     cap | Add where you are
     say | Every list starts with Add a task.
     + pg col
