@@ -14,7 +14,7 @@ function viewToday() {
   // The date is in the picker; the weekday, which the picker does not say, goes beside the title.
   const dayName = iso => capitalise(parseISO(iso).toLocaleDateString(undefined, {weekday: "long"}));
   const jTitle = sp => nm + " " + sp + " journal";
-  const TODAY_TRAIL = {root: "Journal", rootGo: ["today", {jz: null}]};
+  const TODAY_TRAIL = {root: "Today", rootGo: ["today", {jz: null}]};
   const dayPath = sp => inSpace(sp, () => {
     const path = who ? journalPath(day, who) : day === today ? ensureJournal(day) : journalPath(day);
     // The routines that fall today come onto it as it is first shown (#105).
@@ -132,7 +132,7 @@ function viewToday() {
       const path = who ? null : dayPath(sp);
       return {id: "j:" + sp, title: jTitle(sp), space: sp, folded: lines + (lines === 1 ? " line" : " lines"),
         // The area's badge stands beside it, so the title does not say the area again (#160).
-        label: (who ? firstNameOf(who) + "'s journal" : "Journal"),
+        label: (who ? firstNameOf(who) + "'s notes" : "Notes"),   // #495 the day's own lines are its notes
         edit: path ? () => editAllText({space: sp, path, id: null}) : null,
         hint: who ? "you can read it, fold it and focus on a line" : "click a line to write, drag a bullet to move it",
         body: () => journalColumn(sp, day, who, Object.assign({title: jTitle(sp), parentGo: ["today", {jz: "j:" + sp}],
@@ -145,7 +145,7 @@ function viewToday() {
   if (z) {
     return el("div", {class: "wrap"},
       el("div", {class: "crumbz"},
-        el("button", {class: "textbtn", onclick: () => go("today", {jz: null})}, "⤶ Journal"),
+        el("button", {class: "textbtn", onclick: () => go("today", {jz: null})}, "⤶ Today"),
         el("span", {}, "›"), z.space ? spaceBadge(z.space) : null, el("b", {}, z.title),
         z.space && !who ? el("span", {style: "margin-left:auto"}, hideSwitch()) : null),
       z.body());
@@ -202,7 +202,7 @@ function viewToday() {
     onfocusout: e => { if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) e.currentTarget.removeAttribute("open"); }},
     el("summary", {class: "textbtn"}, "View", svgIcon(ICON_CARET)),
     el("div", {class: "vmenu"}, ...viewItems)) : null;
-  const head = vhead([el("span", {class: "tlong"}, longDay), el("span", {class: "tshort"}, "Journal")], null,
+  const head = vhead([el("span", {class: "tlong"}, longDay), el("span", {class: "tshort"}, "Today")], null,
     el("div", {class: "dayhold"},
       /* Calendar settings shows only while the calendar is open, and goes when
          focus leaves for anything but itself (#291). */

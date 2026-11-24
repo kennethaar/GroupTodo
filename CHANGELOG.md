@@ -5,6 +5,18 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.5.0 - 2026-11-24
+
+- Sidebar: shaped like To Do. Journal is called Today, and the day's own
+  lines sit under Notes. Today and Next come first, then your Lists: what
+  you pinned, and New list. Waiting for, Projects, People and the rest show
+  once they have something in them, say why the first time (Got it, or
+  Hide), and then stay. Organisations, Pages, Horizons, Routines, Trackers
+  and Book wait under More. A count shows when something is late; point at
+  a place for the rest. Pinning more than five says, once, that three to
+  five keeps your focus. A sidebar page that says Journal still means Today.
+  (#496)
+
 ## 2.4.0 - 2026-11-24
 
 - Journal: today opens with Needs you, but only when something does:

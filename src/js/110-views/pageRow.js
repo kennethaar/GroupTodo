@@ -1,7 +1,7 @@
 /* A day page of yours opens on Today at that day, beside the other areas'. */
 function pageRow(r) {
   const mine = r.kind === "journal" && myJournal(r.path);
-  return el("div", {class: "task", title: mine ? "Open this day in Journal" : "",
+  return el("div", {class: "task", title: mine ? "Open this day in Today" : "",
     onclick: () => mine ? go("today", isWeekPath(r.path) ? {sub: "week", todayWeek: baseName(r.path), todayWho: null, jz: null}
       : {sub: null, todayDay: baseName(r.path), todayWho: null, jz: null}) : previewPage(r.space, r.path)},
     kindDot(r.kind),

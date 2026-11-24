@@ -540,7 +540,7 @@ var GTD_TEST = (() => {
     const where = [...content().querySelectorAll(".dash-item .p")].map(n => n.textContent);
     ok(where.length, "no place under the hits");
     ok(where.every(w => !/\.md$|\//.test(w)), "a file path under a hit: " + where.find(w => /\.md$|\//.test(w)));
-    eq(placeName("journals/Kenneth Aar/" + todayISO() + ".md"), "Journal · Today");
+    eq(placeName("journals/Kenneth Aar/" + todayISO() + ".md"), "Day page · Today", "a day page, by its day (#496: the Journal is Today)");
     // #315: a hit says its context in its words, once, as in the Journal.
     const hit = [...content().querySelectorAll(".dash-item")].find(i => /@computer/.test(i.textContent));
     ok(hit && !hit.querySelector(".chip.ctx"), "a hit says its context twice");
@@ -4470,6 +4470,48 @@ var GTD_TEST = (() => {
       ok(on && on.textContent === label, "the reading you are on is in the switch");
       ok(content().querySelectorAll(".vseg > button").length <= 3, "still three at most");
     } finally { go("projects", {sub: "list"}); go("next", {sub: "list"}); await settle(); }
+  });
+  test("#496 the sidebar: Today, Next, Lists and More; a place arrives with its reason and stays", async () => {
+    const keys = ["nav.seen", "nav.new", "nav.moreOpen", "pins"], kept = keys.map(k => [k, PREF.get(k, null)]);
+    const labels = () => [...document.querySelectorAll("#nav > .nav-item .lbl")].map(n => n.textContent);
+    try {
+      go("next"); renderNav(); await settle();
+      const l = labels();
+      ok(l[0] === "Today" && l[1] === "Next", "Today and Next on top: " + l);
+      ok(!l.includes("Journal"), "Journal is called Today");
+      eq($("#nav .nav-head")?.textContent, "Lists", "a Lists group");
+      ok(l.includes("New list"), "with New list");
+      for (const w of ["Organisations", "Routines", "Horizons"]) ok(!l.includes(w), w + " waits under More: " + l);
+      ok($("#nav .navmorebtn"), "a More fold");
+      const nc = $('#nav .nav-item[data-nav="next"] .cnt');
+      ok(nc && nc.classList.contains("q"), "a count that needs nothing waits for the pointer");
+      // A place arrives with its reason, once.
+      PREF.set("nav.seen", JSON.stringify(navList("nav.seen").filter(x => x !== "waiting"))); PREF.set("nav.new", "[]");
+      renderNav();
+      const say = $('#nav .nav-item[data-nav="waiting"] + .navsay');
+      ok(say, "Waiting for arrives with a note");
+      has(say.textContent, "waiting on someone");
+      [...say.querySelectorAll("button")].find(b => b.textContent === "Got it").click();
+      ok(!$("#nav .navsay"), "Got it puts the note away");
+      // Once shown, a place stays, even with nothing in it (P19).
+      ok(navShows({id: "waiting", when: () => false}), "a place once shown stays");
+      ok(!navShows({id: "test496never", when: () => false}), "one never shown waits");
+      // New list starts a project.
+      [...document.querySelectorAll("#nav .nav-item")].find(b => b.textContent.includes("New list")).click(); await settle();
+      has($("#modalRoot").textContent, "Project name");
+      closeModal();
+      // A sixth pin says, once, that fewer keep focus; nothing is unpinned.
+      document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      const ps = [...V.pages.keys()].filter(p => !isJournalPath(p)).slice(0, 6).map(path => ({space: V.space || "", path}));
+      setPins(ps.slice(0, 5)); setPins(ps);
+      has($("#toasts").textContent, "3–5 keeps your focus");
+      eq(pins().length, 6, "nothing unpinned");
+    } finally {
+      closeModal();
+      for (const [k, v] of kept) v == null ? localStorage.removeItem("gtd.pref." + k) : PREF.set(k, v);
+      document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      renderNav();
+    }
   });
   test("#495 Today opens with Needs you: late work, overdue waiting-fors, a stale project and the review", async () => {
     const late = scratchProject("needs late", [["TODO", "Return the drill"]]);
@@ -10343,7 +10385,7 @@ var GTD_TEST = (() => {
   test("#160 the journal's title does not repeat the area its badge names", async () => {
     go("today");
     await settle();
-    eq(content().querySelector(".jcard:not(.trkcol) .jtitle").textContent, "Journal");
+    eq(content().querySelector(".jcard:not(.trkcol) .jtitle").textContent, "Notes", "the day's own lines are its notes (#495)");
     ok(content().querySelector(".jcard:not(.trkcol) .jhead .sp"), "the area's coloured badge stays");
   });
 
@@ -12848,7 +12890,8 @@ var GTD_TEST = (() => {
   /* ============================================================
      The sidebar, as a page in 8/ (#238)
      ============================================================ */
-  const navLabels = () => [...document.querySelectorAll("#nav > .nav-item:not(.pin) .lbl")].map(n => n.textContent);
+  // #496 under More counts as in the sidebar too.
+  const navLabels = () => [...document.querySelectorAll("#nav > .nav-item:not(.pin) .lbl, #nav > .navmore > .nav-item .lbl")].map(n => n.textContent);
   const withSidebarPage = async (text, fn) => {
     const was = getPage(SIDEBAR_PATH);
     try {
@@ -12875,14 +12918,16 @@ var GTD_TEST = (() => {
     "title:: sidebar\nhide:: Waiting for, Settings, contexts\n\n- Next\n- Journal\n- ---\n- Projects\n- Pages\n- People\n- ---\n- Trackers\n- Timer\n",
     () => {
       const l = navLabels();
-      ok(l.indexOf("Next") < l.indexOf("Journal"), "Next first: " + l);
+      // #496 the page still says Journal: that is Today now.
+      ok(l.indexOf("Next") < l.indexOf("Today"), "Next first: " + l);
       ok(!l.includes("Waiting for") && !l.includes("Contexts"), "hidden ones left out: " + l);
       ok(l.includes("Settings"), "Settings cannot be hidden");
-      ok(l.indexOf("Pages") < l.indexOf("People"), "Pages before People: " + l);
-      // Organisations is not named: it comes after People, where it sits by default.
-      eq(l[l.indexOf("People") + 1], "Organisations");
-      // Trackers and Timer form the foot group; Horizons, not named, joins Trackers, where it sits by default (#395).
+      // Pages and Organisations wait under More since #496; the page's order still holds.
       const o = navOrder();
+      ok(o.indexOf("pages") < o.indexOf("people"), "Pages before People: " + o);
+      // Organisations is not named: it comes after People, where it sits by default.
+      eq(o[o.indexOf("people") + 1], "orgs");
+      // Trackers and Timer form the foot group; Horizons, not named, joins Trackers, where it sits by default (#395).
       eq(o.slice(o.lastIndexOf(NAV_SEP) + 1).filter(id => id !== "horizons"), ["trackers", "timer"], "the foot group: " + o);
       ok(!checklistPages().includes(SIDEBAR_PATH), "not listed as a checklist");
     }));
@@ -12948,7 +12993,8 @@ var GTD_TEST = (() => {
         ok(navLabels().includes("Weekly review"), "29 left after sorting: still in the sidebar");
         const lastWas = getSetting("last_review"), cel = PREF.get("review.celebrate", "on"), play = window.starfieldPlay;
         const item = () => document.querySelector('#nav > .nav-item[data-nav="review"]');
-        const say = () => document.querySelector("#nav .navsay");
+        // #496 other places may say why they arrived: this is the review's own note.
+        const say = () => { const n = item()?.nextElementSibling; return n && n.matches(".navsay") ? n : null; };
         let shown = null;
         const markDone = async () => {
           shown = null;

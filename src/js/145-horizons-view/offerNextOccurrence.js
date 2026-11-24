@@ -17,7 +17,7 @@ function offerNextOccurrence(path, block) {
         el("div", {style: "color:var(--fg2);font-size:13px;margin-top:6px"},
           "Put the next one on " + humanDate(when) + "?"),
         choreNextRef(block, when) ? el("div", {style: "color:var(--fg2);font-size:13px;margin-top:6px"},
-          "It goes on the Journal, on the page for " + (WEEK_RE.test(choreNextRef(block, when))
+          "It goes on Today, on the page for " + (WEEK_RE.test(choreNextRef(block, when))
             ? "week " + choreNextRef(block, when) : "that day") + ".") : null,
         forSel ? el("div", {class: "field", style: "margin-top:8px"},
           el("label", {}, "Whose turn (fewest lately)"), forSel) : null,

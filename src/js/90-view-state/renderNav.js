@@ -22,13 +22,19 @@ function renderNav() {
   const items = navItems();
   // #450 with Weekly review hidden, Projects lights up for the review.
   const reviewShown = items.some(it => it && it.id === "review");
+  /* #496 the places that wait under More: one fold, before the foot, open
+     while you are in one of them or when you left it open. */
+  const moreBox = el("div", {class: "navmore"});
+  let moreHere = false;
   for (const it of items) {
     if (it === "sep") { nav.append(el("div", {class: "nav-sep"})); continue; }
-    if (it === "grow") { nav.append(el("div", {class: "nav-grow"})); continue; }
+    if (it === "grow") { navMore(nav, moreBox, moreHere); nav.append(el("div", {class: "nav-grow"})); continue; }
     if (it === "pins") { nav.append(...navPins()); continue; }
     if (it.id === "timer") { if (floats) float.prepend(timerNavItem(it)); else nav.append(timerNavItem(it)); continue; }
     const here = state.view === it.id || (it.id === "projects" && state.view === "review" && !reviewShown);
-    if (it.when && !here && !it.when()) continue;
+    if (!here && !navShows(it)) continue;
+    const into = it.more ? moreBox : nav;
+    if (it.more && here) moreHere = true;
     const due = (it.id === "projects" || it.id === "review") && reviewDue();
     // The review is marked only when it is due: what needs attention, or a dot.
     const n = it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
@@ -47,7 +53,7 @@ function renderNav() {
       : null;
     const folds = !!fold;
     const open = folds && PREF.get(fold.pref, "0") === "1";
-    nav.append(el("button", {
+    into.append(el("button", {
       class: "nav-item" + (here ? " active" : "") + (it.small ? " small" : ""),
       "aria-current": here ? "page" : null, "data-nav": it.id,
       onclick: e => goFromNav(it.id, e.currentTarget),
@@ -58,8 +64,11 @@ function renderNav() {
         title: open ? fold.shut : fold.show,
         onclick: e => { e.stopPropagation(); PREF.set(fold.pref, open ? "0" : "1"); renderNav(); }},
         svgIcon(open ? ICON_CARET : ICON_CHEVRON_RIGHT)) : null,
-      n ? el("span", {class: "cnt" + (hot ? " hot" : "")}, String(n)) : null));
-    if (open) nav.append(...fold.rows());
+      // #496 a count is said when it needs you; the others on hover or focus.
+      n ? el("span", {class: "cnt" + (hot ? " hot" : " q")}, String(n)) : null));
+    if (open) into.append(...fold.rows());
+    const say = navSay(it);
+    if (say) into.append(say);
     /* #450 the review just marked done and Weekly review going: said on it
        while you are on the review, then it slides out (fades, with less motion). */
     if (it.id === "review" && REVIEW_NAV.leaving) {
@@ -74,10 +83,12 @@ function renderNav() {
         setTimeout(() => b.remove(), 700);
       }
     }
-    if (it.id === "pages") { const load = navLoading(); if (load) nav.append(load); }
+    if (it.id === "pages") { const load = navLoading(); if (load) into.append(load); }
   }
   /* #397 Settings is the very last thing in the sidebar, wherever a sidebar
      page puts it, with the sync line, which opens it too, just above. */
+  if (PREF.get("nav.seen", null) == null) PREF.set("nav.seen", "[]");
+  navMore(nav, moreBox, moreHere);   // a sidebar page with no foot group still gets its More
   const set = [...nav.children].find(b => b.dataset.nav === NAV_KEEP);
   if (set) nav.append(set);
   if (sync && set) set.before(sync);

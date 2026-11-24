@@ -8,7 +8,7 @@ function weekColumn(space, id) {
       el("button", {class: "textbtn", onclick: () => { inSpace(space, () => ensureWeek(id)); render(); }}, "Write in this week"));
     const node = el("div", {class: "space-journal", data: {space, path}},
       pageOutline(path, {newText: "+ Write a line…", title: id,
-        parentGo: ["today", {sub: "week", jz: null}], root: "Journal", rootGo: ["today", {sub: "week", jz: null}]}));
+        parentGo: ["today", {sub: "week", jz: null}], root: "Today", rootGo: ["today", {sub: "week", jz: null}]}));
     const activate = () => {
       activateJournalSpace(space);
       if (!SPACE_CONTEXT || SPACE_CONTEXT.space !== space) SPACE_CONTEXT = {space, path};

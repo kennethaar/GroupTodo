@@ -4,6 +4,20 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_HOLD = 2500;
 const NEWS_ANIM = {
+  "2.5.0#496": `
+    cap | A calmer sidebar
+    say | Today and Next first, then your Lists.
+    + pg col
+    + a ln > pg | ☀ Today
+    + b ln > pg | ⚡ Next
+    + h ln > pg | LISTS
+    + c ln > pg | ≡ Kitchen renovation
+    + d ln > pg | + New list
+    w 900
+    + e ln > pg | ⌛ Waiting for
+    + f chip > pg | Here because you are waiting on someone.  Got it
+    say | A place comes when it has something, and says why.
+    w 1500`,
   "2.4.0#495": `
     cap | Needs you
     say | Today starts with what needs you.
@@ -115,25 +129,6 @@ const NEWS_ANIM = {
     say | The presenter window: Auto, or pick one for this slide.
     + a chip > pg | Auto (Bubble)
     + g chip > pg | Big
-    p g
-    w 1500`,
-  "1.211.0#489": `
-    cap | Run the talk from the presenter window
-    say | The Next box is a button. ‹ Back is beside it.
-    + pg col
-    + b chip > pg | ‹ Back
-    + n ln > pg | Next › The roof leaks
-    s n | border:1px solid currentColor;padding:12px;border-radius:8px
-    w 900
-    p n
-    w 1200
-    say | ⏱ Count down… starts the waiting screen from here.
-    + t chip > pg | ⏱ Count down…
-    p t
-    + k ln > pg | Starts at 13:00 · 4:59
-    w 1500
-    say | Start the talk when you are ready.
-    + g chip > pg | Start the talk
     p g
     w 1500`,
 };

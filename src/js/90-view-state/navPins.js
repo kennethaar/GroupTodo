@@ -45,5 +45,9 @@ function navPins() {
     });
     shown.push(node);
   }
-  return shown.length ? [el("div", {class: "nav-sep"}), ...shown] : [];
+  /* #496 the Lists: what you pinned (a project, a list, any page), and a
+     new one last. Pinning more than five says once that fewer keep focus. */
+  return [el("div", {class: "nav-head"}, "Lists"), ...shown,
+    el("button", {class: "nav-item small newlist", title: "A new list: a project with a name", onclick: () => newProjectPrompt()},
+      el("span", {class: "ic bw"}, "+"), el("span", {class: "lbl"}, "New list"))];
 }

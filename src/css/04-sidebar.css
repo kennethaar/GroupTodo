@@ -218,3 +218,17 @@
 .timerfloat .floathelp:hover,.timerfloat .floathelp:focus-visible{color:var(--fg);background:var(--bg3)}
 /* #421 Focus hides the top bar, so its Help stays in sight here. */
 body.paper:not(.capping) .timerfloat .floathelp,body.bookfocus .timerfloat .floathelp{display:inline-block}
+
+/* #496 counts that do not need you wait for the pointer or focus; on touch
+   they stay, there is no hover to bring them. */
+.nav-item .cnt.q{opacity:0;transition:opacity .12s}
+.nav-item:hover .cnt.q,.nav-item:focus-visible .cnt.q,.nav-item.active .cnt.q{opacity:1}
+@media (hover:none){.nav-item .cnt.q{opacity:1}}
+/* The Lists group and More. */
+.nav-head{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3);padding:12px 12px 3px;font-weight:600}
+.nav-item.newlist{color:var(--fg3)}
+.nav-item.newlist .ic{font-size:16px}
+.navmore[hidden]{display:none}
+.navmore>.nav-item{padding-left:24px}
+.navsay .navsay-acts{display:flex;gap:10px;margin-top:4px}
+.navsay .navsay-acts .textbtn{font-size:12px;padding:0}

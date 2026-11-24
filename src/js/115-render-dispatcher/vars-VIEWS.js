@@ -9,7 +9,7 @@ const VIEWS = {
   plan: viewPlan, chores: viewChores, book: viewBook,
 };
 const VIEW_TITLE = {
-  today: "Journal", next: "Next", waiting: "Waiting for", chat: "Chat", projects: "Projects",
+  today: "Today", next: "Next", waiting: "Waiting for", chat: "Chat", projects: "Projects",
   people: "People", orgs: "Organisations", contexts: "Contexts", pages: "Pages", me: "Your page",
   review: "Weekly review", search: "Search", horizons: "Horizons", checklists: "Settings", routines: "Routines",
   trackers: "Trackers", help: "Help", plan: "Natural planning", chores: "Chores", book: "Book",

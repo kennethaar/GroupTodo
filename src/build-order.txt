@@ -972,6 +972,10 @@ js/90-view-state/bookManuscript.js
 js/90-view-state/exportBook.js
 js/90-view-state/vars-myOpen.js
 js/90-view-state/navCount.js
+js/90-view-state/vars-navList.js
+js/90-view-state/navShows.js
+js/90-view-state/navSay.js
+js/90-view-state/navMore.js
 js/90-view-state/renderNav.js
 js/90-view-state/vars-LOADING.js
 js/90-view-state/loadingTicker.js

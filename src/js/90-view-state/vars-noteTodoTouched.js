@@ -45,34 +45,46 @@ const ICON = {
   horizons: ICON_HORIZON,
 };
 const NAV_ITEMS = [
-  {id: "today",    icon: ICON_SUN, label: "Journal"},
+  /* #496 shaped like To Do: Today and Next on top, the Lists, then More. A
+     place with when: shows the first time it has something in it, says why
+     (why:), and stays from then on (navShows). more: waits under More. Journal
+     was its name before: a sidebar page that says Journal still means it. */
+  {id: "today",    icon: ICON_SUN, label: "Today", was: ["Journal"]},
   {id: "next",     icon: ICON.next, label: "Next"},
-  {id: "waiting",  icon: ICON_HOURGLASS, label: "Waiting for"},
+  {id: "waiting",  icon: ICON_HOURGLASS, label: "Waiting for", when: () => waitingRows().length > 0,
+    why: "Here because you are waiting on someone."},
   // Talking to yourself is not a feature: Chat waits for somebody else to be
   // in one of your spaces, and stays once there are threads.
-  {id: "chat",     icon: ICON_CHAT, label: "Chat", when: () => anySpaceShared() || allThreads().length > 0},
+  {id: "chat",     icon: ICON_CHAT, label: "Chat", when: () => anySpaceShared() || allThreads().length > 0,
+    why: "Here because you share an area."},
   // #395 the GTD lists the notes sort themselves into come first, as the
   // README teaches them; tools and reference wait below the line.
-  {id: "projects", icon: ICON.projects, label: "Projects"},
+  {id: "projects", icon: ICON.projects, label: "Projects", when: () => visibleProjects("1").length >= 2,
+    why: "Here because you have more than one project."},
   /* #450 the review of Projects, one click away; hidden, Projects stands for it.
      Only once it is due, or more than 30 actions wait to be sorted; then until
      a review is done (reviewInNav). */
-  {id: "review",   icon: ICON_DATE, label: "Weekly review", when: () => reviewInNav()},
-  {id: "people",   icon: ICON.people, label: "People"},
-  {id: "orgs",     icon: ICON.orgs, label: "Organisations"},
+  {id: "review",   icon: ICON_DATE, label: "Weekly review", passing: true, when: () => reviewInNav()},
+  {id: "people",   icon: ICON.people, label: "People", when: () => dirPagesInVisible("person").some(x => personName(x.path) !== whoAmI()),
+    why: "Here because you added a person."},
+  {id: "orgs",     icon: ICON.orgs, label: "Organisations", more: true, when: () => dirPagesInVisible("org").length > 0,
+    why: "Here because you added an organisation."},
   // Once any task repeats: the home's chores, room by room.
-  {id: "chores",   icon: ICON_REPEAT, label: "Chores", when: () => allChores().length > 0 || asNeededChores().length > 0},
+  {id: "chores",   icon: ICON_REPEAT, label: "Chores", when: () => allChores().length > 0 || asNeededChores().length > 0,
+    why: "Here because a task repeats at home."},
   "sep",
   // Only in an area with a book (#240, #255).
-  {id: "book",     icon: ICON_PENCIL, label: "Book", when: () => hasBook()},
+  {id: "book",     icon: ICON_PENCIL, label: "Book", more: true, passing: true, when: () => hasBook()},
   // Only once a day page has a tracker line on it.
-  {id: "trackers", icon: ICON_TRENDUP, label: "Trackers", small: true, when: () => trackerList().length > 0},
+  {id: "trackers", icon: ICON_TRENDUP, label: "Trackers", small: true, more: true, when: () => trackerList().length > 0},
   // Your areas are Horizon 2, so there is always something here to look at.
-  {id: "horizons", icon: ICON.horizons, label: "Horizons", small: true},
-  {id: "pages",    icon: ICON.pages, label: "Pages"},
+  {id: "horizons", icon: ICON.horizons, label: "Horizons", small: true, more: true,
+    when: () => dirPagesInVisible("goal").length > 0, why: "Here because you wrote a goal."},
+  {id: "pages",    icon: ICON.pages, label: "Pages", more: true,
+    when: () => dirPagesInVisible("page").length + dirPagesInVisible("zettel").length > 0, why: "Here because you wrote a page of your own."},
   // Routines, checklists and templates: things you use, so not in Settings (#397).
   // The weekly review is a routine itself, so this is never empty.
-  {id: "routines", icon: ICON_CHECKLIST, label: "Routines", small: true},
+  {id: "routines", icon: ICON_CHECKLIST, label: "Routines", small: true, more: true},
   // The pages you pinned, from the ⋯ beside a page's title. See navPins().
   "pins",
   "grow",

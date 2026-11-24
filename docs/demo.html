@@ -598,6 +598,16 @@ border-radius:12px;box-shadow:0 6px 20px color-mix(in srgb,#000 18%,transparent)
 border:1px solid var(--border);border-radius:999px;padding:4px 12px}
 .timerfloat .floathelp:hover,.timerfloat .floathelp:focus-visible{color:var(--fg);background:var(--bg3)}
 body.paper:not(.capping) .timerfloat .floathelp,body.bookfocus .timerfloat .floathelp{display:inline-block}
+.nav-item .cnt.q{opacity:0;transition:opacity .12s}
+.nav-item:hover .cnt.q,.nav-item:focus-visible .cnt.q,.nav-item.active .cnt.q{opacity:1}
+@media (hover:none){.nav-item .cnt.q{opacity:1}}
+.nav-head{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3);padding:12px 12px 3px;font-weight:600}
+.nav-item.newlist{color:var(--fg3)}
+.nav-item.newlist .ic{font-size:16px}
+.navmore[hidden]{display:none}
+.navmore>.nav-item{padding-left:24px}
+.navsay .navsay-acts{display:flex;gap:10px;margin-top:4px}
+.navsay .navsay-acts .textbtn{font-size:12px;padding:0}
 header.top{display:flex;gap:8px;align-items:center;padding:12px 22px;border-bottom:1px solid var(--border);
 background:var(--bg2);flex:none;position:relative}
 header.top .burger{display:none}
@@ -14957,7 +14967,7 @@ function navWhere(snap) {
 if (!snap) return "";
 if (snap.view === "page" && snap.pagePath) return pageTitle(snap.pagePath);
 if (snap.view === "help" && HELP[snap.helpTopic]) return "Help: " + HELP[snap.helpTopic].title;
-return VIEW_TITLE[snap.view] || snap.view || "Journal";
+return VIEW_TITLE[snap.view] || snap.view || "Today";
 }
 const ICON_PERSON    = '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>';
 const ICON_ORG        = '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/><path d="M9 11h.01M9 15h.01M15 11h.01M15 15h.01"/>';
@@ -15034,21 +15044,29 @@ pages:    ICON_PAGE,
 horizons: ICON_HORIZON,
 };
 const NAV_ITEMS = [
-{id: "today",    icon: ICON_SUN, label: "Journal"},
+{id: "today",    icon: ICON_SUN, label: "Today", was: ["Journal"]},
 {id: "next",     icon: ICON.next, label: "Next"},
-{id: "waiting",  icon: ICON_HOURGLASS, label: "Waiting for"},
-{id: "chat",     icon: ICON_CHAT, label: "Chat", when: () => anySpaceShared() || allThreads().length > 0},
-{id: "projects", icon: ICON.projects, label: "Projects"},
-{id: "review",   icon: ICON_DATE, label: "Weekly review", when: () => reviewInNav()},
-{id: "people",   icon: ICON.people, label: "People"},
-{id: "orgs",     icon: ICON.orgs, label: "Organisations"},
-{id: "chores",   icon: ICON_REPEAT, label: "Chores", when: () => allChores().length > 0 || asNeededChores().length > 0},
+{id: "waiting",  icon: ICON_HOURGLASS, label: "Waiting for", when: () => waitingRows().length > 0,
+why: "Here because you are waiting on someone."},
+{id: "chat",     icon: ICON_CHAT, label: "Chat", when: () => anySpaceShared() || allThreads().length > 0,
+why: "Here because you share an area."},
+{id: "projects", icon: ICON.projects, label: "Projects", when: () => visibleProjects("1").length >= 2,
+why: "Here because you have more than one project."},
+{id: "review",   icon: ICON_DATE, label: "Weekly review", passing: true, when: () => reviewInNav()},
+{id: "people",   icon: ICON.people, label: "People", when: () => dirPagesInVisible("person").some(x => personName(x.path) !== whoAmI()),
+why: "Here because you added a person."},
+{id: "orgs",     icon: ICON.orgs, label: "Organisations", more: true, when: () => dirPagesInVisible("org").length > 0,
+why: "Here because you added an organisation."},
+{id: "chores",   icon: ICON_REPEAT, label: "Chores", when: () => allChores().length > 0 || asNeededChores().length > 0,
+why: "Here because a task repeats at home."},
 "sep",
-{id: "book",     icon: ICON_PENCIL, label: "Book", when: () => hasBook()},
-{id: "trackers", icon: ICON_TRENDUP, label: "Trackers", small: true, when: () => trackerList().length > 0},
-{id: "horizons", icon: ICON.horizons, label: "Horizons", small: true},
-{id: "pages",    icon: ICON.pages, label: "Pages"},
-{id: "routines", icon: ICON_CHECKLIST, label: "Routines", small: true},
+{id: "book",     icon: ICON_PENCIL, label: "Book", more: true, passing: true, when: () => hasBook()},
+{id: "trackers", icon: ICON_TRENDUP, label: "Trackers", small: true, more: true, when: () => trackerList().length > 0},
+{id: "horizons", icon: ICON.horizons, label: "Horizons", small: true, more: true,
+when: () => dirPagesInVisible("goal").length > 0, why: "Here because you wrote a goal."},
+{id: "pages",    icon: ICON.pages, label: "Pages", more: true,
+when: () => dirPagesInVisible("page").length + dirPagesInVisible("zettel").length > 0, why: "Here because you wrote a page of your own."},
+{id: "routines", icon: ICON_CHECKLIST, label: "Routines", small: true, more: true},
 "pins",
 "grow",
 {id: "checklists", icon: ICON_GEAR, label: "Settings", small: true},
@@ -15061,7 +15079,7 @@ const navEntries = () => NAV_ITEMS.filter(it => it && it.id);
 const navEntry = id => navEntries().find(it => it.id === id);
 function navIdOf(name) {
 const s = trim(plainTitle(String(name || ""))).toLowerCase();
-const it = navEntries().find(x => x.id === s || x.label.toLowerCase() === s);
+const it = navEntries().find(x => x.id === s || x.label.toLowerCase() === s || (x.was || []).some(w => w.toLowerCase() === s));
 return it ? it.id : null;
 }
 const navDefaultOrder = () => NAV_ITEMS.filter(it => it !== "pins")
@@ -18093,6 +18111,39 @@ case "review":   return attention().length;
 default:         return null;
 }
 }
+const navList = key => { try { return JSON.parse(PREF.get(key, "[]")) || []; } catch { return []; } };
+function navShows(it) {
+if (!it.when) return true;
+if (it.passing) return it.when();
+const seen = navList("nav.seen");
+if (seen.includes(it.id)) return true;
+if (!it.when()) return false;
+const quiet = PREF.get("nav.seen", null) == null;
+PREF.set("nav.seen", JSON.stringify([...seen, it.id]));
+if (!quiet && it.why) PREF.set("nav.new", JSON.stringify([...navList("nav.new"), it.id]));
+return true;
+}
+function navSay(it) {
+if (!it.why || !navList("nav.new").includes(it.id)) return null;
+const done = () => PREF.set("nav.new", JSON.stringify(navList("nav.new").filter(x => x !== it.id)));
+return el("div", {class: "navsay", role: "status"}, it.why,
+el("span", {class: "navsay-acts"},
+el("button", {class: "textbtn", onclick: () => { done(); renderNav(); }}, "Got it"),
+el("button", {class: "textbtn", onclick: () => { done(); saveSidebar(navOrder(), new Set([...navHidden(), it.id])); renderNav(); }}, "Hide")));
+}
+function navMore(nav, box, here) {
+if (!box.childElementCount || box.isConnected) return;
+const open = here || PREF.get("nav.moreOpen", "0") === "1";
+const n = box.querySelectorAll(":scope > .nav-item").length;
+nav.append(el("button", {class: "nav-item small navmorebtn", "aria-expanded": String(open),
+title: open ? "Fold these away" : "Organisations, pages, horizons, routines and more",
+onclick: () => { PREF.set("nav.moreOpen", open ? "0" : "1"); renderNav(); }},
+el("span", {class: "ic bw"}, svgIcon(open ? ICON_CARET : ICON_CHEVRON_RIGHT)),
+el("span", {class: "lbl"}, "More"),
+el("span", {class: "cnt q"}, String(n))));
+box.hidden = !open;
+nav.append(box);
+}
 function renderNav() {
 const me = whoAmI();
 $("#brandName").textContent = me || "Set your name";
@@ -18110,13 +18161,17 @@ if (float) float.append(el("button", {class: "floathelp", id: "floatHelp", title
 onclick: () => setHelp(!helpOpen())}, el("span", {"aria-hidden": "true"}, "? "), "Help"));
 const items = navItems();
 const reviewShown = items.some(it => it && it.id === "review");
+const moreBox = el("div", {class: "navmore"});
+let moreHere = false;
 for (const it of items) {
 if (it === "sep") { nav.append(el("div", {class: "nav-sep"})); continue; }
-if (it === "grow") { nav.append(el("div", {class: "nav-grow"})); continue; }
+if (it === "grow") { navMore(nav, moreBox, moreHere); nav.append(el("div", {class: "nav-grow"})); continue; }
 if (it === "pins") { nav.append(...navPins()); continue; }
 if (it.id === "timer") { if (floats) float.prepend(timerNavItem(it)); else nav.append(timerNavItem(it)); continue; }
 const here = state.view === it.id || (it.id === "projects" && state.view === "review" && !reviewShown);
-if (it.when && !here && !it.when()) continue;
+if (!here && !navShows(it)) continue;
+const into = it.more ? moreBox : nav;
+if (it.more && here) moreHere = true;
 const due = (it.id === "projects" || it.id === "review") && reviewDue();
 const n = it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
 const hot = (it.id === "today" && dueNow().some(a => a.due < todayISO())) || due;
@@ -18131,7 +18186,7 @@ const fold = it.id === "next" && allContextNames().length > 0
 : null;
 const folds = !!fold;
 const open = folds && PREF.get(fold.pref, "0") === "1";
-nav.append(el("button", {
+into.append(el("button", {
 class: "nav-item" + (here ? " active" : "") + (it.small ? " small" : ""),
 "aria-current": here ? "page" : null, "data-nav": it.id,
 onclick: e => goFromNav(it.id, e.currentTarget),
@@ -18142,8 +18197,10 @@ folds ? el("span", {class: "fold", role: "button", "aria-expanded": String(open)
 title: open ? fold.shut : fold.show,
 onclick: e => { e.stopPropagation(); PREF.set(fold.pref, open ? "0" : "1"); renderNav(); }},
 svgIcon(open ? ICON_CARET : ICON_CHEVRON_RIGHT)) : null,
-n ? el("span", {class: "cnt" + (hot ? " hot" : "")}, String(n)) : null));
-if (open) nav.append(...fold.rows());
+n ? el("span", {class: "cnt" + (hot ? " hot" : " q")}, String(n)) : null));
+if (open) into.append(...fold.rows());
+const say = navSay(it);
+if (say) into.append(say);
 if (it.id === "review" && REVIEW_NAV.leaving) {
 const b = nav.lastElementChild;
 if (state.view === "review") nav.append(el("div", {class: "navsay", role: "status"},
@@ -18156,8 +18213,10 @@ b.addEventListener("animationend", () => b.remove());
 setTimeout(() => b.remove(), 700);
 }
 }
-if (it.id === "pages") { const load = navLoading(); if (load) nav.append(load); }
+if (it.id === "pages") { const load = navLoading(); if (load) into.append(load); }
 }
+if (PREF.get("nav.seen", null) == null) PREF.set("nav.seen", "[]");
+navMore(nav, moreBox, moreHere);
 const set = [...nav.children].find(b => b.dataset.nav === NAV_KEEP);
 if (set) nav.append(set);
 if (sync && set) set.before(sync);
@@ -18346,7 +18405,9 @@ if (!out.some(p => (p.space || "") === space && p.path === path)) out.push({spac
 return out;
 }
 function setPins(list) {
+const before = pins().length;
 PREF.set("pins", JSON.stringify(list));
+if (list.length > 5 && list.length > before) notify(list.length + " pinned – 3–5 keeps your focus.", "info");
 for (const space of new Set([V.space || "", ...LOADED.keys()]))
 inSpace(space, () => {
 if (writeAreaPins(list.filter(p => (p.space || "") === space).map(p => p.path)))
@@ -18418,7 +18479,9 @@ setPins(list);
 });
 shown.push(node);
 }
-return shown.length ? [el("div", {class: "nav-sep"}), ...shown] : [];
+return [el("div", {class: "nav-head"}, "Lists"), ...shown,
+el("button", {class: "nav-item small newlist", title: "A new list: a project with a name", onclick: () => newProjectPrompt()},
+el("span", {class: "ic bw"}, "+"), el("span", {class: "lbl"}, "New list"))];
 }
 const TIMER_PATH = join(DIRS.lists, "timer.md");
 const TIMER_PX = 4;
@@ -19028,7 +19091,7 @@ steps: ["Press N and type what is on your mind.",
 keys: [["N", "Capture"], ["?", "This page"], ["/", "Search"], ["\\", "Sidebar"]],
 more: ["The tour is a project of its own: Find your way round GroupToDo. Each step opens the place it is about.",
 "Starting your own ends with Lines inside lines: four short rules, played on a small outline.",
-"Coming from Obsidian, Dynalist, Logseq or WorkFlowy? The first Journal asks. Pick your app to see the steps and download the importer. It copies your notes into a new folder, to add as an area. ✕ closes the card.",
+"Coming from Obsidian, Dynalist, Logseq or WorkFlowy? The first Today asks. Pick your app to see the steps and download the importer. It copies your notes into a new folder, to add as an area. ✕ closes the card.",
 "Each file is Markdown. It opens in Notepad, so your list outlives the app."],
 see: ["gtd", "topbar", "journal", "next-list", "review-steps"],
 words: ["intro", "tour", "begin", "basics", "new", "onboarding", "first"]},
@@ -19045,7 +19108,7 @@ more: ["A project is any outcome that needs more than one step. Each needs one n
 see: ["start", "next-list", "projects-list", "waiting-list", "review-steps", "horizons"],
 words: ["capture", "clarify", "organise", "organize", "reflect", "engage", "method", "allen"]},
 topbar: {part: "start", title: "The top bar", shot: 1,
-what: "The top bar holds Back, Forward, Search or go to, and Help. The Journal on a computer hides it.",
+what: "The top bar holds Back, Forward, Search or go to, and Help. Today on a computer hides it.",
 steps: ["Press N to add a task where you are. With no list in view, a box opens; Enter adds it to today.",
 "Click an area at the top to show or hide it.",
 "Press @@ to say where you are now.",
@@ -19054,7 +19117,7 @@ keys: [["N", "Add a task"], ["/", "Search or go to"], ["@ @", "Set context"], ["
 legend: [["?.capture", "Add a task to today. @ gives it a context. Dates and names are read as you type."],
 ["?#capWhere", "Where the task lands."],
 ["?#nextMeet", "The next meeting today: its time, then a countdown in the last hour."],
-["?#btnContext", "Your context now. Next puts its actions first. Not shown on the Journal."],
+["?#btnContext", "Your context now. Next puts its actions first. Not shown on Today."],
 [".h-hist", "Back and forward."],
 ["#btnSearch", "Search or go to: tasks, pages and places."],
 ["?#btnSend", "Send the vault file to the PC. On a phone it is in the area menu."],
@@ -19063,15 +19126,15 @@ legend: [["?.capture", "Add a task to today. @ gives it a context. Dates and nam
 ["?#spacesBtn", "Areas on screen, in one menu: on a phone, or with one area."]],
 see: ["dates", "areas", "search"],
 words: ["capture", "inbox", "add", "header", "toolbar", "theme", "dark"]},
-journal: {part: "views", title: "Journal", view: "today", gtd: "engage", shot: 1,
+journal: {part: "views", title: "Today", view: "today", gtd: "engage", shot: 1,
 what: "Today: what needs you, what is due, then your day page per area.",
-hint: "This is your Journal. What needs you is on top. Write your day below.",
+hint: "This is Today. What needs you is on top. Write your day below.",
 steps: ["Click a line to write. Enter adds a line. Drag a bullet to move it.",
 ["Use ‹ and › to step through the days. The calendar picks one.", ".daynav"],
 ["Click a list with ▸ to open it in place.", ".ttabs"],
 ["Needs you lists what is late or waiting too long.", "?.needsband"],
 ["View holds Focus, Present and Hide done. On a phone, ⋯ holds the lists.", ".viewmenu"]],
-keys: [["T", "Journal"], ["Enter", "New line"], ["Tab", "Indent"], ["Shift+Tab", "Outdent"]],
+keys: [["T", "Today"], ["Enter", "New line"], ["Tab", "Indent"], ["Shift+Tab", "Outdent"]],
 legend: [[".todayhead h1", "The day you are on."],
 [".h-hist", "Back and forward through what you opened."],
 ["?.viewmenu .themebtn", "Light or dark. Pick which under Settings › Styles."],
@@ -19097,7 +19160,7 @@ legend: [[".todayhead h1", "The day you are on."],
 ["?.wikilink.ctx", "The context: where you can do it."],
 ["?.chip.who", "Who has it. Click for the task, an update, or to hand it on."],
 [".linemenu", "The line menu: dates, people, state and more."]],
-more: ["Left off somewhere else, here or on another device? The Journal opens as always, with ▸ Continue on top. It opens that page at your line. The place is kept in the area's folder, so every device that opens it knows it.",
+more: ["Left off somewhere else, here or on another device? Today opens as always, with ▸ Continue on top. It opens that page at your line. The place is kept in the area's folder, so every device that opens it knows it.",
 "Pin a journal to the right with 📌.",
 "A task you add on another page, such as a project, is listed under Linked References at the foot of that day's page. Nothing is written on the day itself.",
 "A project with the day's date in its title, or on a line that links it, is listed under Projects on this day.",
@@ -19110,10 +19173,10 @@ more: ["Left off somewhere else, here or on another device? The Journal opens as
 "Since you were last here counts new feedback. Review shows one at a time and asks for an outcome, such as Done, Keep waiting, Take it back or Cancelled."],
 see: ["linemenu", "dates", "tracking", "pins"],
 words: ["today", "day", "daily", "diary", "log", "notes"]},
-"journal-week": {part: "views", title: "Journal › Week", view: "today", sub: "week", gtd: "organise", shot: 1,
+"journal-week": {part: "views", title: "Today › Week", view: "today", sub: "week", gtd: "organise", shot: 1,
 what: "The week: a page of its own, then what is dated on each day.",
 hint: "Write here what is for the week, not for one day.",
-steps: [["Open This week in the Journal, then Open the whole week. Day goes back.", ".jmode"],
+steps: [["Open This week in Today, then Open the whole week. Day goes back.", ".jmode"],
 ["Use ◀ and ▶ to step a week. Today is this week.", ".weeknav"],
 "Add every week to a line, and it comes back each week.",
 ["Click a day's name to open that day.", ".wkdayhead"],
@@ -19581,7 +19644,7 @@ more: ["A chore is a task with a repeat at @home, or in a room in it like @home/
 "The weekly review leaves chores on track out. Settings, under Preferences, says after how many missed rounds one comes up.",
 "Give a task a repeat, and Chores shows in the sidebar.",
 "The next one goes to the one who has done it least lately.",
-"The next one goes on the Journal, not the room page. Daily and day-bound ones go on their day.",
+"The next one goes on Today, not the room page. Daily and day-bound ones go on their day.",
 "Weekly, every 2 weeks and monthly go on the week page. The room page keeps only what is open.",
 "Kids who don't use GroupToDo? Mark them Household on their person page.",
 "Then they take turns, and a chore handed to them stays a task.",
@@ -19607,7 +19670,7 @@ steps: ["Click or drag round the dial. Where you point is the minutes.",
 "Click the bell to turn the alarm on or off, even while it runs."],
 see: ["tracking"], words: ["pomodoro", "countdown", "clock"]},
 sidebar: {part: "views", title: "Sidebar",
-what: "Your lists come first: Journal, Next, Waiting for, Projects, People. Trackers, Horizons and Pages sit below the line. Pick what it shows, and in what order.",
+what: "Your lists come first: Today, Next, Waiting for, Projects, People. Trackers, Horizons and Pages sit below the line. Pick what it shows, and in what order.",
 steps: ["Open Settings, then Sidebar.", "Untick a view to hide it.", "Use ↑ and ↓ to move it. Past a line, it moves to the next group.",
 "Back to the default puts it all back."],
 more: ["It is kept in 8/sidebar.md, for everyone in the area.", "Settings is always shown, at the foot.",
@@ -20271,7 +20334,7 @@ words: ["run", "serve", "server", "python", "install", "pages", "offline", "loca
 keys: {part: "keys", title: "Keys anywhere",
 what: "Single keys work when you are not typing.",
 keys: [["N", "Capture"], ["/", "Search"], ["\\", "Sidebar"], ["?", "This page"], ["s", "Show me"], ["g ?", "Full help"],
-["T", "Journal"], ["@ @", "Set context"], ["g l", "Sense context"], ["g n", "Next"], ["g w", "Waiting for"], ["g p", "Projects"],
+["T", "Today"], ["@ @", "Set context"], ["g l", "Sense context"], ["g n", "Next"], ["g w", "Waiting for"], ["g p", "Projects"],
 ["g c", "Chat"], ["g r", "Weekly review"], ["g b", "Book"], ["g h", "Recently done"], ["v b", "Next board"], ["v c", "Calendar"],
 ["v p", "Project board"], ["v t", "Timeline"], ["v r", "Report"], ["v h", "Hours"], ["v g", "Mind map"],
 ["v m", "Graph"], ["v d", "Page board"], ["Ctrl+Z", "Undo"], ["Alt+←", "Back"], ["Alt+→", "Forward"], ["Esc", "Close"]],
@@ -22769,7 +22832,7 @@ projects:   {label: "Active projects",   go: () => go("projects", {statusCode: "
 checklists: {label: "Settings",  go: () => go("checklists")},
 horizons:   {label: "Horizons",          go: () => go("horizons", {horizonArea: null})},
 search:     {label: "Search",            go: () => goSearch()},
-today:      {label: "Journal",           go: () => go("today")},
+today:      {label: "Today",             go: () => go("today")},
 waiting:    {label: "Waiting for",       go: () => go("waiting", {sub: "board"})},
 someday:    {label: "Someday/Maybe",     go: () => go("projects", {sub: "list", statusCode: "2"})},
 solitaire:  {label: "Review projects",   go: () => go("review", {sub: "projects"})},
@@ -27844,7 +27907,7 @@ el("div", {style: "font-size:13.5px"},
 el("div", {style: "color:var(--fg2);font-size:13px;margin-top:6px"},
 "Put the next one on " + humanDate(when) + "?"),
 choreNextRef(block, when) ? el("div", {style: "color:var(--fg2);font-size:13px;margin-top:6px"},
-"It goes on the Journal, on the page for " + (WEEK_RE.test(choreNextRef(block, when))
+"It goes on Today, on the page for " + (WEEK_RE.test(choreNextRef(block, when))
 ? "week " + choreNextRef(block, when) : "that day") + ".") : null,
 forSel ? el("div", {class: "field", style: "margin-top:8px"},
 el("label", {}, "Whose turn (fewest lately)"), forSel) : null,
@@ -38930,7 +38993,7 @@ const spaces = who ? [Spaces.active] : visibleSpaces().filter(n => LOADED.has(n)
 const day = state.todayDay && state.todayDay !== today ? state.todayDay : today;
 const dayName = iso => capitalise(parseISO(iso).toLocaleDateString(undefined, {weekday: "long"}));
 const jTitle = sp => nm + " " + sp + " journal";
-const TODAY_TRAIL = {root: "Journal", rootGo: ["today", {jz: null}]};
+const TODAY_TRAIL = {root: "Today", rootGo: ["today", {jz: null}]};
 const dayPath = sp => inSpace(sp, () => {
 const path = who ? journalPath(day, who) : day === today ? ensureJournal(day) : journalPath(day);
 if (!who && day === today) pourTodaysRoutines(path);
@@ -39023,7 +39086,7 @@ return pg ? flattenBlocks(pg.blocks).filter(b => trim(b.title)).length : 0;
 });
 const path = who ? null : dayPath(sp);
 return {id: "j:" + sp, title: jTitle(sp), space: sp, folded: lines + (lines === 1 ? " line" : " lines"),
-label: (who ? firstNameOf(who) + "'s journal" : "Journal"),
+label: (who ? firstNameOf(who) + "'s notes" : "Notes"),
 edit: path ? () => editAllText({space: sp, path, id: null}) : null,
 hint: who ? "you can read it, fold it and focus on a line" : "click a line to write, drag a bullet to move it",
 body: () => journalColumn(sp, day, who, Object.assign({title: jTitle(sp), parentGo: ["today", {jz: "j:" + sp}],
@@ -39034,7 +39097,7 @@ const z = state.jz && sections.find(s => s.id === state.jz);
 if (z) {
 return el("div", {class: "wrap"},
 el("div", {class: "crumbz"},
-el("button", {class: "textbtn", onclick: () => go("today", {jz: null})}, "⤶ Journal"),
+el("button", {class: "textbtn", onclick: () => go("today", {jz: null})}, "⤶ Today"),
 el("span", {}, "›"), z.space ? spaceBadge(z.space) : null, el("b", {}, z.title),
 z.space && !who ? el("span", {style: "margin-left:auto"}, hideSwitch()) : null),
 z.body());
@@ -39074,7 +39137,7 @@ onkeydown: e => { if (e.key === "Escape" && e.currentTarget.open) { e.currentTar
 onfocusout: e => { if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) e.currentTarget.removeAttribute("open"); }},
 el("summary", {class: "textbtn"}, "View", svgIcon(ICON_CARET)),
 el("div", {class: "vmenu"}, ...viewItems)) : null;
-const head = vhead([el("span", {class: "tlong"}, longDay), el("span", {class: "tshort"}, "Journal")], null,
+const head = vhead([el("span", {class: "tlong"}, longDay), el("span", {class: "tshort"}, "Today")], null,
 el("div", {class: "dayhold"},
 el("div", {class: "daynav daybox", onfocusout: e => {
 if (!e.relatedTarget?.classList?.contains("dayimport")) e.currentTarget.classList.remove("picking");
@@ -39360,7 +39423,7 @@ if (!getPage(path)) return emptyCard("Nothing written in week " + weekNo(id) + "
 el("button", {class: "textbtn", onclick: () => { inSpace(space, () => ensureWeek(id)); render(); }}, "Write in this week"));
 const node = el("div", {class: "space-journal", data: {space, path}},
 pageOutline(path, {newText: "+ Write a line…", title: id,
-parentGo: ["today", {sub: "week", jz: null}], root: "Journal", rootGo: ["today", {sub: "week", jz: null}]}));
+parentGo: ["today", {sub: "week", jz: null}], root: "Today", rootGo: ["today", {sub: "week", jz: null}]}));
 const activate = () => {
 activateJournalSpace(space);
 if (!SPACE_CONTEXT || SPACE_CONTEXT.space !== space) SPACE_CONTEXT = {space, path};
@@ -41811,7 +41874,7 @@ return c;
 }
 function pageRow(r) {
 const mine = r.kind === "journal" && myJournal(r.path);
-return el("div", {class: "task", title: mine ? "Open this day in Journal" : "",
+return el("div", {class: "task", title: mine ? "Open this day in Today" : "",
 onclick: () => mine ? go("today", isWeekPath(r.path) ? {sub: "week", todayWeek: baseName(r.path), todayWho: null, jz: null}
 : {sub: null, todayDay: baseName(r.path), todayWho: null, jz: null}) : previewPage(r.space, r.path)},
 kindDot(r.kind),
@@ -46127,7 +46190,7 @@ todos:    h => !!h.todo,
 };
 function placeName(path) {
 const day = /^journals\/(?:.*\/)?(\d{4}-\d{2}-\d{2})\.md$/i.exec(path || "");
-return day ? "Journal \u00b7 " + humanDate(day[1]) : pageTitle(path);
+return day ? "Day page \u00b7 " + humanDate(day[1]) : pageTitle(path);
 }
 function viewSearch() {
 const c = el("div", {class: "wrap"});
@@ -49746,7 +49809,7 @@ horizons: viewHorizons, checklists: viewChecklists, routines: viewRoutines, trac
 plan: viewPlan, chores: viewChores, book: viewBook,
 };
 const VIEW_TITLE = {
-today: "Journal", next: "Next", waiting: "Waiting for", chat: "Chat", projects: "Projects",
+today: "Today", next: "Next", waiting: "Waiting for", chat: "Chat", projects: "Projects",
 people: "People", orgs: "Organisations", contexts: "Contexts", pages: "Pages", me: "Your page",
 review: "Weekly review", search: "Search", horizons: "Horizons", checklists: "Settings", routines: "Routines",
 trackers: "Trackers", help: "Help", plan: "Natural planning", chores: "Chores", book: "Book",
@@ -52079,7 +52142,7 @@ onKey: e => { if (e.key === "w") { onward(); return true; } return false; },
 function reviewSections() {
 const acts = leafActions();
 return [
-{phase: "clear", id: "loose", title: "Journal actions without a project or responsibility", hint: "refile or let them go",
+{phase: "clear", id: "loose", title: "Day-page actions without a project or responsibility", hint: "refile or let them go",
 items: looseActions(acts).map(a => ({text: a.title, sub: a.path, path: a.path, block: a.block,
 fix: "refile", act: () => { closeModal(); openRefile(a.path, a.block); }}))},
 {phase: "current", kind: "actions", id: "verb", title: "Actions without a physical verb", hint: "what would a camera see?",

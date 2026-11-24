@@ -6,7 +6,7 @@
 function reviewSections() {
   const acts = leafActions();
   return [
-    {phase: "clear", id: "loose", title: "Journal actions without a project or responsibility", hint: "refile or let them go",
+    {phase: "clear", id: "loose", title: "Day-page actions without a project or responsibility", hint: "refile or let them go",
      items: looseActions(acts).map(a => ({text: a.title, sub: a.path, path: a.path, block: a.block,
        fix: "refile", act: () => { closeModal(); openRefile(a.path, a.block); }}))},
     {phase: "current", kind: "actions", id: "verb", title: "Actions without a physical verb", hint: "what would a camera see?",
