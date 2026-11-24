@@ -1125,6 +1125,7 @@ js/90-view-state/offerKeepWords.js
 js/90-view-state/readMarks.js
 js/90-view-state/captureLine.js
 js/90-view-state/captureFromBox.js
+js/90-view-state/capturedSay.js
 js/90-view-state/vars-focusCapture.js
 js/90-view-state/mailDateISO.js
 js/90-view-state/mailSender.js
@@ -2085,6 +2086,7 @@ js/110-views/vars-NEXT_FILTERS_OPEN.js
 js/110-views/vars-ENGAGE.js
 js/110-views/startEngage.js
 js/110-views/engageView.js
+js/110-views/addTaskRow.js
 js/110-views/viewNext.js
 js/110-views/viewWaiting.js
 js/110-views/vars-STATUS_CHIPS.js

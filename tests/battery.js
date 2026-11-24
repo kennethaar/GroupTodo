@@ -360,7 +360,7 @@ var GTD_TEST = (() => {
     ok(bar.querySelector(".searchbox svg") && bar.querySelector(".searchbox input[type=search]"), "no search box with its icon");
     ok(bar.querySelector(".fchips .fchip[aria-pressed=true]"), "no status chips row");
     eq(bar.querySelectorAll(".sheetbtn").length, 2, "filter and sort buttons");
-    ok(content().querySelector(".fab[aria-label='New project']"), "no round New project button");
+    ok(content().querySelector(".addrow input[placeholder='Add a project']") && !content().querySelector(".fab"), "Add a project is the row at the top, not a round button (#494)");
     ok(content().querySelector(".vsel select"), "no view dropdown");
   });
   test("#166 the filter sheet sets the organisation and counts it on the button", async () => {
@@ -4329,6 +4329,63 @@ var GTD_TEST = (() => {
       eq($("#cap").placeholder, "Capture… (Enter adds to today)", "the capture bar says what Enter does (#395)");
     } finally {
       for (const x of [made, plain, placed]) { const s = siblingsOf(getPage(x.path), x.block); s.splice(s.indexOf(x.block), 1); touch(x.path); }
+    }
+  });
+  test("#494 Add where you are: the add row on Next, a context, a project and Projects lands the task there", async () => {
+    const row = () => content().querySelector(".addrow input");
+    const add = async text => {
+      const i = row(); ok(i, "no add row on " + state.view);
+      i.value = text;
+      i.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}));
+      await settle();
+    };
+    const today = () => getPage(journalPath(T())).blocks;
+    const onToday = part => today().find(b => b.state === "TODO" && b.title.includes(part));
+    const ctx = makeContext("Testaddrow");
+    const proj = scratchProject("add row", [["TODO", "Measure the floor"]]);
+    let newProj = null;
+    try {
+      // Next: on today's page, read like the capture box; the row comes before the tasks.
+      go("next", {ctxFilter: null}); await settle();
+      eq(row().placeholder, "Add a task", "the row says what it does");
+      has(content().querySelector(".addrow").textContent, "Today", "and where the task lands");
+      await add("Ring the tyre shop @phone tomorrow");
+      const a = onToday("Ring the tyre shop");
+      ok(a, "Next adds to today's page");
+      has(a.title, "[[c/phone]]", "the capture reading: @ is a context");
+      ok(document.activeElement === row() && row().value === "", "the caret stays in the row for the next one");
+      // Next at a context: the task takes that context.
+      go("next", {ctxFilter: ctx}); await settle();
+      has(content().querySelector(".addrow").textContent, "@" + ctx);
+      await add("Buy stamps");
+      has((onToday("Buy stamps") || {}).title || "", "[[c/" + ctx + "]]", "added at a context, it is done there");
+      // A context's page: the same.
+      openPage(contextPath(ctx)); await settle();
+      await add("Charge the headset");
+      has((onToday("Charge the headset") || {}).title || "", "[[c/" + ctx + "]]", "added on a context page, it is done there");
+      // A project's page: on the project, and listed on today (#430).
+      openPage(proj); await settle();
+      has(content().querySelector(".addrow").textContent, pageTitle(proj));
+      await add("Order the tiles");
+      const t = getPage(proj).blocks.find(b => b.title === "Order the tiles");
+      ok(t && t.state === "TODO", "added on a project's page, it is that project's");
+      ok(!onToday("Order the tiles"), "and not a second copy on today's page");
+      // Projects: the row makes a project, and is the one way to (no + New project beside it).
+      go("projects", {sub: "list", statusCode: "1"}); await settle();
+      eq(row().placeholder, "Add a project");
+      ok(![...content().querySelectorAll(".vhead button")].some(b => /New project/.test(b.textContent)), "one control per action");
+      await add("Test addrow garden");
+      newProj = [...V.pages.keys()].find(p => pageTitle(p) === "Test addrow garden");
+      ok(newProj && statusDirOf(newProj) === "1", "an active project is made");
+    } finally {
+      closeModal();
+      document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      const s = today();
+      for (const part of ["Ring the tyre shop", "Buy stamps", "Charge the headset"]) { const b = onToday(part); if (b) s.splice(s.indexOf(b), 1); }
+      touch(journalPath(T()));
+      for (const p of [proj, newProj, contextPath(ctx)]) if (p && V.pages.has(p)) removePage(p);
+      clearMemo();
+      go("next", {ctxFilter: null});
     }
   });
   test("setBlockState to DONE, and undo puts it back", () => {
@@ -11969,8 +12026,11 @@ var GTD_TEST = (() => {
       try {
         eq(getComputedStyle(d.querySelector(".nfold")).display, "none", "the filters are folded on a phone");
         ok(getComputedStyle(d.querySelector(".nfiltbtn")).display !== "none", "Filter shows on a phone");
-        /* The list starts with its first context header since #315, or a row when there is one context. */
-        ok(d.querySelector(".ngroup, .task").getBoundingClientRect().top - d.querySelector(".vhead").getBoundingClientRect().bottom < 40,
+        /* The list starts with its first context header since #315, or a row when there is one context,
+           under the add row that heads every list since #494. */
+        const add = d.querySelector(".addrow").getBoundingClientRect();
+        ok(add.top - d.querySelector(".vhead").getBoundingClientRect().bottom < 40 &&
+          d.querySelector(".ngroup, .task").getBoundingClientRect().top - add.bottom < 40,
           "the list starts right under the heading");
       } finally { f.remove(); }
       /* Since #315 Filter is there at every width; a wide screen keeps only the text filter in sight. */

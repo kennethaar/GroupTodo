@@ -10,8 +10,6 @@ function captureFromBox(input) {
     const page = getPage(made.path);
     if (page && removeBlockFrom(page, made.block)) { touch(made.path); render(); }
   }};
-  if (made.when.length) offerKeepWords(made.when, made.path);
-  else if (!made.who) notify("Added to today's page" + where + ".", "info", undo);
-  if (!startsWithVerb(made.block.title) && !gtdQuiet())
-    notify("Start with a verb you could film: Call, Draft, Buy.", "warn");
+  if (!made.when.length && !made.who) notify("Added to today's page" + where + ".", "info", undo);
+  capturedSay(made);
 }

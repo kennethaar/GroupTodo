@@ -12,7 +12,7 @@ function viewProjects() {
     twins ? el("button", {class: "textbtn twinbtn", title: "Projects with the same or nearly the same name",
       onclick: () => openTwins()}, svgIcon(ICON_WARN), " " + twins + " look alike") : null,
     csvBtn(allTasks, "all-tasks", "Export all tasks"),
-    newBtn("project", () => newProjectPrompt()), tplBtn(), viewSeg("projects"));
+    tplBtn(), viewSeg("projects"));
   head.classList.add("projhead");
   if (!org) head.classList.add("tagline");
   c.append(head);
@@ -27,8 +27,8 @@ function viewProjects() {
         onclick: () => { PREF.set("projects.twinsHidden", twins); banner.remove(); }}, svgIcon(ICON_CLOSE)));
     c.append(banner);
   }
-  c.append(el("button", {class: "fab", "aria-label": "New project", title: "New project",
-    onclick: () => newProjectPrompt()}, "+"));
+  // Add where you are (#494): the one way to start a project, on a phone too.
+  if (sub === "list" || sub === "board") c.append(addTaskRow({project: true}));
   const every = STATUS_CHIPS.flatMap(code => visibleProjects(code));
   const inOrg = r => !org || projectOrgs(r).some(o => o.toLowerCase() === org.toLowerCase());
   const orgs = allOrgNames();

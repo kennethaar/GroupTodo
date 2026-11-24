@@ -172,7 +172,7 @@ function viewNext() {
     el("span", {}, "📍 ", el("strong", {}, contextLabel(guess.ctx))), el("span", {class: "nguess-why"}, guess.why),
     el("button", {class: "textbtn", title: "Show every context for the next hour",
       onclick: () => { senseLearn("ctx", "*"); NEXT_GUESS_OFF = hourKey(); render(); }}, "Show all")) : null;
-  c.append(...[sides, guessBar, fold, f.host].filter(Boolean));
+  c.append(...[sides, guessBar, fold, addTaskRow(ctx && ctx !== CTX_NONE ? {context: ctx} : {}), f.host].filter(Boolean));
   const held = heldActions();
   if (held.length) c.append(el("details", {class: "section fold"},
     el("summary", {}, "On hold", el("span", {class: "n"}, String(held.length))),

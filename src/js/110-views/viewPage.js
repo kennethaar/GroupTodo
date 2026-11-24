@@ -90,6 +90,8 @@ function viewPage() {
   const hideDone = (closed > 0 || day) && doneHidden(path, "page");
   if (closed || (day && !prose)) c.append(fbar(switchBtn("Hide done", hideDone,
     () => setDoneHidden(path, "page", !doneHidden(path, "page")), closed || null)));
+  // Add where you are (#494): a task added here is this project's.
+  if (code && !SIDE_DRAWING) c.append(addTaskRow({path}));
   c.append(el("div", {class: "section"}, outlineFor(path, prose ? {prose: true, newText: "New paragraph"}
     : {facts: true, hideDone})));
   if (tracker) c.append(trackerPreview(tracker));
@@ -109,6 +111,7 @@ function viewPage() {
     const ctx = path.slice(DIRS.contexts.length + 1).replace(/\.md$/i, "");
     const all = nextActions(), here = all.filter(a => inContext(a, ctx));
     if (ctxHasKids(ctx)) c.append(fbar(ctxKidsChip(all.filter(a => inContext(a, ctx, true) && a.context !== ctx).length)));
+    if (!SIDE_DRAWING) c.append(addTaskRow({context: ctx}));
     c.append(section("Things you can do here", here.length, taskCard(here, "Nothing open here.")));
     // Rooms in a home, tools in a toolbox: where you put one context inside another.
     c.append(el("div", {class: "section"}, el("button", {class: "textbtn ctxnest",

@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.219.0 - 2026-11-24
+
+- Next › List: add where you are. Next, a context, a project's page and
+  Projects each start with an Add a task row (Add a project on Projects).
+  The task lands in the list you look at: a project's page adds it to that
+  project, a context gives it that context, and Next puts it on today. It
+  reads the line as the top bar does (a date, @context, #project), and the
+  caret stays in the row for the next one. Add a project replaces + New
+  project and the round + button. (#494)
+
 ## 1.218.3 - 2026-11-24
 
 - Present a page: a table beside one other line is a table slide again,

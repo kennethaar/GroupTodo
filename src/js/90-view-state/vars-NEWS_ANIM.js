@@ -4,6 +4,21 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_HOLD = 2500;
 const NEWS_ANIM = {
+  "1.219.0#494": `
+    cap | Add where you are
+    say | Every list starts with Add a task.
+    + pg col
+    + r chip > pg | +  Add a task · Kitchen renovation
+    + t1 ln > pg | ○ Measure the floor
+    w 900
+    p r
+    t r | +
+    ty r | Order the tiles fri
+    w 600
+    t r | +  Add a task · Kitchen renovation
+    + t2 ln > pg | ○ Order the tiles · Fri
+    say | It lands in the list you look at.
+    w 1500`,
   "1.218.0#373": `
     cap | Paste a reply anywhere
     say | Paste their reply on any line.
