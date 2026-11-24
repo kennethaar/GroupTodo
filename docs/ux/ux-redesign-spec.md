@@ -48,8 +48,10 @@ versions; wording not shown there still needs mockups. Add new rules to
 
 - Sidebar label Journal → "Today" (day page keeps its date title); rename
   everywhere at once with help and LANG (P10). Reverses #140.
-- Lists group: active projects and area lists as rows, "+ New list" last
-  (`newProjectPrompt`).
+- Lists group: pinned projects and area lists as rows, "+ New list" last
+  (`newProjectPrompt`). Focus target 3–5 pinned: pinning a sixth shows a quiet
+  note ("6 pinned – 3–5 keeps your focus"); it never blocks or unpins.
+  Every active project stays in Projects, one row each (part 2 spec).
 - Every NAV_ITEMS entry gets `when:`: waiting (anything waiting), projects
   (2+ projects), people (any person page), pages (any own page), horizons (an
   area with a goal). Once shown, an item stays (P19). Anything with data

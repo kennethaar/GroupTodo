@@ -215,7 +215,7 @@ In `Active`, `Next` and `Journal`, hide review metadata, raw urgency and empty f
 
 Hover-only information must also be available through focus or an explicit touch-accessible action.
 
-Use a visual WIP target of three to five projects in `1 / Active`. Warn when exceeded, but never move user data automatically.
+All active projects stay visible in Projects, one row each, with no extra click to see more (people often have 50–75). The focus target of three to five applies to projects pinned to the sidebar's Lists: warn above five, but never move user data automatically.
 
 ## Next actions and cards
 

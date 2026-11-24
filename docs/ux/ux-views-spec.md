@@ -85,8 +85,8 @@ versions; wording not shown there still needs mockups. Add new rules to
 - Every active project is visible in the list, one row each: no paging, no
   "show more", no extra click to see more projects. David Allen counts 30–100
   projects, often 50–75, for most people, so the list must scale to that.
-- No 3–5 WIP warning (it would always fire). Fewer is better, so the head only
-  shows the count ("62 active"). This replaces the CLAUDE.md WIP rule.
+- No 3–5 WIP warning on Projects (it would always fire); the head only
+  shows the count ("62 active"). The 3–5 target moved to pinned projects.
 - Board: Active · Waiting · Someday; Completed and Cancelled under a
   "Done ▸" fold column.
 - Readings: List · Board · ⋯ (Timeline, Reports). Weekly review leaves the
@@ -158,4 +158,4 @@ versions; wording not shown there still needs mockups. Add new rules to
   avatar) narrows Waiting, Next @agenda and that person's open tasks to one
   person. A browser cannot see incoming calls, so it cannot pick the caller
   for you.
-- CLAUDE.md's "WIP target of three to five" rule must change with Projects.
+- Done: CLAUDE.md WIP rule now targets pinned projects (3–5).
