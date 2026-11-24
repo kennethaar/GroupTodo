@@ -9,5 +9,6 @@ function timerStart(minutes, sound = true) {
   TIMER_END = Date.now() + TIMER_LEN;
   safeLS.set("gtd.timerEnd", String(TIMER_END));
   safeLS.set("gtd.timerLen", String(TIMER_LEN));
+  renderNav();   // #499 a running Timer floats; idle, it waits in the sidebar
   timerRun();
 }

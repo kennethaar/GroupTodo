@@ -5,5 +5,6 @@
    Europe), so the file uses whichever this machine would expect, and it starts
    with a byte-order mark so that æøå arrive as æøå and not as mojibake. */
 function csvSeparator() {
-  try { return (1.5).toLocaleString().includes(",") ? ";" : ","; } catch (_) { return ","; }
+  // Excel reads the computer's own language, not the app's (#499).
+  try { return (1.5).toLocaleString(undefined).includes(",") ? ";" : ","; } catch (_) { return ","; }
 }

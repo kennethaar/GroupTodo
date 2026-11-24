@@ -40,7 +40,7 @@ function openSheetSettings(S) {
       S.diff ? field(S.diff.target, S.diff.hint,
         el("div", {style: "display:flex;gap:6px;flex-wrap:wrap"}, ...order.map((d, i) => el("label",
           {style: "display:flex;flex-direction:column;font-size:11px;color:var(--fg3)"},
-          parseISO(shiftISO("2026-10-04", d)).toLocaleDateString(undefined, {weekday: "short"}), dayIns[i])))) : null,
+          parseISO(shiftISO("2026-10-04", d)).toLocaleDateString(appLocale(), {weekday: "short"}), dayIns[i])))) : null,
       !S.split ? null : field("Split between", "Names and percent, each a column of its own.", split),
       S.extra ? field("Added to each day", S.extra, extra) : null,
       S.unit ? field("Unit", "Shown with the totals.", unit) : null,

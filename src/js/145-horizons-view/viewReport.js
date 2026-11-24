@@ -1,6 +1,5 @@
 function viewReport() {
-  // First time in, four lines on what it is for.
-  if (PREF.get("report.seen", "") !== "1") setTimeout(openReportWalkthrough, 60);
+  // #510 no lesson before the report: the sentence above it says what it is (P22).
   const c = el("div", {});
   const key = state.reportRange || "week";
   const win = reportWindow();

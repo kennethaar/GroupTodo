@@ -282,6 +282,7 @@ js/22-spaces/langWalk.js
 js/22-spaces/langRevert.js
 js/22-spaces/langObserve.js
 js/22-spaces/langUse.js
+js/22-spaces/appLocale.js
 js/22-spaces/langStart.js
 js/22-spaces/langAfterLoad.js
 js/22-spaces/vars-langRecord.js
@@ -1101,6 +1102,7 @@ js/90-view-state/helpGoShow.js
 js/90-view-state/vars-HELP_MARKS_RAF.js
 js/90-view-state/helpHintDraw.js
 js/90-view-state/vars-helpDot.js
+js/90-view-state/writingWordsSections.js
 js/90-view-state/writingSettingsSection.js
 js/90-view-state/sidebarSettingsSection.js
 js/90-view-state/bookSettingsSection.js
@@ -1428,6 +1430,9 @@ js/145-horizons-view/reportGroupKey.js
 js/145-horizons-view/reportGroupLabel.js
 js/145-horizons-view/reportGroups.js
 js/145-horizons-view/viewReport.js
+js/145-horizons-view/viewReports.js
+js/145-horizons-view/reportSentence.js
+js/145-horizons-view/vars-REPORT_TABS.js
 js/145-horizons-view/taskSpans.js
 js/145-horizons-view/burndownSeries.js
 js/145-horizons-view/burndownChart.js
@@ -1696,6 +1701,7 @@ js/145-horizons-view/openPageIn.js
 js/145-horizons-view/hiddenStates.js
 js/145-horizons-view/setHiddenStates.js
 js/145-horizons-view/taskCard.js
+js/145-horizons-view/vars-AGENDA_KEY.js
 js/145-horizons-view/contextGroupedCard.js
 js/145-horizons-view/vars-emptyCard.js
 js/145-horizons-view/pagedCard.js
@@ -2099,7 +2105,13 @@ js/110-views/vars-ENGAGE.js
 js/110-views/startEngage.js
 js/110-views/engageView.js
 js/110-views/addTaskRow.js
+js/110-views/vars-NEXT_AT_READ.js
+js/110-views/viewAgenda.js
+js/110-views/ctxBar.js
+js/110-views/nextStateBoard.js
 js/110-views/viewNext.js
+js/110-views/waitAge.js
+js/110-views/openFollowUpDeck.js
 js/110-views/viewWaiting.js
 js/110-views/vars-STATUS_CHIPS.js
 js/110-views/projectActions.js
@@ -2127,6 +2139,7 @@ js/110-views/vars-svgIcon.js
 js/110-views/choiceGroup.js
 js/110-views/openProjectFilters.js
 js/110-views/openProjectSort.js
+js/110-views/projectLine.js
 js/110-views/viewProjects.js
 js/110-views/peopleRows.js
 js/110-views/personMentions.js
@@ -2245,6 +2258,8 @@ js/110-views/setReflectPick.js
 js/110-views/viewReflect.js
 js/110-views/vars-REVIEW_PHASES.js
 js/110-views/reviewFold.js
+js/110-views/vars-REVIEW_AT.js
+js/110-views/reviewWizard.js
 js/110-views/viewReview.js
 js/110-views/celebrateReview.js
 js/110-views/vars-SOL.js

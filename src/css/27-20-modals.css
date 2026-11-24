@@ -313,3 +313,13 @@ button.coach-dot{background:none;padding:0;font:inherit;color:transparent}
 .tdimport .tdmap td{padding:6px 4px;border-bottom:1px solid var(--border)}
 .tdimport .tdmap td:first-child{font-weight:600}
 .tdimport .tdfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+
+/* #502 a task's details: the rows people look for first, the rest under More. */
+.tdbody .tdtoday{margin-top:-4px}
+.tdbody details.tdmore{border-top:1px solid var(--border);margin-top:10px;padding-top:6px}
+.tdbody details.tdmore>summary{cursor:pointer;color:var(--fg3);font-size:12.5px;padding:4px 0;list-style:none}
+.tdbody details.tdmore>summary::before{content:"› ";}
+.tdbody details.tdmore[open]>summary::before{content:"▾ ";}
+.tdbody .tdfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:8px;
+  border-top:1px solid var(--border);font-size:12px;color:var(--fg3)}
+.tdbody .tdfoot .tddel{color:var(--late);font-size:12px}

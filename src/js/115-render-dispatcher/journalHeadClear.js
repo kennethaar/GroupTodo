@@ -14,7 +14,7 @@ function journalHeadClear(head) {
       cx.font = font;
       let w = 0;
       for (let m = 0; m < 12; m++) for (let d = 22; d <= 28; d++) {
-        const s = capitalise(new Date(2026, m, d).toLocaleDateString(undefined,
+        const s = capitalise(new Date(2026, m, d).toLocaleDateString(appLocale(),
           {weekday: "long", month: "short", day: "numeric", year: year ? "numeric" : undefined}));
         w = Math.max(w, cx.measureText(s).width);
       }

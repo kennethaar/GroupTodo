@@ -144,3 +144,18 @@ body.marquee .bcard{cursor:default}
   .cal-more{font-size:9.5px;padding:0}
 }
 
+
+/* #503 the project board: an empty field waits for the pointer, focus or the
+   review; urgency is not a number on every card. Done folds to one column. */
+body:not(.v-review) .bcard:not(:hover):not(:focus-within) .pfield.miss,
+body:not(.v-review) .bcard:not(:hover):not(:focus-within) .chip.urg.onhover{display:none}
+.board .donefold{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;min-width:90px;
+  color:var(--fg3);font-size:13px;cursor:pointer;border:1px dashed var(--border2);background:none}
+.board .donefold:hover{color:var(--fg)}
+.pline{display:flex;align-items:center;gap:12px;cursor:pointer}
+.pline .t-body{flex:1;min-width:0}
+.pline .pname{font-weight:600;color:var(--fg);text-align:left;padding:0}
+.pline .pnext{font-size:12.5px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pline .pnext svg{width:12px;height:12px;vertical-align:-1px}
+.pline .pline-r{display:flex;gap:6px;align-items:center;flex:none}
+.pline .frac{font-size:12px;color:var(--fg3);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}

@@ -8,20 +8,26 @@ function viewWaiting() {
   /* Bringing a reply in and taking the list out are the page's own actions,
      so they sit by its name (#372). Export is the list as text to copy, with
      the spreadsheet one click on. */
-  c.append(vhead("Waiting for", "What you handed over and are owed back",
-    el("button", {class: "btn ghost sm", onclick: () => importUpdatePasted()}, "Paste a reply"),
-    el("button", {class: "btn ghost sm", title: "The list as text to copy, or as a spreadsheet",
-      onclick: () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))}, "Export"),
-    viewSeg("waiting")));
+  /* #501 what others owe you, and only that: your own "ask them" to-dos are
+     actions, in Next under @agenda. Paste a reply and Export wait under ⋯. */
+  const all = waitingRows();
+  const lateOf = a => waitAge(a) >= 7;
+  const lateRows = all.filter(lateOf);
+  const head = vhead("Waiting for", "what others owe you",
+    lateRows.length ? el("button", {class: "btn sm followbtn", title: "The late ones, one at a time: nudge, got it, or still fine",
+      onclick: () => openFollowUpDeck(lateRows)}, "Follow up · " + lateRows.length) : null,
+    viewSeg("waiting", [["Paste a reply", () => importUpdatePasted()],
+      ["Export", () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))]]));
+  c.append(head);
   const due = stakeholdersDue();
   if (due.length) c.append(stakeDueCard(due));
-  const all = waitingRows().concat(mentionRows());
-  const late = a => !!(a.due && a.due < todayISO());
+  const late = lateOf;
   /* What to show is one choice (#372): everything, what is late, what was
      never asked, or one stage of a task type such as Ordered. */
   const stageOf = a => (a.block && stageLabel(a.block)) || "";
   const stages = [...new Set(all.map(stageOf).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-  const shows = [["", "All", () => true], ["late", "Overdue", late], ["asked", "Not asked yet", a => askedDays(a.block) == null],
+  // #501 Late · All, and a task type's stages when there are some.
+  const shows = [["", "All", () => true], ["late", "Late", late],
     ...stages.map(s => ["stage:" + s, s, a => stageOf(a) === s])];
   let show = PREF.get("waiting.show", PREF.get("waiting.late", "") === "1" ? "late" : PREF.get("waiting.notAsked", "") === "1" ? "asked" : "");
   if (!shows.some(s => s[0] === show)) show = "";
@@ -39,10 +45,12 @@ function viewWaiting() {
   /* Narrowed to one person from the sidebar: the Person picker names them
      and takes you back to everyone. The headings name everyone else. */
   const who = state.waitWho && all.some(a => slugPerson(nameOf(a)) === state.waitWho) ? state.waitWho : null;
+  /* #501 Talking to: on a call or in a meeting, one pick narrows the list to
+     that person, with what you meant to raise with them under it. */
   const rows = sortRows(all.filter(shown)
     .filter(types.keep).filter(est.keep).filter(a => !who || slugPerson(nameOf(a)) === who));
   const whoNames = new Map(all.map(a => [slugPerson(nameOf(a)), shownName(nameOf(a))]));
-  const whoSel = who ? fselect("Person", who, [["", "Everyone"],
+  const whoSel = whoNames.size > 1 || who ? fselect("Talking to", who || "", [["", "Talking to…"],
     ...Array.from(whoNames).sort((x, y) => x[1].localeCompare(y[1]))],
     v => go("waiting", {waitWho: v || null})) : null;
   const groupBy = list => {
@@ -67,7 +75,9 @@ function viewWaiting() {
     return [asked.length ? "asked " + Math.min(...asked) + "d ago" : "", told.length ? "told " + Math.min(...told) + "d ago" : ""]
       .filter(Boolean).join(" · ");
   };
-  const askBtn = name => name === WAIT_NOBODY ? null : personActionBtn(name, isMember(name));
+  // #501 one button per person, and only when something of theirs is late.
+  const askBtn = name => name === WAIT_NOBODY || !(by.get(slugPerson(name)) || {items: []}).items.some(lateOf) ? null
+    : el("button", {class: "textbtn", onclick: () => openAskForUpdate(name)}, "Ask " + firstNameOf(name) + " for an update");
   const chips = [seg, whoSel, types.sel, est.sel, sortSel, sortDot];
 
   if (sub === "board") {
@@ -140,8 +150,10 @@ function viewWaiting() {
     if (!hits.length) return taskCard([], noMatch(q, all.length ? "Nobody owes you anything that matches." : "Nobody owes you anything."));
     // Nobody named first, as on the board: those are the ones still to sort out.
     const unnamed = g => g.name === WAIT_NOBODY ? 0 : 1;
+    // #501 who owes you longest first.
+    const oldest = g => Math.max(...g.items.map(waitAge));
     const groups = Array.from(groupBy(hits).values())
-      .sort((x, y) => unnamed(x) - unnamed(y) || x.name.localeCompare(y.name));
+      .sort((x, y) => unnamed(x) - unnamed(y) || oldest(y) - oldest(x) || x.name.localeCompare(y.name));
     /* Each group rations its own rows, which is no ration at all with a few
        rows owed by each of a hundred people: whole groups are drawn up to a
        page's worth of rows, and the rest wait behind "show more". */
@@ -171,5 +183,10 @@ function viewWaiting() {
   });
   f2.input.classList.add("wsearch");
   c.append(...[fbar(f2.input, ...chips), peopleChips, f2.host].filter(Boolean));
+  // Talking to someone: what you meant to raise with them, from Next's @agenda.
+  if (who) {
+    const raise = mentionRows().filter(a => slugPerson(a.mention || "") === who);
+    if (raise.length) c.append(section("To raise with them", raise.length, taskCard(raise)));
+  }
   return c;
 }

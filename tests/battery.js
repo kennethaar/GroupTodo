@@ -3477,7 +3477,8 @@ var GTD_TEST = (() => {
       eq(lines("mats").length, 0, "one past the days is left out");
       const h = sheet.querySelector(".ps-h h1").textContent;
       ok(!/week \d/.test(h), "the heading is not a week number: " + h);
-      const day = iso => new Intl.DateTimeFormat(undefined, {weekday: "short", day: "numeric", month: "short"}).format(parseISO(iso));
+      // #499 dates in the app's language, not the browser's.
+      const day = iso => new Intl.DateTimeFormat(appLocale(), {weekday: "short", day: "numeric", month: "short"}).format(parseISO(iso));
       has(h, day(range.from), "the heading names the first day");
       has(h, day(range.to), "and the last");
       has(sheet.querySelector(".ps-total").textContent, "In all · ", "the total is for the days printed");
@@ -4466,10 +4467,207 @@ var GTD_TEST = (() => {
       const label = tl.textContent;
       tl.click(); await settle();
       ok(subNow() !== "list", "the reading opened");
-      const on = content().querySelector(".vseg > button[aria-pressed=true]");
+      const on = content().querySelector(".vhead .vseg > button[aria-pressed=true]");
       ok(on && on.textContent === label, "the reading you are on is in the switch");
-      ok(content().querySelectorAll(".vseg > button").length <= 3, "still three at most");
+      ok(content().querySelectorAll(".vhead .vseg > button").length <= 3, "still three at most");
     } finally { go("projects", {sub: "list"}); go("next", {sub: "list"}); await settle(); }
+  });
+  test("#504 #505 #506 #507 Routines, Pages, Settings and Horizons", async () => {
+    try {
+      // #504 Routines: Checklists, and Chores and Trackers once they have something; notes and feelings in Settings › Writing.
+      go("routines", {sub: "checklists"}); await settle();
+      const reads = [...content().querySelectorAll(".vhead .vseg > button, .vhead .vmore button")].map(b => b.textContent);
+      ok(reads.includes("Checklists"), "Checklists is a reading");
+      ok(!/The update note|Feelings Wheel/.test(content().textContent), "the words your lines use are setup, not routines");
+      go("checklists"); await settle();
+      ok(/The update note/.test(content().textContent) && /Feelings/.test(content().textContent), "they are in Settings › Writing");
+      // #506 Settings: the warning leads while tasks are only in this browser; Find a setting narrows the parts.
+      const onDisk = V.backend && (V.backend.kind === "fs" || V.backend.kind === "http");
+      if (!onDisk) has(content().querySelector(".warnblk").textContent, "Only in this browser");
+      const find = content().querySelector(".setfind");
+      find.value = "sidebar"; find.dispatchEvent(new Event("input"));
+      ok([...content().querySelectorAll(".setpart")].filter(s => !s.hidden).length < content().querySelectorAll(".setpart").length, "Find narrows the parts");
+      ok(!content().querySelector("#set-sidebar").hidden, "and keeps the one it names");
+      // #505 Pages: your own pages; the app's lists are not among them.
+      PREF.set("pages.kind", ""); go("pages", {sub: "list"}); await settle();
+      ok(!content().querySelector(".fbar .fchip") || ![...content().querySelectorAll(".fbar .fchip")].some(c => /^Settings/.test(c.textContent)), "no Settings kind among Pages");
+      eq(content().querySelector(".addrow input").placeholder, "Add a note");
+      eq([...content().querySelectorAll(".vhead .vseg > button")].map(b => b.textContent), ["List", "Tree"]);
+      // #507 Horizons: bottom up; no Projects horizon; the altitude after the name.
+      go("horizons"); await settle();
+      const heads = [...content().querySelectorAll(".section > h3")].map(h => h.textContent);
+      ok(!heads.some(h => /Horizon 1|Projects/.test(h)), "no Projects horizon: " + heads);
+      ok(!/^\d/.test(heads[0] || ""), "the name first, not the altitude: " + heads[0]);
+    } finally { go("next"); await settle(); }
+  });
+  test("#502 #503 #508 #509 #510 the views: task details, Projects, the review path, People and Reports", async () => {
+    const path = scratchProject("views v2", [["TODO", "Lay the floor"]]);
+    const navLabelsAll = () => { renderNav(); return [...document.querySelectorAll("#nav .nav-item .lbl")].map(n => n.textContent); };
+    const b = getPage(path).blocks[0];
+    clearMemo();
+    try {
+      // #502 the task panel: Today, Due, Steps and Notes first; states and the rest under More; Created · Delete.
+      openTaskDetail(path, b); await settle();
+      const box = $("#modalRoot");
+      has(box.textContent, "Add to Today");
+      const more = box.querySelector("details.tdmore");
+      ok(more && more.querySelector(".seg"), "the state buttons wait under More");
+      const order = t => box.textContent.indexOf(t);
+      ok(order("Steps") > 0 && order("Steps") < order("More ·"), "Steps before More");
+      has(box.querySelector(".tdfoot").textContent, "Delete");
+      [...box.querySelectorAll("button")].find(x => /Add to Today/.test(x.textContent)).click(); await settle();
+      eq(dueDate(b), T(), "Add to Today puts it on today");
+      closeModal();
+      // #503 Projects: one line each, all of them, the count in the head.
+      go("projects", {sub: "list", statusCode: "1"}); await settle();
+      const lines = content().querySelectorAll(".plist > .pline");
+      eq(lines.length, visibleProjects("1").filter(r => !inSpace(r.space, () => projectHold(r.path))).length, "every active project, no paging");
+      ok(!content().querySelector(".pcard"), "no big cards in the list");
+      has(content().querySelector(".vhead .sub").textContent, "active", "the head says how many");
+      eq([...content().querySelectorAll(".vhead .vseg > button")].map(x => x.textContent), ["List", "Board"]);
+      ok(![...content().querySelectorAll(".vhead .vswitch button")].some(x => /Weekly review/.test(x.textContent)), "the review left the switch");
+      go("projects", {sub: "board"}); await settle();
+      ok(!/\b[0-3-] (Active|Someday)/.test(content().querySelector(".board").textContent), "no state codes in the heads");
+      ok(content().querySelector(".donefold"), "Done folds");
+      // #510 Reports: Done, Time and Plan in one, the answer first, no lesson.
+      go("projects", {sub: "reports"}); await settle();
+      eq([...content().querySelectorAll(".rtabs button")].map(x => x.textContent), ["Done", "Time", "Plan"]);
+      has(content().querySelector(".sumline").textContent, "This week:");
+      await new Promise(r => setTimeout(r, 120));
+      ok(!/What it shows/.test($("#modalRoot").textContent), "no walkthrough before the report");
+      go("projects", {sub: "timeline"}); await settle();
+      ok(content().querySelector(".rtabs button[aria-pressed=true]").textContent === "Plan", "the timeline is Reports › Plan");
+      // #508 the review: one path, a rail, the step, Back / Skip / Next step.
+      REVIEW_AT = null; go("review", {sub: "steps"}); await settle();
+      ok(content().querySelector(".rvrail") && content().querySelector(".rvmain h2"), "a rail and one step");
+      has(content().querySelector(".rvprog").textContent, "Step ");
+      ok([...content().querySelectorAll(".rvnav button")].some(x => /Skip/.test(x.textContent)), "skipping is free");
+      // #509 People: Organisations is a reading; no sharing chips in the list.
+      go("people", {sub: "list"}); await settle();
+      eq([...content().querySelectorAll(".vhead .vseg > button")].map(x => x.textContent).slice(0, 2), ["People", "Organisations"]);
+      ok(!/In the area|Outside the area/.test(content().textContent), "sharing is said on a person's page");
+      go("people", {sub: "orgs"}); await settle();
+      ok(content().querySelector(".task"), "the organisations, under People");
+      ok(!navLabelsAll().includes("Organisations"), "no sidebar row of its own");
+    } finally { closeModal(); REVIEW_AT = null; removePage(path); clearMemo(); go("next"); await settle(); }
+  });
+  test("#501 Waiting for: only what others owe you, how long, Follow up and Talking to", async () => {
+    const path = scratchProject("waiting v2", [["WAIT", "Quote from [[p/Testwait Bo]]"], ["WAIT", "Keys from [[p/Testwait Bo]]"],
+      ["WAIT", "Plans from [[p/Testwait Cy]]"], ["TODO", "Ask [[p/Testwait Bo]] about the deposit"]]);
+    const [quote, keys, plans, ask] = getPage(path).blocks;
+    // A waiting-for is owed by whoever has it.
+    assignBlock(path, quote, "Testwait Bo"); assignBlock(path, keys, "Testwait Bo"); assignBlock(path, plans, "Testwait Cy");
+    setDue(quote, shiftISO(T(), -3)); touch(path); clearMemo();
+    try {
+      go("waiting", {sub: "list", waitWho: null}); LIST_Q.set("waiting", "Testwait"); render(); await settle();
+      const txt = () => content().textContent;
+      ok(!txt().includes("about the deposit"), "your own ask-them to-do is not here");
+      const age = [...content().querySelectorAll(".task")].find(r => r.textContent.includes("Quote from")).querySelector(".t-age");
+      ok(age && age.classList.contains("warn") && /days/.test(age.textContent), "a late one says how long, in amber: " + age?.outerHTML);
+      // One button, and only for the person with something late.
+      const heads = [...content().querySelectorAll(".wgroup")];
+      const bo = heads.find(h => /Testwait Bo/.test(h.textContent)), cy = heads.find(h => /Testwait Cy/.test(h.textContent));
+      ok(/Ask Testwait for an update|Ask .* for an update/.test(bo.textContent), "Ask for an update where something is late");
+      ok(!/for an update/.test(cy.textContent), "none where nothing is late");
+      ok(heads.indexOf(bo) < heads.indexOf(cy), "who owes you longest first");
+      // Late · All, and the rest under ⋯.
+      const chips = [...content().querySelectorAll(".fbar .fchip")].map(c => c.textContent.replace(/\d+$/, ""));
+      ok(chips.includes("Late") && chips.includes("All") && !chips.some(c => /Not asked/.test(c)), "Late · All: " + chips);
+      ok([...content().querySelectorAll(".vhead .vmore button")].some(b => b.textContent === "Paste a reply"), "Paste a reply under ⋯");
+      // Follow up: one late one at a time.
+      const fb = content().querySelector(".followbtn");
+      ok(fb, "Follow up while something is late");
+      fb.click(); await settle();
+      has($("#modalRoot").textContent, "What now?");
+      ok([...$("#modalRoot").querySelectorAll("button")].some(b => /Still fine/.test(b.textContent)), "Still fine");
+      closeModal();
+      // Next: the ask-them to-do is under @agenda.
+      const askA = nextActions().find(a => a.block === ask), other = nextActions().find(a => a.context);
+      ok(askA, "the ask-them to-do is a next action");
+      const card = contextGroupedCard([other, askA]);
+      ok([...card.querySelectorAll(".ngroup")].some(h => /@agenda/.test(h.textContent)), "under @agenda in Next");
+      // Talking to: narrowed to one person, with what to raise.
+      go("waiting", {sub: "list", waitWho: slugPerson("Testwait Bo")}); await settle();
+      ok(!content().textContent.includes("Plans from"), "only the person you talk to");
+      has(content().textContent, "To raise with them");
+      has(content().textContent, "about the deposit");
+    } finally {
+      closeModal(); LIST_Q.delete("waiting"); LIST_Q.delete("next");
+      removePage(path);
+      for (const n of ["Testwait Bo", "Testwait Cy"]) { const p = [...V.pages.keys()].find(q => pageKind(q) === "person" && personName(q) === n); if (p) removePage(p); }
+      clearMemo(); go("waiting", {waitWho: null}); await settle();
+    }
+  });
+  test("#500 Next: I am at, a board by state, and an agenda", async () => {
+    const path = scratchProject("next v2", [["TODO", "Mend the fence [[c/Testgarden]]"], ["DOING", "Paint the gate [[c/Testgarden]]"],
+      ["TODO", "Order the posts [[c/Testphone500]]"]]);
+    const [mend, paint, order] = getPage(path).blocks;
+    setDue(mend, shiftISO(T(), -1)); setDue(order, shiftISO(T(), 1)); touch(path); clearMemo();
+    const keptAt = PREF.get("next.at", null), keptBy = PREF.get("next.boardBy", null);
+    try {
+      // I am at: one tap shows only what can be done there, kept on this device.
+      go("next", {sub: "list", ctxFilter: null}); await settle();
+      const chip = () => [...content().querySelectorAll(".ctxbar .ctxchip")].find(b => /Testgarden/i.test(b.textContent));
+      ok(chip(), "a chip per context with something open");
+      chip().click(); await settle();
+      eq(state.ctxFilter, "Testgarden", "one tap: only there");
+      eq(PREF.get("next.at"), "Testgarden", "kept on this device");
+      ok(!content().textContent.includes("Order the posts"), "the rest hidden");
+      chip().click(); await settle();
+      eq(state.ctxFilter, null, "tapped again: all");
+      // Readings: List, Board, Agenda; Month under ⋯.
+      eq([...content().querySelectorAll(".vhead .vseg > button")].map(b => b.textContent), ["List", "Board", "Agenda"]);
+      ok([...content().querySelectorAll(".vhead .vmore button")].some(b => b.textContent === "Month"), "Month under ⋯");
+      // The agenda: only days with something, Late first.
+      go("next", {sub: "agenda"}); await settle();
+      const heads = [...content().querySelectorAll(".agenda .section > h3")].map(h => h.textContent.replace(/\d+$/, ""));
+      eq(heads[0], "Late", "Late heads it");
+      ok(heads.includes("Tomorrow"), "tomorrow has its own day");
+      ok(!content().querySelector(".calgrid, .calendar"), "no month grid");
+      // The board: by state, a drop sets the state.
+      localStorage.removeItem("gtd.pref.next.boardBy");
+      go("next", {sub: "board"}); await settle();
+      eq([...content().querySelectorAll(".stateboard .bcol-head > span:first-child")].map(s => s.textContent), ["To do", "Doing", "Waiting"]);
+      const doing = [...content().querySelectorAll(".stateboard .bcol")][1];
+      ok([...doing.querySelectorAll(".bcard, .task")].some(c => c.textContent.includes("Paint the gate")), "Doing holds what is being done");
+      has(doing.querySelector(".bcol-head").textContent, "/ 3", "Doing says three is the aim");
+    } finally {
+      keptAt == null ? localStorage.removeItem("gtd.pref.next.at") : PREF.set("next.at", keptAt);
+      keptBy == null ? localStorage.removeItem("gtd.pref.next.boardBy") : PREF.set("next.boardBy", keptBy);
+      for (const c of ["Testgarden", "Testphone500"]) if (V.pages.has(contextPath(c))) removePage(contextPath(c));
+      removePage(path); clearMemo(); go("next", {sub: "list", ctxFilter: null}); await settle();
+    }
+  });
+  test("#499 one look in every view: the round tick, dates in the app's language, Export under ⋯, Timer only while it runs", async () => {
+    const path = scratchProject("one look", [["TODO", "Plane the door"], ["DOING", "Sand the frame"]]);
+    clearMemo();
+    try {
+      // The board draws a to do as the same round tick as the list; Doing keeps its word.
+      go("next", {sub: "board", ctxFilter: null}); await settle();
+      const card = t => [...content().querySelectorAll(".bcard, .task")].find(c => c.textContent.includes(t));
+      const todo = card("Plane the door").querySelector(".tick"), doing = card("Sand the frame").querySelector(".tick");
+      const r = todo.getBoundingClientRect();
+      ok(Math.abs(r.width - r.height) < 1 && r.width <= 22 && getComputedStyle(todo).borderRadius === "50%", "a to do is a round tick: " + r.width + "x" + r.height);
+      ok(!/TO DO/.test(todo.textContent) || getComputedStyle(todo.querySelector(".t-state")).display === "none", "no TO DO word");
+      ok(getComputedStyle(doing.querySelector(".t-state")).display !== "none", "Doing says so");
+      // Dates in the app's language, whatever the browser's.
+      go("today", {todayDay: null}); await settle();
+      const wd = new Date().toLocaleDateString("en", {weekday: "long"});
+      has(content().querySelector(".todayhead h1").textContent.toLowerCase(), wd.toLowerCase(), "the day in English");
+      // Export waits under ⋯; the bare ↓ is gone from the head.
+      go("next", {sub: "list"}); await settle();
+      ok(!content().querySelector(".vhead .csvbtn") || getComputedStyle(content().querySelector(".vhead .csvbtn")).display === "none", "no bare ↓");
+      ok([...content().querySelectorAll(".vhead .vmore button")].some(b => b.textContent === "Export to Excel"), "⋯ › Export to Excel");
+      // The Timer floats only while it runs (on a computer).
+      if (matchMedia("(min-width:641px)").matches) {
+        timerStop(); renderNav();
+        ok(!$("#timerFloat .nav-item.timer") && $("#nav .nav-item.timer"), "idle: in the sidebar, not floating");
+        timerStart(5, false);
+        ok($("#timerFloat .nav-item.timer"), "running: it floats");
+        timerStop();
+        ok(!$("#timerFloat .nav-item.timer"), "stopped: back in the sidebar");
+      }
+    } finally { timerStop(); removePage(path); clearMemo(); go("next", {sub: "list"}); await settle(); }
   });
   test("#498 Microsoft To Do: an Outlook Tasks CSV and a pasted list are read, mapped and brought in", async () => {
     // Outlook's export: quoted fields, a comma inside one, a completed task, High priority, local dates.
@@ -4550,7 +4748,7 @@ var GTD_TEST = (() => {
       ok(l.includes("Today") && l.includes("Next"), "Today and Next stay");
       go("next", {sub: "list"}); await settle();
       eq(content().querySelectorAll(".vhead .vseg > button").length, 1, "one way to see it");
-      ok(!content().querySelector(".vhead .vmore"), "and nothing under ⋯");
+      ok(!content().querySelector(".vhead .vmore button:not(.vact)"), "and no other reading under ⋯ (Export may wait there, #499)");
       // Present stays on alone: mixed needs fit (Lists + Present, no GTD).
       ok(kitOn("present") && !document.body.classList.contains("kit-no-present"), "Present on without Organise");
       // Present off: its buttons go, and P does nothing but say where to turn it on.
@@ -7778,8 +7976,9 @@ var GTD_TEST = (() => {
         eq(content().querySelector(".sgroup h3").textContent, "Vault & sync", "#314 Settings opens at a part titled Vault & sync");
         // One index, in the order people look for things; each name leads to its part.
         const index = () => [...content().querySelectorAll(".setindex button")];
-        const want = ["Vault & sync", "You", "Styles", "Sidebar", "Writing", "Preferences", "Area", "Help", "GroupToDo",
-          "Integrations", "Advanced"];
+        // #506 help and the app itself are not settings: they come last.
+        const want = ["Vault & sync", "You", "Styles", "Sidebar", "Writing", "Preferences", "Area",
+          "Integrations", "Advanced", "Help", "About GroupToDo"];
         eq(index().map(b => b.textContent).filter(t => want.includes(t)), want, "the index");
         for (const b of index()) ok(content().querySelector("#" + b.dataset.to), "no part for " + b.textContent);
         ok([...content().querySelectorAll(".srow")].every(r => r.querySelector(".slabel")), "every row has a label");
@@ -7801,7 +8000,8 @@ var GTD_TEST = (() => {
         // The glide eases in and out: small steps at both ends, the big ones in the middle.
         const glide = [], scrollTo = Element.prototype.scrollTo;
         Element.prototype.scrollTo = function (o) { if (o && typeof o.top === "number") glide.push(o.top); return scrollTo.call(this, o); };
-        try { await jump("GroupToDo"); } finally { Element.prototype.scrollTo = scrollTo; }
+        // #506 a part mid-page: the last ones cannot reach the top.
+        try { await jump("Area"); } finally { Element.prototype.scrollTo = scrollTo; }
         const moves = glide.slice(1).map((v, i) => Math.abs(v - glide[i])).filter(Boolean);
         const most = Math.max(...moves);
         ok(moves.length >= 6, "hardly a glide: " + moves.length + " steps");
@@ -10127,7 +10327,7 @@ var GTD_TEST = (() => {
   test("#395 the Journal's heading is the day, its arrows, and one View menu", async () => {
     go("today", {sub: null, todayDay: null}); await settle();
     const head = content().querySelector(".todayhead");
-    const wd = parseISO(T()).toLocaleDateString(undefined, {weekday: "long"}).toLowerCase();
+    const wd = parseISO(T()).toLocaleDateString(appLocale(), {weekday: "long"}).toLowerCase();   // #499 the app's language
     ok(head.querySelector("h1").textContent.toLowerCase().includes(wd), "the title is the day: " + head.querySelector("h1").textContent);
     ok(!head.querySelector(".jmode"), "no Day and Week switch: the week is a link under the heading");
     const menu = head.querySelector("details.viewmenu");
@@ -10205,13 +10405,15 @@ var GTD_TEST = (() => {
       }
     } finally { go("today", {todayDay: null}); await settle(); }
   });
-  test("#399 on a computer the Timer floats in the bottom right corner; on a phone it stays in the sidebar", async () => {
+  test("#399 #499 on a computer a running Timer floats in the bottom right corner; idle, and on a phone, it stays in the sidebar", async () => {
     const mm = window.matchMedia;
     try {
-      go("today"); renderNav(); await settle();
+      go("today"); timerStop(); renderNav(); await settle();
+      ok($("#nav").contains(document.querySelector(".nav-item.timer")), "idle, the Timer waits in the sidebar (#499)");
+      timerStart(5, false); await settle();
       const t = document.querySelector(".nav-item.timer");
       ok(t, "no Timer");
-      ok(!$("#nav").contains(t), "the Timer is still in the sidebar");
+      ok(!$("#nav").contains(t), "running, the Timer is still in the sidebar");
       eq(document.querySelectorAll(".nav-item.timer").length, 1, "one Timer");
       // #323 Help may sit under the Timer: the floating group holds the corner.
       const box = t.closest("#timerFloat");
@@ -10221,10 +10423,11 @@ var GTD_TEST = (() => {
       ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 40, "not in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));
       eq($("#nav").lastElementChild.querySelector(".lbl")?.textContent, "Settings", "Settings is not last in the sidebar");
       // It still works where it floats: Enter starts it and stops it.
-      t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-      ok(timerLeft() > 0, "Enter does not start the floating Timer");
+      ok(timerLeft() > 0, "it runs where it floats");
       t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
       ok(!(timerLeft() > 0), "Enter does not stop it");
+      ok($("#nav").contains(document.querySelector(".nav-item.timer")), "stopped, it is back in the sidebar (#499)");
+      timerStart(5, false); await settle();
       // On a phone the corner is the capture button's: the Timer stays in the drawer.
       window.matchMedia = q => /min-width:\s*641px/.test(q) ? {matches: false, addEventListener() {}, removeEventListener() {}} : mm.call(window, q);
       renderNav();
@@ -12039,7 +12242,7 @@ var GTD_TEST = (() => {
     eq(weekOf("2027-01-01"), "2026-W53", "1 Jan 2027 is in the last week of 2026");
     eq(shiftWeek("2026-W53", 1), "2027-W01");
     eq(weekMonday("2025-W53"), null, "2025 has 52 weeks");
-    const range = new Intl.DateTimeFormat(undefined, {day: "numeric", month: "short", year: "numeric"});
+    const range = new Intl.DateTimeFormat(appLocale(), {day: "numeric", month: "short", year: "numeric"});   // #499
     eq(weekRange("2026-W44"), range.formatRange(parseISO("2026-10-26"), parseISO("2026-11-01")));
     ok(!weekRange("2026-W46", false).includes("2026"), "without the year");
   });
@@ -12223,7 +12426,7 @@ var GTD_TEST = (() => {
       eq(step().doors, ["weeks", "agenda"], "an older list");
       go("review", {sub: "steps"});
       await settle();
-      const row = [...content().querySelectorAll(".rstep")].find(n => /Calendar/.test(n.textContent));
+      const row = [...content().querySelectorAll(".rvrail .rvstep")].find(n => /Calendar/.test(n.textContent));   // #508 the rail
       row.click();
       await settle();
       eq([state.view, state.sub], ["review", "steps"]);
@@ -12237,11 +12440,16 @@ var GTD_TEST = (() => {
     dated(getPage(proj).blocks[0], shiftISO(T(), -2));
     await withPages({[path]: "- TODO Send board tax receipts\n- DONE Water the plants every week\n"}, async () => {
       try {
+        // #508 the guided path: the weeks are on the Calendar step, in Get current.
+        REVIEW_AT = reviewSteps().flatMap(g => g.steps).find(s => /^Calendar/.test(s.text)).key;
         go("review", {sub: "steps"});
         await settle();
         // David Allen's order: the calendar is looked at in get current, after the action lists (#95).
         const weeks = content().querySelector("#rsec-weeks");
-        has(weeks && weeks.closest(".rphase").querySelector("summary").textContent, "Get current", "the weeks are in get current");
+        let h = content().querySelector(".rvrail .rvstep.cur");
+        while (h && h.tagName !== "H4") h = h.previousElementSibling;
+        ok(weeks, "the weeks are on the calendar step");
+        has(h && h.textContent, "Get current", "the weeks are in get current");
         ok(!SUBS.review.some(s => s[0] === "weeks"), "no tab of their own");
         const rows = [...content().querySelectorAll(".card > .wkitem")].map(n => n.textContent);
         const at = t => rows.findIndex(r => r.includes(t));
@@ -12257,7 +12465,7 @@ var GTD_TEST = (() => {
         ok(V.pages.has(journalPath(shiftWeek(weekOf(T()), 1))), "next week's page is there to plan in");
         eq(content().querySelectorAll(".wkday").length, 7);
       } finally {
-        REVIEW_WEEK = 0;
+        REVIEW_WEEK = 0; REVIEW_AT = null;
         V.pages.delete(proj);
         for (const p of ahead) V.pages.delete(p);
         clearMemo();
@@ -13032,8 +13240,8 @@ var GTD_TEST = (() => {
       // Pages and Organisations wait under More since #496; the page's order still holds.
       const o = navOrder();
       ok(o.indexOf("pages") < o.indexOf("people"), "Pages before People: " + o);
-      // Organisations is not named: it comes after People, where it sits by default.
-      eq(o[o.indexOf("people") + 1], "orgs");
+      // Organisations is a reading of People since #509: no row of its own.
+      ok(!o.includes("orgs"), "Organisations is under People");
       // Trackers and Timer form the foot group; Horizons, not named, joins Trackers, where it sits by default (#395).
       eq(o.slice(o.lastIndexOf(NAV_SEP) + 1).filter(id => id !== "horizons"), ["trackers", "timer"], "the foot group: " + o);
       ok(!checklistPages().includes(SIDEBAR_PATH), "not listed as a checklist");
@@ -13047,11 +13255,12 @@ var GTD_TEST = (() => {
     await settle();
     const row = label => [...content().querySelectorAll(".navset .prow")].find(r => r.textContent.includes(label));
     ok(row("Settings").querySelector("input").disabled, "Settings has no box to untick");
-    const box = row("Organisations").querySelector("input");
+    // Organisations is a reading of People since #509: Pages stands in.
+    const box = row("Pages").querySelector("input");
     box.checked = false; box.dispatchEvent(new Event("change"));
     await settle();
-    has(getPage(SIDEBAR_PATH).props.hide, "Organisations", "written as hide::");
-    ok(!navLabels().includes("Organisations"), "gone from the sidebar");
+    has(getPage(SIDEBAR_PATH).props.hide, "Pages", "written as hide::");
+    ok(!navLabels().includes("Pages"), "gone from the sidebar");
     row("Next").querySelector('[data-dir="-1"]').click();
     await settle();
     eq(navOrder()[0], "next", "Next moved to the top");
@@ -13268,11 +13477,11 @@ var GTD_TEST = (() => {
     const own = createChecklist("Onboard client", "project");
     getPage(own).blocks = [newBlock({title: "Call %name%"}, false)];
     clearMemo();
-    for (const view of ["projects", "pages"]) {
-      go(view);
-      await settle();
-      ok(content().querySelector(".tplbtn"), "offered in " + view);
-    }
+    go("pages"); await settle();
+    // #505 on Pages it waits under ⋯ with the other rare actions.
+    ok([...content().querySelectorAll(".vmore .vact")].some(b => /From a template/.test(b.textContent)), "offered in pages, under ⋯");
+    go("projects"); await settle();
+    ok(content().querySelector(".tplbtn"), "offered in projects");
     content().querySelector(".tplbtn").click();
     await settle();
     const items = () => [...$("#modalRoot").querySelectorAll(".tplpick button")];
@@ -13371,10 +13580,10 @@ var GTD_TEST = (() => {
     renderNav(); ok(navLabels().includes("Book"), "Book is in the sidebar");
     await openBookSettings();
     const seg = label => [...content().querySelectorAll(".bookset .seg button")].find(b => b.textContent === label);
-    seg((100000).toLocaleString()).click();
+    seg((100000).toLocaleString(appLocale())).click();   // #499 numbers in the app's language
     await settle();
     eq(page.props.target, "100000");
-    eq(content().querySelector(".bookset .seg [aria-checked=true]").textContent, (100000).toLocaleString(), "the goal in use is marked");
+    eq(content().querySelector(".bookset .seg [aria-checked=true]").textContent, (100000).toLocaleString(appLocale()), "the goal in use is marked");
     seg("Built in").click();
     await settle();
     ok(!("stages" in page.props), "Built in takes stages:: off");

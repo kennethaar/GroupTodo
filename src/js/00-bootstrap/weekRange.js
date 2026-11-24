@@ -3,6 +3,6 @@
 function weekRange(id, year = true) {
   const days = weekDays(id);
   if (!days.length) return "";
-  return new Intl.DateTimeFormat(undefined, {day: "numeric", month: "short", year: year ? "numeric" : undefined})
+  return new Intl.DateTimeFormat(appLocale(), {day: "numeric", month: "short", year: year ? "numeric" : undefined})
     .formatRange(parseISO(days[0]), parseISO(days[6]));
 }

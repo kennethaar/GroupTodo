@@ -12,7 +12,7 @@ function viewProjects() {
     twins ? el("button", {class: "textbtn twinbtn", title: "Projects with the same or nearly the same name",
       onclick: () => openTwins()}, svgIcon(ICON_WARN), " " + twins + " look alike") : null,
     csvBtn(allTasks, "all-tasks", "Export all tasks"),
-    tplBtn(), viewSeg("projects"));
+    tplBtn(), viewSeg("projects", [["Export all tasks", () => exportTasksCsv(allTasks(), "all-tasks")]]));
   head.classList.add("projhead");
   if (!org) head.classList.add("tagline");
   c.append(head);
@@ -36,9 +36,9 @@ function viewProjects() {
     v => go("projects", {org: v || null})) : null;
   if (orgSel) orgSel.classList.add("right");
 
-  if (sub === "timeline") { c.append(viewGantt()); return c; }
-  if (sub === "report") { c.append(viewReport()); return c; }
-  if (sub === "hours") { c.append(viewHours()); return c; }
+  // #510 Done, Time and Plan are one Reports reading.
+  const tabOf = {report: "done", hours: "time", timeline: "plan"};
+  if (tabOf[sub] || sub === "reports") { c.append(viewReports(tabOf[sub] || PREF.get("projects.reportTab", "done"))); return c; }
   if (sub === "board") { c.append(viewProjectBoard()); return c; }
 
   const area = areaFilter(every, "projects.area");
@@ -68,7 +68,13 @@ function viewProjects() {
   psort.apply(shown);
   const f = textFilter("projects", "Filter projects", shown,
     r => [rowTitle(r), ...inSpace(r.space, () => pageAliases(r.path)), areaOfRow(r), ...projectOrgs(r), ...projectPeople(r)].join(" "),
-    (hits, q) => pagedCard(hits, projectRow, noMatch(q, code === "all" ? "No projects." : "No " + STATUS_LABEL[code].toLowerCase() + " projects.")));
+    /* #503 every project in sight, one line each: no paging, no "show more"
+       -- people keep fifty to seventy-five active projects. */
+    (hits, q) => hits.length ? el("div", {class: "card plist"}, ...hits.map(projectLine))
+      : taskCard([], noMatch(q, code === "all" ? "No projects." : "No " + STATUS_LABEL[code].toLowerCase() + " projects.")));
+  // #503 the head says how many, and nothing more: fewer is better, but no cap.
+  const sub0 = head.querySelector(".sub");
+  if (sub0 && !org && code !== "all") sub0.textContent = shown.length + " " + STATUS_LABEL[code].toLowerCase();
   const nFilters = (area.cur ? 1 : 0) + (org ? 1 : 0);
   const filterBtn = area.opts.length || orgs.length ? el("button", {class: "iconbtn sheetbtn" + (nFilters ? " on" : ""),
     "aria-label": "Filter" + (nFilters ? " (" + nFilters + ")" : ""), title: "Area and organisation",

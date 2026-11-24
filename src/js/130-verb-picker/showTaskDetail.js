@@ -353,18 +353,38 @@ function showTaskDetail(path, block, space) {
   const copyBtn = el("button", {class: "iconbtn", title: "A link you can paste into chat or email",
     onclick: () => copyLinkTo(deepLink(path, block), "this task")}, "\u{1F517}");
 
+  // #502 one click puts it on today: due today, unless it is due already.
+  const onToday = () => dueDate(block) === todayISO();
+  const todayBtn = el("button", {class: "btn sm ghost", onclick: () => {
+    if (onToday()) return;
+    setDue(block, todayISO()); touch(path); noteTodoTouched(); render(); todayBtn.textContent = "On Today ✓";
+  }}, onToday() ? "On Today ✓" : "☀ Add to Today");
+  const moreFold = (...parts) => {
+    const d = el("details", {class: "tdmore", open: PREF.get("task.more") === "1" ? "" : null,
+      ontoggle: e => PREF.set("task.more", e.currentTarget.open ? "1" : "0")},
+      el("summary", {}, "More · states, who has it, priority, chat"), ...parts);
+    return d;
+  };
   const result = modal({
     title: "", hint: "", side: true,
+    /* #502 the shape To Do users know: the title, then one row each for when it
+       is (Add to Today, Due, Starts with its repeat and reminder), where it
+       belongs, its steps and its notes. The rest -- states, who has it,
+       priority, chat, its history -- waits under More, remembered. */
     body: el("div", {class: "tdbody"},
       el("div", {class: "field"}, titleInput, verbNudge),
-      el("div", {class: "field"},
-        el("div", {style: "display:flex;align-items:center;flex-wrap:wrap"}, seg, cancelledNote, reopenBtn)),
+      el("div", {class: "field tdtoday"}, todayBtn),
+      el("div", {class: "field pillrow"}, deadBox, schedBox),
       el("div", {class: "field"}, surroundingsGrid(path, block, space)),
       el("div", {class: "field"},
-        el("label", {}, svgIcon(ICON_CHECKLIST), " Subtasks"),
+        el("label", {}, svgIcon(ICON_CHECKLIST), " Steps"),
         kidsList,
         factLine(path, childrenFact({path, block, space}))),
-      el("div", {class: "field pillrow"}, schedBox, deadBox, assignBox, priBox),
+      el("div", {class: "field"}, el("div", {class: "fmthead"}, el("label", {}, "Notes"), formatBar(notes)), notes),
+      moreFold(
+      el("div", {class: "field"},
+        el("div", {style: "display:flex;align-items:center;flex-wrap:wrap"}, seg, cancelledNote, reopenBtn)),
+      el("div", {class: "field pillrow"}, assignBox, priBox),
       el("div", {class: "field"},
         el("label", {
           title: "Everyone in this area sees it. Flag one with ⚑ to follow it across devices.",
@@ -387,8 +407,10 @@ function showTaskDetail(path, block, space) {
           el("span", {style: "color:var(--fg3);font-size:12px"},
             informedAt(block) ? "Last told " + trim(blockProp(block, INFORMED_PROP)).replace(/\s+\S+$/, "") + " on " + informedAt(block) + "."
                               : "Tell whoever it names where it stands. Alt+U on the line."))),
-      el("div", {class: "field"}, el("div", {class: "fmthead"}, el("label", {}, "Notes"), formatBar(notes)), notes),
       el("div", {class: "field"}, trail)),
+      el("div", {class: "tdfoot"},
+        el("span", {}, a.added ? "Created " + humanDate(a.added) : ""),
+        el("button", {class: "textbtn tddel", onclick: () => { closeModal(); deleteBlockWithUndo(path, block, "Deleted “" + titleForRow(block.title) + "”"); }}, "Delete"))),
     // #494 Escape closes the details, as anywhere: the grid is reached with Tab.
     onKey: () => false,
     onClose: () => closeMenu(),

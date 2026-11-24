@@ -1,7 +1,7 @@
 function styleSection() {
   const card = el("div", {class: "card"});
   card.append(el("div", {class: "listblurb"},
-    "How the app looks on this device. The theme button in the top bar flips between the light and the dark you pick here."));
+    "How the app looks on this device. Light or dark, under View on Today, flips between the light and the dark you pick here."));
   const now = themeOf(themeSide());
   card.append(el("div", {class: "themes"}, ...THEMES.map(t =>
     el("button", {class: "themecard" + (t.id === now ? " on" : ""), onclick: () => chooseTheme(t.id),

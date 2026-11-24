@@ -8,7 +8,7 @@ function drawRemovedCalendars() {
     title: "Removed calendars", back: "Calendars", backTo: drawCalendars,
     body: el("div", {}, ...left.map(g => el("div", {class: "calfact"},
       el("div", {}, names[g.feed] || "A removed calendar"),
-      el("div", {class: "lbl"}, (removed[g.feed] ? "Removed " + new Date(removed[g.feed]).toLocaleDateString(undefined, {day: "numeric", month: "short"}) + " · " : "") +
+      el("div", {class: "lbl"}, (removed[g.feed] ? "Removed " + new Date(removed[g.feed]).toLocaleDateString(appLocale(), {day: "numeric", month: "short"}) + " · " : "") +
         g.n + (g.n === 1 ? " meeting remains" : " meetings remain")),
       el("button", {class: "textbtn", style: "margin-top:6px", onclick: () => {
         const r = clearCalendarMeetings(g.space, g.feed);

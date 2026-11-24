@@ -15,36 +15,8 @@ function viewReview() {
     " · " + done + " of " + all.length + " done", viewSeg("review")));
   if (sub === "health") { c.append(viewHealth()); return c; }
   /* The page follows David Allen's three parts: get clear, get current, get
-     creative. Each part is one fold (see reviewFold) holding its steps, then
-     the lists that part is done with, in his order -- in get current the
-     action lists, the calendar back and ahead, waiting for, the projects. A
-     section of your own list that is none of the three folds on its own,
-     first. One step at a time: the first one not ticked says what it means
-     and has its doors; the others are a line each. */
-  const now = all.find(s => !ticks.has(s.key));
-  let n = 0;
-  const stepsCard = steps => el("div", {class: "card"}, ...steps.map(s => {
-    const on = ticks.has(s.key), cur = s === now;
-    const count = s.doors.map(reviewDoorCount).filter(Boolean).join(" · ");
-    n++;
-    return el("div", {class: "task rstep" + (on ? " done" : "") + (cur ? " now" : ""),
-      onclick: () => s.doors.length ? goTour(s.doors[0]) : setReviewTick(s.key, !on)},
-      el("button", {class: "rtick", role: "checkbox", "aria-checked": String(on), "aria-label": "Done: " + s.text,
-        onclick: e => { e.stopPropagation(); setReviewTick(s.key, !on); }}, on ? svgIcon(ICON_CHECK) : String(n)),
-      el("div", {class: "t-body", style: "text-align:left"},
-        el("div", {class: "t-title", translate: "no", html: renderInline(s.text)}),
-        (cur && s.note) || (count && !on) ? el("div", {class: "t-meta"},
-          cur && s.note ? el("span", {class: "rnote"}, s.note) : null,
-          count && !on ? el("span", {class: "chip"}, count) : null) : null),
-      ...(cur ? s.doors : []).map(id => el("button", {class: "textbtn", onclick: e => { e.stopPropagation(); goTour(id); }},
-        tourLabel(id) + " ›")));
-  }));
-  // How far the steps have come and, where you are, the next one: said on the folded line.
-  const progress = steps => {
-    const left = steps.filter(s => !ticks.has(s.key)).length;
-    return [el("span", {class: "plain"}, left ? "· " + (steps.length - left) + " of " + steps.length : [svgIcon(ICON_CHECK), " all done"]),
-      steps.includes(now) ? el("span", {class: "plain rnext", translate: "no"}, "· next: " + now.text) : null];
-  };
+     creative (#508: one guided path, see reviewWizard). A list of the review
+     is a fold under the step of its phase. */
   const listFold = s => reviewFold("@" + s.title, {id: s.id ? "rsec-" + s.id : null},
     [s.title, el("span", {class: "plain"}, "· " + s.items.length + " · " + s.hint)],
     pagedCard(s.items, it => el("div", {class: "dash-item",
@@ -54,20 +26,15 @@ function viewReview() {
       el("span", {class: "p"}, /\.md$/.test(it.sub || "") ? baseName(it.sub) : it.sub || ""),
       el("button", {class: "fix", onclick: e => { e.stopPropagation(); it.act(); }}, it.fix)), "", 8));
   const phaseOf = g => REVIEW_PHASES.find(([k]) => new RegExp("\\b" + k + "\\b", "i").test(g.title || ""))?.[0];
-  for (const g of groups.filter(g => !phaseOf(g))) {
-    // A list without sections folds as one, under "Steps".
-    const name = g.title || "Steps";
-    c.append(reviewFold(name, {}, [name, ...progress(g.steps)], stepsCard(g.steps)));
-  }
+  /* #508 one guided path instead of folds: the rail, the step, its lists. */
+  const stepPhase = s => phaseOf(groups.find(g => g.steps.includes(s)) || {}) || null;
   const lists = reviewSections().filter(s => s.items.length);
-  for (const [k, label] of REVIEW_PHASES) {
-    const steps = groups.filter(g => phaseOf(g) === k).flatMap(g => g.steps);
+  const phaseLists = k => {
     const mine = lists.filter(s => s.phase === k).map(listFold);
-    if (k === "current") mine.splice(lists.filter(s => s.phase === k && s.kind === "actions").length, 0, reviewWeeks());
-    if (!steps.length && !mine.length) continue;
-    c.append(reviewFold("phase:" + k, {class: "rgroup rphase"}, [label, ...(steps.length ? progress(steps) : [])],
-      steps.length ? stepsCard(steps) : null, ...mine));
-  }
+    if (k === "current") mine.push(reviewWeeks());
+    return mine;
+  };
+  c.append(reviewWizard(all, ticks, stepPhase, phaseLists));
 
   // "The review is due" only leads back here, so it is not said on the review itself.
   const worth = attention().filter(nd => nd.id !== "review");

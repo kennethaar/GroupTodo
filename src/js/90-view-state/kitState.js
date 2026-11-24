@@ -12,7 +12,8 @@ function kitState() {
   const inUse = !!PREF.get("onboarded") ||
     allPages(p => ["project", "person", "area", "org"].includes(pageKind(p))).length > 3 ||
     allPages(p => !isJournalPath(p)).length > 25;
-  k = {organise: inUse, outline: inUse, present: inUse, book: hasBook()};
+  // Book is left unsaid: until you turn it on or off, a vault with a book has it.
+  k = {organise: inUse, outline: inUse, present: inUse};
   PREF.set("kit", JSON.stringify(k));
   return k;
 }

@@ -5,6 +5,6 @@
 function userTZ() {
   const set = (typeof PREF !== "undefined") ? PREF.get("timezone", "") : "";
   if (set) return set;
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+  try { return Intl.DateTimeFormat(appLocale()).resolvedOptions().timeZone || "UTC"; }
   catch (_) { return "UTC"; }
 }

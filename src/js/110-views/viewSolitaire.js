@@ -90,7 +90,7 @@ function viewSolitaire() {
     el("button", {class: "textbtn", onclick: () => solOp(r, "skip")}, "Skip this project ›"),
     SOL.past && SOL.past.length ? el("button", {class: "textbtn", title: "Backspace", onclick: () => solBack()}, "‹ Back to the last card") : null,
     el("p", {class: "solhow"}, "One question at a time. Drag the card onto an answer, or click one."),
-    el("p", {class: "solhow"}, "Keys: the number on a box aims at it (numpad or number row); the same number again, or Enter, takes it. Arrows go from box to box, a letter to the answer starting with it. 5 goes back to the project, 5 twice skips it.")));
+    el("details", {class: "solhow solkeys"}, el("summary", {}, "Keys"), "Keys: the number on a box aims at it (numpad or number row); the same number again, or Enter, takes it. Arrows go from box to box, a letter to the answer starting with it. 5 goes back to the project, 5 twice skips it.")));
   solTable(c, pass, r, steps, f, done, won
       ? el("div", {class: "solcard won"}, parentLine(r.space, r.path), el("h3", {}, info.title),
           el("div", {class: "t-meta"}, el("span", {class: "chip ok"}, "Reviewed"), spaceBadge(r.space)),

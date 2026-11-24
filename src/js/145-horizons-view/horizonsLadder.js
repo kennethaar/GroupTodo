@@ -3,14 +3,19 @@ function horizonsLadder() {
   c.append(vhead("Horizons", "What it is all for, the areas you keep, and the work in them"));
   const home = homeArea();
   const homeOpen = home && LOADED.has(home);
+  /* #507 bottom up: the areas you keep first, then goals, vision and purpose.
+     Projects and next actions are views of their own. A horizon not written
+     yet is one word on one line, not an empty box with a question in it. */
+  const parts = {}, notYet = [];
 
   if (homeOpen) inSpace(home, () => {
     for (const key of ["purpose", "vision"]) {
       if (!horizonActive(key)) continue;
       const h = horizonMeta(key);
-      c.append(horizonRow(h, textHorizonCard(key, h),
+      if (!getHorizon(key).length) { notYet.push([h.name, () => openAreaHorizons(home)]); continue; }
+      parts[key] = horizonRow(h, textHorizonCard(key, h),
         el("button", {class: "btn sm ghost", title: "Kept in " + home,
-          onclick: () => openAreaHorizons(home)}, getHorizon(key).length ? "edit" : "define")));
+          onclick: () => openAreaHorizons(home)}, "Edit"));
     }
   });
 
@@ -24,8 +29,9 @@ function horizonsLadder() {
     el("button", {class: "nm", style: "text-align:left", onclick: () => openPageIn(g.space, g.path)}, g.title),
     g.resp ? el("span", {class: "chip"}, g.resp) : null,
     spaceBadge(g.space)));
-  c.append(horizonRow(gh, gcard,
-    el("button", {class: "btn sm ghost", onclick: () => openAreaHorizons(Spaces.active)}, "+ goal")));
+  if (goals.length) parts.goals = horizonRow(gh, gcard,
+    el("button", {class: "btn sm ghost", onclick: () => openAreaHorizons(Spaces.active)}, "+ Goal"));
+  else if (horizonActive("goals")) notYet.push([gh.name, () => openAreaHorizons(Spaces.active)]);
 
   const ah = Object.assign({}, horizonMeta("areas"), {name: "Areas"});
   const acard = el("div", {class: "card"});
@@ -60,26 +66,10 @@ function horizonsLadder() {
     respDropTarget(row, sp.name);
     acard.append(row);
   }
-  c.append(horizonRow(ah, acard,
-    el("button", {class: "btn sm ghost", onclick: () => newSpacePrompt()}, "+ New area")));
-
-  const ph = horizonMeta("projects");
-  const pcard = el("div", {class: "card"});
-  for (const code of STATUS_ORDER) {
-    pcard.append(el("button", {class: "prow", onclick: () => go("projects", {statusCode: code})},
-      el("span", {class: "st st-" + code}, code),
-      el("span", {class: "nm"}, STATUS_LABEL[code]),
-      el("span", {class: "sub"}, visibleProjects(code).length + "")));
-  }
-  c.append(horizonRow(ph, pcard));
-  const gr = horizonMeta("ground");
-  c.append(horizonRow(gr, el("div", {class: "card"},
-    el("button", {class: "prow", onclick: () => go("next")},
-      el("span", {class: "st st-1"}, svgIcon(ICON_CHEVRON_RIGHT)),
-      el("span", {class: "nm"}, "Your next actions"),
-      el("span", {class: "sub"}, myOpen().length + "")))));
-  c.append(el("p", {class: "hint"}, multiSpace()
-    ? "Projects and next actions count the areas you are showing."
-    : "Projects and next actions count " + (Spaces.active || "this area") + "."));
+  parts.areas = horizonRow(ah, acard,
+    el("button", {class: "btn sm ghost", onclick: () => newSpacePrompt()}, "+ New area"));
+  for (const k of ["areas", "goals", "vision", "purpose"]) if (parts[k]) c.append(parts[k]);
+  if (notYet.length) c.append(el("div", {class: "section hznotyet"}, el("span", {}, "Not written yet: "),
+    ...notYet.flatMap(([name, fn], i) => [i ? el("span", {}, " · ") : null, el("button", {class: "textbtn", onclick: fn}, name)]).filter(Boolean)));
   return c;
 }

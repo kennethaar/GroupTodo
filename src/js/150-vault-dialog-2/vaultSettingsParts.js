@@ -101,7 +101,7 @@ function vaultSettingsParts() {
       langChoose(v); render();
     }));
   let detected = "UTC";
-  try { detected = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (_) {}
+  try { detected = Intl.DateTimeFormat(appLocale()).resolvedOptions().timeZone || "UTC"; } catch (_) {}
   let zones = [];
   try { zones = Intl.supportedValuesOf("timeZone") || []; } catch (_) {}
   if (!zones.length) zones = ["UTC", "Europe/Oslo", "Europe/London", "Europe/Berlin", "America/New_York",

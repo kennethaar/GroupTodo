@@ -22,8 +22,15 @@ function viewHorizons(){
         el("button", {class: "btn primary", onclick: () => openHorizonsWizard(0)}, "Run the setup wizard"))));
   }
 
-  for (const row of activeHorizons()) {
+  /* #507 bottom up: what you keep up first, then goals, vision and purpose.
+     Projects and next actions are views of their own, so they are not here.
+     A horizon not written yet folds into one line instead of an empty box. */
+  const notYet = [];
+  for (const row of activeHorizons().slice().reverse()) {
     const h = horizonMeta(row.key);
+    if (h.key === "projects" || !["purpose", "vision", "goals", "areas"].includes(h.key)) continue;
+    if ((h.key === "purpose" || h.key === "vision") && !getHorizon(h.key).length) { notYet.push([h.name, () => editHorizonText(h.key, h)]); continue; }
+    if (h.key === "goals" && !goals.length) { notYet.push([h.name, () => newGoalPrompt()]); continue; }
     if (h.key === "purpose" || h.key === "vision") {
       const has = getHorizon(h.key).length;
       c.append(horizonRow(h, textHorizonCard(h.key, h),
@@ -102,6 +109,8 @@ function viewHorizons(){
     }
   }
 
+  if (notYet.length) c.append(el("div", {class: "section hznotyet"}, el("span", {}, "Not written yet: "),
+    ...notYet.flatMap(([name, fn], i) => [i ? el("span", {}, " · ") : null, el("button", {class: "textbtn", onclick: fn}, name)]).filter(Boolean)));
   // What this area's journal is for, once it says (#185).
   const aims = intentions();
   if (aims.length) c.append(el("div", {class: "section"},

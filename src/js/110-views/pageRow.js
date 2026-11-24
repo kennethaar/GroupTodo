@@ -6,10 +6,10 @@ function pageRow(r) {
       : {sub: null, todayDay: baseName(r.path), todayWho: null, jz: null}) : previewPage(r.space, r.path)},
     kindDot(r.kind),
     el("div", {class: "t-body"}, el("div", {class: "t-title"}, r.title),
-      el("div", {class: "t-meta"}, el("span", {class: "chip"}, PAGE_KIND_ONE[r.kind] || "Page"),
-        el("span", {class: "chip", title: r.path}, r.path.replace(/\/[^/]*$/, "/")),
-        el("span", {class: "chip"}, r.links + (r.links === 1 ? " link" : " links")),
-        r.edited && r.kind !== "journal" ? el("span", {class: "chip"}, "edited " + humanDate(r.edited)) : null,
+      // #505 the kind only when it is not a note; no folder (storage, P12), no "0 links".
+      el("div", {class: "t-meta"}, r.kind !== "zettel" && r.kind !== "page" ? el("span", {class: "chip"}, PAGE_KIND_ONE[r.kind] || "Page") : null,
+        r.links ? el("span", {class: "chip"}, r.links + (r.links === 1 ? " link" : " links")) : null,
+        r.edited && r.kind !== "journal" ? el("span", {class: "chip"}, humanDate(r.edited)) : null,
         r.kind === "journal" ? el("span", {class: "chip"}, humanDate(baseName(r.path))) : null, spaceTag(r.space))),
     el("span", {class: "rnum"}, "›"));
 }

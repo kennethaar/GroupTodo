@@ -1,10 +1,19 @@
 /* Lists you keep, apart from the projects: a routine sitting in the project
    list makes the project list look permanently unfinished. */
 function viewRoutines() {
+  /* #504 one place for things that come back: Checklists, Chores and
+     Trackers are its readings, each shown once it has something in it. */
+  const sub = subNow();
+  const head = () => vhead("Routines", "things that come back", newBtn("checklist", () => newChecklistPrompt()), viewSeg("routines"));
+  if (sub === "chores" || sub === "trackers") {
+    const v = sub === "chores" ? viewChores() : viewTrackers();
+    const old = v.querySelector(".vhead");
+    if (old) old.replaceWith(head()); else v.prepend(head());
+    return v;
+  }
   const c = el("div", {class: "wrap"});
   // Things you use, not setup: they left Settings for a place of their own (#397).
-  c.append(vhead("Routines", "Checklists you run, and the words your lines use.",
-    newBtn("checklist", () => newChecklistPrompt())));
+  c.append(head());
   const lists = checklistPages();
   /* Two families (#405). A routine is a checklist with a rhythm and a template a
      checklist whose run makes a project, so they share one list, told apart by
@@ -34,32 +43,6 @@ function viewRoutines() {
       el("button", {class: "btn sm ghost", onclick: editReviewSteps}, "Edit steps"),
       el("button", {class: "btn sm primary", onclick: () => go("review", {sub: "steps"})}, "Review")))));
   lists.splice(0, lists.length, ...lists.filter(p => p !== REVIEW_LIST_PATH && p !== ASK_OWN_PATH && p !== INFORM_OWN_PATH && p !== FEELINGS_PATH));
-  // The words around an update sheet: a page of its own kind, not a list you run.
-  const editAskOwn = () => openPage(ensureAskOwn());
-  c.append(section("The update note", null, el("div", {class: "card"},
-    el("div", {class: "listblurb"}, "The words around the list when you ask for an update, and when you send one. " +
-      "Make them more your own, or write them in another language, and pick Personalize text when you send."),
-    el("div", {class: "prow"},
-      el("span", {class: "st st-2"}, svgIcon(ICON_MAIL)),
-      el("button", {class: "nm", style: "text-align:left", onclick: editAskOwn}, "Update note"),
-      el("span", {class: "sub"}, V.pages.has(ASK_OWN_PATH) ? "personalized" : "built in"),
-      el("button", {class: "btn sm ghost", onclick: editAskOwn}, "Edit text")),
-    el("div", {class: "prow"},
-      el("span", {class: "st st-2"}, svgIcon(ICON_MAIL)),
-      el("button", {class: "nm", style: "text-align:left", onclick: () => openPage(ensureInformOwn())}, "Inform note"),
-      el("span", {class: "sub"}, V.pages.has(INFORM_OWN_PATH) ? "personalized" : "built in"),
-      el("button", {class: "btn sm ghost", onclick: () => openPage(ensureInformOwn())}, "Edit text")))));
-  // The words a = line offers: the Feelings Wheel until you make them your own (#214).
-  const editFeelings = () => openPage(ensureFeelings());
-  c.append(section("Feelings", null, el("div", {class: "card"},
-    el("div", {class: "listblurb"}, "The words offered as you type a feeling on a = line, from a broad feeling to a closer one. " +
-      "Add your own, or write them in another language."),
-    el("div", {class: "prow"},
-      el("span", {class: "st st-2"}, "="),
-      el("button", {class: "nm", style: "text-align:left", onclick: editFeelings}, "Feelings"),
-      el("span", {class: "sub"}, V.pages.has(FEELINGS_PATH) ? "your own" : "Feelings Wheel, built in"),
-      el("button", {class: "btn sm ghost", onclick: editFeelings}, "Edit words")))));
-
   // Empty, the three descriptions ARE the content: this is the one screen where
   // the difference between them is worth a paragraph.
   if (!lists.length) {

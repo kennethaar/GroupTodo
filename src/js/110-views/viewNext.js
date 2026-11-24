@@ -6,7 +6,8 @@ function viewNext() {
   c.append(vhead("Next", null,
     twins ? el("button", {class: "textbtn twinbtn", title: "Next actions with the same or nearly the same words",
       onclick: () => openNextTwins()}, svgIcon(ICON_WARN), " " + twins + " look alike") : null,
-    csvBtn(() => sub === "calendar" ? all : acts, "next"), viewSeg("next")));
+    csvBtn(() => sub === "calendar" ? all : acts, "next"),
+    viewSeg("next", [["Export to Excel", () => exportTasksCsv(sub === "calendar" ? all : acts, "next")]])));
   const all = nextActions();
   if (sub === "calendar") { c.append(viewCalendar()); return c; }
 
@@ -32,15 +33,25 @@ function viewNext() {
   const ctxs = Array.from(new Set([...all.map(a => a.context).filter(Boolean),
     ...(state.ctxFilter && state.ctxFilter !== CTX_NONE ? [state.ctxFilter] : [])])).sort();
   const {sel: sortSel, apply: sortActs, dot: sortDot} = taskSort("next", "urgency");
+  if (sub === "agenda") { c.append(viewAgenda(acts)); return c; }
 
   if (sub === "board") {
-    const byTag = PREF.get("next.boardBy", "ctx") === "tag";
+    /* #500 by state by default: To do · Doing · Waiting shows flow; the list's
+       headers already say the contexts. */
+    const boardBy = PREF.get("next.boardBy", "state");
+    if (boardBy === "state") {
+      sortActs(acts);
+      c.append(fbar(choreChip(), boardBySelect("next.boardBy", [["state", "By state"], ["ctx", "By context"], ["tag", "By tag"]]), types.sel, est.sel, sortSel, sortDot, boardSelHost()));
+      c.append(nextStateBoard(acts.filter(a => a.state === "TODO" || a.state === "DOING")));
+      return c;
+    }
+    const byTag = boardBy === "tag";
     const by = byTag ? "tag" : "ctx";
     if (est.plan) acts = planFill(acts, est.plan);
     sortActs(acts);
     c.append(fbar(fchip("To do", stateOn("TODO"), () => toggleState("TODO"), all.filter(a => a.state === "TODO").length),
       fchip("Doing", stateOn("DOING"), () => toggleState("DOING"), all.filter(a => a.state === "DOING").length),
-      choreChip(), boardBySelect("next.boardBy", [["ctx", "By context"], ["tag", "By tag"]]), types.sel, est.sel, sortSel, sortDot,
+      choreChip(), boardBySelect("next.boardBy", [["state", "By state"], ["ctx", "By context"], ["tag", "By tag"]]), types.sel, est.sel, sortSel, sortDot,
       el("span", {class: "say right"}, byTag
         ? "Drag a card to another column to tag it that instead."
         : "Drag a card to another column, or onto a context below, to change where it can be done."),
@@ -109,6 +120,12 @@ function viewNext() {
 
   const side = sided ? nextSide() : null;
   const guess = PHONE.matches && !state.ctxFilter && side !== "chores" ? nextGuessCtx(acts) : null;
+  // #500 Next opens where you last said you are, once a session.
+  if (state.ctxFilter == null && !NEXT_AT_READ) {
+    NEXT_AT_READ = true;
+    const at = PREF.get("next.at", "");
+    if (at && ctxs.includes(at)) state.ctxFilter = at;
+  }
   const ctx = state.ctxFilter || (guess && guess.ctx) || null;
   const kidsChip = ctx && ctx !== CTX_NONE && ctxHasKids(ctx)
     ? ctxKidsChip(acts.filter(a => inContext(a, ctx, true) && a.context !== ctx).length) : null;
@@ -173,6 +190,9 @@ function viewNext() {
     el("button", {class: "textbtn", title: "Show every context for the next hour",
       onclick: () => { senseLearn("ctx", "*"); NEXT_GUESS_OFF = hourKey(); render(); }}, "Show all")) : null;
   c.append(...[sides, guessBar, fold, addTaskRow(ctx && ctx !== CTX_NONE ? {context: ctx} : {}), f.host].filter(Boolean));
+  // #500 I am at: one tap for where you are, above the list.
+  const bar = PHONE.matches ? null : ctxBar(ctxs, state.ctxFilter);
+  if (bar) (c.querySelector(".addrow") || f.host).before(bar);
   const held = heldActions();
   if (held.length) c.append(el("details", {class: "section fold"},
     el("summary", {}, "On hold", el("span", {class: "n"}, String(held.length))),

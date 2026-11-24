@@ -4,6 +4,50 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_HOLD = 2500;
 const NEWS_ANIM = {
+  "2.8.0#501": `
+    cap | Follow up
+    say | The late waiting-fors, one at a time.
+    + pg col
+    + a chip > pg | 16 days · Quote from Bob · What now?
+    + b chip > pg | Nudge Bob 1   Got it 2   Still fine · a week 3
+    w 1000
+    p b
+    t a | 9 days · Plans from Mia · What now?
+    say | Nudge, got it, or look again next week.
+    w 1500`,
+  "2.8.0#500": `
+    cap | I am at
+    say | One tap shows only what you can do there.
+    + pg col
+    + a chip > pg | I am at: @phone  @computer  @errands
+    + b ln > pg | ○ Call Bob about the tiles
+    + c ln > pg | ○ Draft the homepage copy
+    w 900
+    p a
+    - c
+    say | Tap again for everything. Agenda lists what has a day.
+    w 1500`,
+  "2.8.0#508": `
+    cap | The weekly review, one step at a time
+    say | A rail of every step, and the one you are on.
+    + pg col
+    + a ln > pg | ✓ Inbox   ✓ Next actions   ▸ Projects
+    + b chip > pg | Step 9 of 14 · about 10 min left
+    + c chip > pg | Done, next step ▸
+    w 1000
+    p c
+    t b | Step 10 of 14 · about 8 min left
+    say | Skip is free; the card decks are one click away.
+    w 1500`,
+  "2.8.0#510": `
+    cap | Reports
+    say | The answer first, then the details.
+    + pg col
+    + a chip > pg | Done · Time · Plan
+    + b ln > pg | This week: 12 done in 4 projects · 6 h 20 m clocked
+    w 1200
+    say | Done, the hours and the timeline, in one place.
+    w 1500`,
   "2.7.0#498": `
     cap | Coming from Microsoft To Do?
     say | Paste a list, or a CSV from Outlook Tasks.

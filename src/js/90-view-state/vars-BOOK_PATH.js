@@ -20,7 +20,7 @@ const BOOK_PATH = join(DIRS.lists, "book.md");
 const BOOK_DIR = join(DIRS.lists, "book");
 const BOOK_STAGES = ["Outline", "Draft", "Revise", "Done"];
 const BOOK_GOALS = [50000, 80000, 100000, 120000];
-const fmtWords = n => Math.round(n).toLocaleString();
+const fmtWords = n => Math.round(n).toLocaleString(appLocale());
 const isBookPath = path => path === BOOK_PATH ||
   (String(path || "").startsWith(BOOK_DIR + "/") && /\.md$/i.test(path) && !path.slice(BOOK_DIR.length + 1).includes("/"));
 /* The area's books, in series order. */

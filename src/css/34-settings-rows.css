@@ -51,3 +51,9 @@
   100%{background:transparent;box-shadow:0 0 0 8px transparent}
 }
 @media (prefers-reduced-motion:reduce){.setpart.setflash{animation-duration:2.4s}}
+
+/* #506 Settings: the storage warning first, then a way to find a setting. */
+.warnblk{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--wait) 14%,var(--bg2));
+  border:1px solid color-mix(in srgb,var(--wait) 40%,var(--border));border-radius:var(--radius);padding:10px 14px;margin:6px 0 12px;font-size:13.5px}
+.warnblk>span{flex:1;min-width:200px}
+.setfind{width:100%;max-width:420px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--border2);border-radius:10px;background:var(--bg)}

@@ -73,8 +73,11 @@ function taskRow(a, opts) {
     }, () => stateMenu(a)));
   const menu = el("button", {class: "iconbtn t-menu", title: "More: the states, refile, open the page", "aria-label": "More",
     onclick: e => { e.stopPropagation(); taskRowMenu(a); }}, "\u22EF");
-  if (waitUnder && a.age > 0)
-    info.push(el("span", {class: "t-age", title: "Waiting " + a.age + (a.age === 1 ? " day" : " days")}, a.age + "d"));
+  // #501 how long, the one fact that matters here: amber after a week, red after two.
+  const waited = waitUnder ? waitAge(a) : 0;
+  if (waited > 0)
+    info.push(el("span", {class: "t-age" + (waited >= 14 ? " late" : waited >= 7 ? " warn" : ""),
+      title: "Waiting " + waited + (waited === 1 ? " day" : " days")}, waited + (waited === 1 ? " day" : " days")));
   /* #494 management by exception: a second line only for what needs you --
      late, due today, unread, a tidy-up. The project, a later date, who has it
      and the like wait on the row, shown when you point at it or focus it.

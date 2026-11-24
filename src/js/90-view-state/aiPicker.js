@@ -31,7 +31,7 @@ function aiPicker(space, box, reopen) {
   button.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(box.value); }
     catch (_) { box.focus(); box.select(); notify("The browser would not copy it: press Ctrl+C, the prompt is selected.", "warn"); return; }
-    notify("Copied " + box.value.length.toLocaleString() + " characters. Paste it into " +
+    notify("Copied " + box.value.length.toLocaleString(appLocale()) + " characters. Paste it into " +
       (ai.value ? planAiName(ai.value) : "your AI") + ", then its answer here.");
     if (ai.value) window.open(ai.value, "_blank", "noopener");
   });

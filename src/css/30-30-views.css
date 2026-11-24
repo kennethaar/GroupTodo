@@ -697,3 +697,28 @@ body.kit-no-outline #editBar{display:none!important}
 .kitlvl .kitwhat{color:var(--fg2);flex:1}
 .kitlvl .kitacts{display:flex;gap:10px;align-items:center}
 @media (max-width:640px){.toolkitcard .kitladder,.toolkitcard .kitaddons{grid-template-columns:1fr 1fr}}
+
+/* #508 the weekly review: one path, a rail of steps, one step at a time. */
+.rvprog{display:flex;align-items:center;gap:12px;margin:4px 0 14px;font-size:13px;color:var(--fg2)}
+.rvprog .pbar{flex:0 0 220px;height:6px;border-radius:3px;background:var(--bg4);overflow:hidden}
+.rvprog .pbar i{display:block;height:100%;background:var(--ok,var(--done))}
+.rvgrid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+.rvrail{display:flex;flex-direction:column;gap:2px;position:sticky;top:8px}
+.rvrail h4{margin:10px 6px 2px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3)}
+.rvrail .rvstep{display:flex;gap:8px;align-items:flex-start;text-align:left;padding:5px 8px;border-radius:8px;font-size:13px;color:var(--fg2);line-height:1.3}
+.rvrail .rvstep:hover{background:var(--bg3)}
+.rvrail .rvstep.cur{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.rvrail .rvstep.done{color:var(--fg3)}
+.rvrail .rvn{flex:none;width:18px;text-align:right;font-variant-numeric:tabular-nums}
+.rvrail .rvstep.done .rvn{color:var(--ok,var(--done))}
+.rvmain h2{margin:0 0 6px;font-size:19px}
+.rvmain .rvdoors{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.rvmain .rvnav{display:flex;gap:10px;align-items:center;margin-top:18px;padding-top:12px;border-top:1px solid var(--border)}
+@media (max-width:760px){.rvgrid{grid-template-columns:1fr}.rvrail{position:static}}
+
+/* #508 the deck's key guide waits behind Keys (P22). */
+.solkeys>summary{cursor:pointer;color:var(--fg3);font-size:12px}
+
+/* #507 a horizon's altitude is a quiet subtitle; the ones not written yet, one line. */
+.section>h3 .hzalt{font:400 11px var(--mono);color:var(--fg3);letter-spacing:0;text-transform:none}
+.hznotyet{color:var(--fg3);font-size:13px}

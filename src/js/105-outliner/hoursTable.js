@@ -12,7 +12,7 @@ function hoursTable(monday, items, by) {
   const today = todayISO();
   const head = el("tr", {}, el("th", {}, by === "project" ? "Project" : "Who"),
     ...days.map(d => el("th", {class: d === today ? "now" : ""},
-      parseISO(d).toLocaleDateString(undefined, {weekday: "short"}), el("small", {}, String(parseISO(d).getDate())))),
+      parseISO(d).toLocaleDateString(appLocale(), {weekday: "short"}), el("small", {}, String(parseISO(d).getDate())))),
     el("th", {}, "Total"));
   // A project's name goes back to the project, in whichever area it is.
   const nameCell = k => {

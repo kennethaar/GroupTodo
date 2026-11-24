@@ -4,5 +4,8 @@
 function tickParts(st, block) {
   const stage = block && stageLabel(block);
   // A long stage name is cut short to the square's width; hovering says it all.
-  return [el("span", {class: "t-state " + st, title: stage || null}, stage || CORE_WORD[st] || st)];
+  /* #499 one look for one thing: a plain to do (or done) is the round tick in
+     every view; a word only for Doing, Waiting and the like, and for a stage. */
+  const plain = !stage && (st === "TODO" || st === "DONE");
+  return [el("span", {class: "t-state " + st + (plain ? " plain" : ""), title: stage || null}, stage || CORE_WORD[st] || st)];
 }

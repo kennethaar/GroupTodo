@@ -12,13 +12,20 @@ const noteTodoTouched = () => { state.lastTodoTouch = Date.now(); };
    and at its first before one has been. A link that goes to one reading
    (a review step, a mind map focus) does not change which. */
 const SUBS = {
-  next:     [["list", "List"], ["board", "Board"], ["calendar", "Calendar"]],
+  // #500 Agenda is the dated reading; the month grid waits under ⋯ as Month.
+  next:     [["list", "List"], ["board", "Board"], ["agenda", "Agenda"], ["calendar", "Month"]],
   waiting:  [["list", "List"], ["board", "Board"]],
-  projects: [["list", "List"], ["board", "Board"], ["timeline", "Timeline"], ["report", "Report"], ["hours", "Hours"]],
-  people:   [["list", "List"], ["cards", "Cards"], ["board", "Board"]],
+  /* #510 Reports holds Done, Time and Plan; timeline, report and hours stay
+     as ways in (links, keys) and open Reports on that tab. */
+  projects: [["list", "List"], ["board", "Board"], ["reports", "Reports"], ["timeline", "Timeline"], ["report", "Report"], ["hours", "Hours"]],
+  // #509 Organisations is a reading of People: one place for who.
+  people:   [["list", "People"], ["orgs", "Organisations"], ["cards", "Cards"], ["board", "Board"]],
   orgs:     [["list", "List"], ["board", "Board"]],
   contexts: [["cards", "List contexts"], ["sort", "Sort contexts"]],
-  pages:   [["list", "List"], ["board", "Board"], ["mindmap", "Mind map"], ["graph", "Graph"], ["tree", "Hierarchy"]],
+  // #504 the things that come back, in one place.
+  routines: [["checklists", "Checklists"], ["chores", "Chores"], ["trackers", "Trackers"]],
+  // #505 List and Tree; the board and the maps under ⋯.
+  pages:   [["list", "List"], ["tree", "Tree"], ["board", "Board"], ["mindmap", "Mind map"], ["graph", "Graph"]],
   book:     [["chapters", "Chapters"], ["read", "Read"], ["plot", "Plot"], ["timeline", "Timeline"], ["cast", "Cast"], ["relations", "Relations"], ["revise", "Revise"]],
   // In the order of the steps they are done in: clarify, then actions, then projects.
   review:   [["steps", "Steps"], ["days", "Clarify"], ["actions", "Actions"], ["projects", "Projects"], ["reflect", "Reflect"]],
@@ -65,12 +72,10 @@ const NAV_ITEMS = [
      Only once it is due, or more than 30 actions wait to be sorted; then until
      a review is done (reviewInNav). */
   {id: "review",   icon: ICON_DATE, label: "Weekly review", passing: true, when: () => reviewInNav()},
-  {id: "people",   icon: ICON.people, label: "People", when: () => dirPagesInVisible("person").some(x => personName(x.path) !== whoAmI()),
+  {id: "people",   icon: ICON.people, label: "People", absorbs: ["Organisations"], when: () => dirPagesInVisible("person").some(x => personName(x.path) !== whoAmI()),
     why: "Here because you added a person."},
-  {id: "orgs",     icon: ICON.orgs, label: "Organisations", more: true, when: () => dirPagesInVisible("org").length > 0,
-    why: "Here because you added an organisation."},
   // Once any task repeats: the home's chores, room by room.
-  {id: "chores",   icon: ICON_REPEAT, label: "Chores", when: () => allChores().length > 0 || asNeededChores().length > 0,
+  {id: "chores",   icon: ICON_REPEAT, label: "Chores", more: true, when: () => allChores().length > 0 || asNeededChores().length > 0,
     why: "Here because a task repeats at home."},
   "sep",
   // Only in an area with a book (#240, #255).

@@ -5,6 +5,72 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.8.0 - 2026-11-24
+
+- States and Waiting for: one look in every view. A plain to do is the round
+  tick on the board, in Waiting for, in chores and on every line, and done a
+  filled one; Doing, Waiting and a stage keep their word. Dates and numbers
+  are written in the app's language, not the browser's. The ↓ export arrow is
+  Export under ⋯. The Timer floats only while it runs; idle it waits in the
+  sidebar. (#499)
+
+- Next › List: I am at, a row of context chips above the list: one tap shows
+  only what you can do there, kept on this device. The board is by state (To
+  do · Doing · Waiting, Doing saying three is the aim), with By context and By
+  tag still there. Agenda replaces the empty month: Late, Today, Tomorrow, This
+  week, Later; the month grid is under ⋯ as Month. Your own to-dos to ask
+  someone group under @agenda. (#500)
+
+- Waiting for › List: only what others owe you, who owes you longest first.
+  Each row says how long, amber after a week and red after two; Ask for an
+  update shows only where something is late. Late · All, with Paste a reply
+  and Export under ⋯. Follow up deals the late ones one at a time: Nudge, Got
+  it, or Still fine for a week. Talking to narrows the list to one person,
+  with what you meant to raise with them. (#501)
+
+- A task's panel: Add to Today, Due and Starts, where it belongs, Steps and
+  Notes come first; the states, who has it, priority and chat wait under More,
+  remembered. Created and Delete at the foot. (#502)
+
+- Projects › List: one line per project, its next action under its name,
+  only what needs you (late, no next action, not reviewed for weeks) and done
+  of all. Every project is in sight, with no paging; the head says how many.
+  The board drops the state codes, shows review age only when stale and empty
+  fields on hover, and folds Completed and Cancelled into Done. Weekly review
+  left the switch. (#503)
+
+- Routines › Checklists: Checklists, Chores and Trackers are one place, each
+  shown once it has something. The update notes and the feelings words moved
+  to Settings › Writing. Chores waits under More in the sidebar. (#504)
+
+- Pages › List: Pinned, Recent and All A–Z, your own pages only. Notes,
+  Projects and People as chips, the rest under More; List and Tree, with the
+  board, the maps, a new recipe and a template under ⋯. Add a note at the top;
+  rows drop the folder path and "0 links". (#505)
+
+- Settings: the storage warning leads while your tasks are only in this
+  browser; Find a setting narrows the parts to your words; Help and About
+  GroupToDo come last. Styles points at View for Light or dark. (#506)
+
+- Horizons: bottom up, the areas you keep first, then goals, vision and
+  purpose, with plain names and the altitude after them. Projects and next
+  actions are views of their own. The ones not written yet are one line. (#507)
+
+- Weekly review › Steps: one guided path. A rail of every step, ticked when
+  done; the step you are on with its doors into the card decks and lists;
+  Back, Skip and Next step; a progress bar with the minutes left; a summary
+  at the end. The card decks stay, and their key guides fold behind Keys. The
+  Waiting for step deals the late ones as cards. (#508)
+
+- People › List: who owes you what, and for how long, longest first; what is
+  open with each. Organisations is a reading here, and left the sidebar. In or
+  out of the area is said on a person's page. Imports and exports wait under
+  ⋯. (#509)
+
+- Projects › Reports: Done, Time and Plan in one reading under ⋯, opening with
+  the week in one sentence: done, in how many projects, hours clocked,
+  deadlines ahead. No lesson pops up before it. (#510)
+
 ## 2.7.0 - 2026-11-24
 
 - Coming from Microsoft To Do: bring your lists in three steps. Paste a

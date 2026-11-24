@@ -31,7 +31,8 @@ function renderNav() {
     if (it === "sep") { nav.append(el("div", {class: "nav-sep"})); continue; }
     if (it === "grow") { navMore(nav, moreBox, moreHere); nav.append(el("div", {class: "nav-grow"})); continue; }
     if (it === "pins") { nav.append(...navPins()); continue; }
-    if (it.id === "timer") { if (floats) float.prepend(timerNavItem(it)); else nav.append(timerNavItem(it)); continue; }
+    // #499 the Timer floats only while it runs; still, it waits in the sidebar.
+    if (it.id === "timer") { if (floats && TIMER_END > Date.now()) float.prepend(timerNavItem(it)); else nav.append(timerNavItem(it)); continue; }
     const here = state.view === it.id || (it.id === "projects" && state.view === "review" && !reviewShown);
     // #497 the GTD places come with Organise; Book with its add-on.
     if (!here && KIT_ORGANISE_NAV.includes(it.id) && !kitOn("organise")) continue;

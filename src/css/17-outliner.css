@@ -122,3 +122,5 @@ body.linedrag,body.linedrag *{cursor:grabbing!important;user-select:none}
 .blk>.linktitle>.x{padding:1px 6px 1px 2px}
 .blk>.linktitle>button:hover,.blk>.linktitle>button:focus-visible{color:var(--fg)}
 .blk>.linktitle:hover{border-color:var(--fg3)}
+/* #499 a round tick is narrower than a word one: the words start right after it. */
+.blk>.line>.tick:has(> .t-state.plain)~.txt{margin-left:-25px;text-indent:25px}

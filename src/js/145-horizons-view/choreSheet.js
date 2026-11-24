@@ -9,8 +9,8 @@
    white, so LATE is said in capitals rather than in red. */
 function choreSheet(rows, rooms, roomOf, nameOf, picked, by, range) {
   const t = todayISO(), {from, to} = range || choreRange("week", t);
-  const weekday = new Intl.DateTimeFormat(undefined, {weekday: "short"});
-  const dayName = new Intl.DateTimeFormat(undefined, {weekday: "short", day: "numeric", month: "short"});
+  const weekday = new Intl.DateTimeFormat(appLocale(), {weekday: "short"});
+  const dayName = new Intl.DateTimeFormat(appLocale(), {weekday: "short", day: "numeric", month: "short"});
   const when = d => !d ? "now" : d < t ? "LATE" : d === t ? "today" : weekday.format(parseISO(d));
   const turns = choreCrew().length > 1;
   const expand = list => list.flatMap(a => choreRoundsIn(a, from, to).map((day, i) =>

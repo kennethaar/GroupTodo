@@ -15,7 +15,7 @@ function unfinishedPast() {
     if (!end || end >= today) continue;
     const dt = parseISO(end);
     out.push({a, key: end, late: dateDiffDays(end, today), kind: a.state === "WAIT" ? "wait" : "late",
-      where: capitalise(dt.toLocaleDateString(undefined, {weekday: "short", day: "numeric", month: "short"})),
+      where: capitalise(dt.toLocaleDateString(appLocale(), {weekday: "short", day: "numeric", month: "short"})),
       go: () => go("today", {sub: null, todayWeek: null, todayDay: end})});
   }
   return out.sort((x, y) => x.key.localeCompare(y.key));

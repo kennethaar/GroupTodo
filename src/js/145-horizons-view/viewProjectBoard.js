@@ -14,7 +14,10 @@ function viewProjectBoard() {
   const shelf = hiddenColsBar("projects.status", k => k === HOLD_CHIP ? null : STATUS_LABEL[k] || k);
   if (shelf) c.append(shelf);
   const putAway = hiddenCols("projects.status");
-  const shownCols = orderedCols("projects.status", BOARD_STATUS_COLUMNS).filter(code => !putAway.has(code));
+  /* #503 Active, Waiting and Someday are the board; Completed and Cancelled
+     wait under one Done fold, opened when you want them. */
+  const doneOpen = PREF.get("projects.doneOpen", "0") === "1";
+  const shownCols = orderedCols("projects.status", BOARD_STATUS_COLUMNS).filter(code => !putAway.has(code) && (doneOpen || (code !== "0" && code !== "-")));
 
   const board = el("div", {class: "board" + (shownCols.length === 5 ? " five" : shownCols.length === 3 ? " three" : "")});
   if (shownCols.length && shownCols.length !== 5 && shownCols.length !== 3) board.style.gridTemplateColumns = "repeat(" + shownCols.length + ",minmax(0,1fr))";
@@ -23,8 +26,7 @@ function viewProjectBoard() {
       .filter(r => boardFilterKeep("projects", r)));
     const col = boardColumn(
       el("div", {class: "bcol-head"},
-        el("span", {class: "st st-" + code, title: STATUS_TEXT[code]}, code),
-        el("span", {class: "state", style: "border:0;background:transparent;padding:0"},
+        el("span", {class: "state", title: STATUS_TEXT[code], style: "border:0;background:transparent;padding:0"},
           STATUS_LABEL[code]),
         el("span", {class: "n"}, String(items.length)), colHideBtn("projects.status", code)),
       (kind, x) => kind === "project" && statusDirOf(x.project.path) !== code,
@@ -50,6 +52,11 @@ function viewProjectBoard() {
       r => boardProjectCard(r, stuck)));
     board.append(col);
   }
+  const doneN = ["0", "-"].reduce((n, code) => n + projectsInVisible(code).length, 0);
+  if (doneN) board.append(el("button", {class: "bcol donefold", "aria-expanded": String(doneOpen),
+    title: doneOpen ? "Fold Completed and Cancelled away" : "Show Completed and Cancelled",
+    onclick: () => { PREF.set("projects.doneOpen", doneOpen ? "0" : "1"); render(); }},
+    el("span", {}, doneOpen ? "Done ▾" : "Done ▸"), el("span", {class: "n"}, String(doneN))));
   if (!shownCols.length) c.append(emptyCard("Every column is hidden. Click one above to show it again."));
   else c.append(boardMarquee(el("div", {class: "boardwrap boardscroll"}, board), "project"));
   c.append(el("p", {class: "hint"}, "Dragging a project moves its file to that folder, and every link to it " +

@@ -3,9 +3,10 @@
    ============================================================ */
 function horizonRow(h, body, action) {
   return el("div", {class: "section"},
+    // #507 the plain name first; how high it is, quietly after.
     el("h3", {},
-      el("span", {style: "color:var(--accent);font-family:var(--mono);font-size:11px"}, h.alt),
-      el("span", {}, h.h + " · " + h.name),
+      el("span", {}, h.name),
+      el("span", {class: "hzalt"}, h.alt),
       action ? el("span", {style: "margin-left:auto"}, action) : null),
     body);
 }
