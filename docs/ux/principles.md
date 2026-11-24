@@ -89,6 +89,35 @@ motion). *Why:* an item that vanishes while you use it, and moves the ones
 below, makes the sidebar hard to predict. *Apply:* any sidebar item, badge or
 banner shown on a condition. *Source:* #450 follow-up.
 
+**P21. A place arrives with its reason.** A sidebar place that appears on its
+own says once, in one line under it, why it is there ("Here because you are
+waiting on someone"), with Got it and Hide. It then stays (P19). What shows on
+the first run of a version is taken as seen, without a word. *Why:* a place
+that appears without a word is mystery meat; one that appears with a reason
+teaches the app as it grows. *Apply:* `when:` items in NAV_ITEMS, and any
+feature that reveals itself on use. *Source:* #496, UX redesign 2026-11-24.
+
+**P22. Teach once.** An instruction ("Drag a card to another column…", a key
+guide) shows as a hint you put away, not as text that stays on screen. *Why:*
+standing instructions are read once and then are noise for good. *Apply:*
+boards, card decks, first-use screens; a lesson modal before content is the
+worst case (it hides what it explains). *Source:* UX redesign part 2,
+2026-11-24.
+
+**P23. Levels turn on one at a time, and each on its own.** Power features
+come in levels you can see (Your toolkit: Lists, Organise, Outline, Present),
+but each level turns on and off by itself, so mixed needs fit. A vault already
+in use starts with everything on: turning levels into gates must never take
+away what someone uses. *Why:* a ladder shows what there is to grow into; a
+strict ladder is a mode that fails the user who wants Lists and Present but no
+GTD. *Source:* #497.
+
+**P24. Add where you are.** Every list starts with its own add row, and what
+you add lands in the list you look at (its project, its context, today). The
+quick capture to today stays one key away (N) where no list is in view.
+*Why:* a task that lands somewhere other than where you typed it is lost
+twice. *Source:* #494.
+
 ## Phone
 
 **P16. On a phone the words get the width.** A row's title wraps over
