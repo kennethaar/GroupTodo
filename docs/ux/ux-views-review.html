@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroupToDo · UX review, part 2: the other views</title>
+<style>
+/* Tokens copied from src/css/02-00-tokens.css (Paper and Ink). */
+:root{
+  --bg:#f6f6f3; --bg2:#ffffff; --bg3:#f0efea; --bg4:#e6e5df;
+  --fg:#1d1d1b; --fg2:#4d4d48; --fg3:#6b6b66;
+  --border:#e4e3de; --border2:#d3d2cc;
+  --accent:#2a64cc; --accent2:#2559b8; --accent-fg:#ffffff; --accent-soft:#e7effc;
+  --todo:#2f6fde; --doing:#8b5cd6; --wait:#a8710f; --done:#2e8a57;
+  --late:#c4402f; --ok:#2e8a57; --warn:#a8710f;
+  --late-soft:#fbeae7; --wait-soft:#fbf1dc; --ok-soft:#e3f3ea;
+  --ctx:#187365; --proj:#c25b1e; --zet:#8b5cd6;
+  --radius:12px; --radius-sm:8px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --shadow:0 8px 30px rgba(0,0,0,.08);
+  color-scheme:light;
+}
+:root[data-theme="ink"]{
+  --bg:#161615; --bg2:#1f1f1d; --bg3:#272725; --bg4:#31312e;
+  --fg:#ecebe6; --fg2:#c3c2bc; --fg3:#9a9993;
+  --border:#33332f; --border2:#45453f;
+  --accent:#6c9cf0; --accent2:#8bb0f4; --accent-fg:#0d1626; --accent-soft:#1f2b40;
+  --todo:#6c9cf0; --doing:#c792ea; --wait:#e0aa45; --done:#5fc08a;
+  --late:#ec7a68; --ok:#5fc08a; --warn:#e0aa45;
+  --late-soft:#3a201c; --wait-soft:#3a2f18; --ok-soft:#1b3326;
+  --ctx:#5ecfc0; --proj:#ff9f6b; --zet:#c792ea;
+  --shadow:0 8px 30px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg3);color:var(--fg);font:14px/1.5 var(--sans)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font:12px var(--mono);background:var(--bg3);padding:0 4px;border-radius:4px}
+kbd{font:11px var(--mono);border:1px solid var(--border);border-radius:4px;padding:0 5px;color:var(--fg3)}
+
+/* ---------- review chrome ---------- */
+.rv-top{position:sticky;top:0;z-index:50;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
+.rv-brand{font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rv-brand small{font-weight:400;color:var(--fg3)}
+.stepper{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.stepper button{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;color:var(--fg2);font-size:13px}
+.stepper button:hover{background:var(--bg3)}
+.stepper button[aria-current="step"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.stepper .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+  border:1px solid var(--border2);flex:none}
+.stepper .done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.stepper .done .n::after{content:"✓"}
+.stepper .done .n span{display:none}
+.rv-tools{display:flex;gap:6px}
+.btn{border:1px solid var(--border2);background:var(--bg2);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--fg)}
+.btn:hover{background:var(--bg3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.primary:hover{background:var(--accent2)}
+
+.stage{max-width:1500px;margin:0 auto;padding:18px 20px 60px}
+.area-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 14px}
+.area-head h1{font-size:22px;margin:0;letter-spacing:-.2px}
+.area-head p{margin:0;color:var(--fg2)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+@media (max-width:1150px){.grid{grid-template-columns:1fr}}
+
+.mockbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.vtabs{display:flex;border:1px solid var(--border2);border-radius:10px;overflow:hidden;background:var(--bg2)}
+.vtabs button{padding:7px 14px;font-size:13px;color:var(--fg2);border-right:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.vtabs button:last-child{border-right:0}
+.vtabs button:hover{background:var(--bg3)}
+.vtabs button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.star{font-size:10px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.mat{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg3)}
+.mat .seg{display:flex;border:1px solid var(--border2);border-radius:999px;overflow:hidden;background:var(--bg2)}
+.mat .seg button{padding:4px 11px;font-size:12px;color:var(--fg2)}
+.mat .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg2);font-weight:600}
+.combine{font-size:12px;color:var(--fg3);display:flex;gap:6px;align-items:center;margin-left:auto}
+.hintline{font-size:12px;color:var(--fg3);margin:8px 2px 0}
+
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;
+  position:sticky;top:70px;max-height:calc(100vh - 86px);overflow:auto}
+.panel h2{font-size:17px;margin:0 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel .sum{color:var(--fg2);margin:6px 0 10px}
+.panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--fg3);margin:14px 0 4px}
+.panel ul{margin:0;padding-left:18px}
+.panel li{margin:3px 0}
+.meta-row{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:6px}
+.pillx{border-radius:999px;padding:1px 9px;background:var(--bg3);color:var(--fg2)}
+.pillx.cost-Low{background:var(--ok-soft);color:var(--ok)}
+.pillx.cost-Medium{background:var(--wait-soft);color:var(--warn)}
+.pillx.cost-High{background:var(--late-soft);color:var(--late)}
+.risk{font-size:13px;background:var(--wait-soft);border-radius:8px;padding:7px 10px;margin-top:10px;color:var(--fg)}
+.recwhy{font-size:13px;background:var(--ok-soft);border-radius:8px;padding:7px 10px;margin-top:10px}
+details.find{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
+details.find summary{cursor:pointer;font-weight:600;font-size:13px}
+details.find li{font-size:13px;color:var(--fg2)}
+.decide{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.decide fieldset{border:0;padding:0;margin:0;display:grid;gap:4px}
+.decide legend{font-weight:700;margin-bottom:6px}
+.decide label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;border:1px solid var(--border);font-size:13px;cursor:pointer}
+.decide label:hover{background:var(--bg3)}
+.decide label.on{border-color:var(--accent);background:var(--accent-soft)}
+.decide input[type=radio]{accent-color:var(--accent)}
+.decide textarea{width:100%;min-height:70px;margin-top:8px;border:1px solid var(--border2);border-radius:8px;padding:8px;background:var(--bg);resize:vertical}
+.pnav{display:flex;justify-content:space-between;margin-top:12px}
+
+/* ---------- the app mockup (classes follow src/css) ---------- */
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);height:680px;border:1px solid var(--border2);border-radius:14px;
+  overflow:hidden;background:var(--bg);box-shadow:var(--shadow);position:relative;font-size:14px;color:var(--fg)}
+.app.noside{grid-template-columns:minmax(0,1fr)}
+.m-side{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px 10px 10px;overflow:auto;min-height:0}
+.m-brand{display:flex;align-items:flex-start;gap:8px;padding:2px 6px 0;margin-bottom:10px}
+.m-brand .logo{width:24px;height:24px;border-radius:6px;background:var(--fg);color:var(--bg2);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:2px}
+.m-brand b{display:block;font-size:14px}
+.m-brand small{display:block;color:var(--fg3);font-size:11px}
+.m-brand .me{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--doing);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;flex:none}
+.m-search{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);background:var(--bg);border-radius:10px;padding:5px 10px;color:var(--fg3);font-size:13px;margin:0 2px 10px}
+.nav{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow-y:auto}
+.nav > *{flex:none}
+.nav > .nav-grow{flex:1}
+.nav-sep{height:1px;background:var(--border);margin:8px 6px}
+.nav-grow{flex:1;min-height:12px}
+.nav-head{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3);padding:10px 10px 3px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:8px;color:var(--fg);font-size:14px;text-align:left;position:relative}
+.nav-item:hover{background:var(--bg3)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item .ic{width:18px;text-align:center;flex:none;opacity:.8;display:inline-grid;place-items:center}
+.nav-item .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-item .cnt{font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg3)}
+.nav-item .cnt.hot{color:var(--bg2);background:var(--late);border-radius:10px;padding:0 6px}
+.nav-item .cnt.q{opacity:0;transition:opacity .12s}
+.nav-item:hover .cnt.q,.nav-item:focus-visible .cnt.q{opacity:1}
+.nav-item .chev{color:var(--fg3);font-size:13px}
+.nav-item.small{font-size:13px;padding:5px 10px;color:var(--fg2)}
+.nav-item.sub{padding-left:30px;font-size:13px}
+.nav-item.new::after{content:"";position:absolute;left:4px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--accent)}
+.nav-item.exc{color:var(--late);font-weight:600}
+.nav-item.exc .ic{opacity:1}
+.nav-item.dim{opacity:.4}
+.navsay{margin:2px 6px 6px 30px;padding:6px 9px;border-radius:8px;font-size:12px;line-height:1.4;background:var(--bg3);color:var(--fg2)}
+.navsay button{color:var(--accent);font-size:12px;margin-right:8px}
+.ic svg,.svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.m-foot{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.syncrow{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--fg3);padding:4px 8px;white-space:nowrap}
+.syncrow span:first-child{overflow:hidden;text-overflow:ellipsis}
+.syncrow .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px}
+.warnrow{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font-size:12px;border-radius:8px;padding:7px 10px;background:var(--wait-soft);color:var(--fg)}
+.warnrow b{color:var(--warn)}
+.warnrow u{color:var(--accent);text-decoration:none;font-weight:600}
+.gearonly{display:flex;justify-content:space-between;align-items:center;color:var(--fg3);font-size:12px;padding:4px 8px}
+
+.m-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.m-top{display:flex;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--border);background:var(--bg2);flex:none}
+.m-top.ghost{background:none;border-bottom-color:transparent}
+.tbtn{border:1px solid var(--border);background:var(--bg2);border-radius:8px;width:32px;height:32px;flex:none;display:grid;place-items:center;color:var(--fg2)}
+.tbtn:hover{background:var(--bg3);color:var(--fg)}
+.tbtn.off{opacity:.35}
+.capture{flex:1;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:6px 12px;min-width:0;color:var(--fg3);font-size:13px;white-space:nowrap;overflow:hidden}
+.capture span.ph{flex:1;overflow:hidden;text-overflow:ellipsis}
+.help-btn{border:1px solid var(--border);background:var(--bg2);border-radius:8px;padding:0 10px;height:32px;font-size:13px;font-weight:600;color:var(--fg2);flex:none}
+.spacesbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--bg2);border-radius:8px;height:32px;padding:0 10px;font-size:13px;flex:none}
+.sq{width:18px;height:18px;border-radius:5px;color:#fff;font-size:10px;display:grid;place-items:center;font-weight:700;background:var(--accent)}
+.m-work{flex:1;display:flex;min-height:0}
+.m-content{flex:1;min-width:0;overflow:auto;padding:0 26px 60px}
+.wrap{max-width:720px;margin:0 auto}
+.m-pane{width:300px;flex:none;border-left:1px solid var(--border);background:var(--bg2);overflow:auto;padding:14px 16px}
+
+.vhead{display:flex;align-items:center;gap:10px;margin:20px 0 12px;flex-wrap:wrap}
+.vhead h1{font-size:22px;margin:0;letter-spacing:-.2px}
+.vhead .sub{color:var(--fg3);font-size:13px}
+.push{margin-left:auto}
+.hbtn{border:1px solid var(--border);background:var(--bg2);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--fg2)}
+.hbtn.link{border:0;background:none;color:var(--accent)}
+.vseg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg2)}
+.vseg button{padding:4px 11px;font-size:13px;color:var(--fg3);white-space:nowrap}
+.vseg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.filt{border:1px solid var(--border);background:var(--bg2);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--fg3);width:240px;margin-bottom:12px}
+.fchip{border:1px solid var(--border);background:var(--bg2);border-radius:14px;padding:2px 11px;font-size:13px;color:var(--fg3)}
+.fchip.on{background:var(--fg);border-color:var(--fg);color:var(--bg2)}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.grp{padding:8px 12px 4px;font-size:12.5px;font-weight:700;color:var(--ctx);border-bottom:1px solid var(--border);background:var(--bg2)}
+.grp small{color:var(--fg3);font-weight:400;margin-left:4px}
+.task{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);position:relative}
+.task:last-child{border-bottom:0}
+.task:hover{background:color-mix(in srgb,var(--bg3) 60%,transparent)}
+.circ{width:18px;height:18px;border-radius:50%;border:2px solid var(--todo);flex:none;margin-top:2px}
+.circ.doing{border-color:var(--doing);background:radial-gradient(var(--doing) 38%,transparent 42%)}
+.task.done .circ{background:var(--done);border-color:var(--done)}
+.task.done .tt{text-decoration:line-through;color:var(--fg3)}
+.tt{flex:1;min-width:0}
+.tt .meta{font-size:12px;color:var(--fg3);margin-top:1px}
+.wl{color:var(--accent)}
+.ctxw{color:var(--ctx)}
+.late{color:var(--late)}
+.dtoday{color:var(--warn)}
+.chip{display:inline-flex;align-items:center;border-radius:999px;font-size:11.5px;padding:0 8px;line-height:19px;white-space:nowrap;flex:none}
+.chip.ctx{background:color-mix(in srgb,var(--ctx) 13%,transparent);color:var(--ctx);font-weight:600;margin-top:1px}
+.chip.lt{background:var(--late-soft);color:var(--late);font-weight:600}
+.chip.wt{background:var(--wait-soft);color:var(--warn);font-weight:600}
+.chip.q{background:var(--bg3);color:var(--fg3)}
+.qmeta{font-size:12px;color:var(--fg3);opacity:0;transition:opacity .12s;white-space:nowrap;margin-top:2px}
+.task:hover .qmeta,.task:focus-within .qmeta{opacity:1}
+.ttl{text-align:left;flex:1;min-width:0}
+.ttl:hover{color:var(--accent)}
+.statepill{font:600 9.5px var(--sans);letter-spacing:.5px;color:var(--todo);background:var(--accent-soft);border-radius:4px;padding:2px 6px;flex:none;margin-top:2px}
+.projcap{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3);white-space:nowrap}
+.jrow{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--border);font-size:13.5px}
+.jrow .tt{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.dots{color:var(--fg3);flex:none}
+.duebar{display:flex;align-items:center;gap:18px;padding:10px 0 6px;border-top:1px solid var(--border);font-size:13px;flex-wrap:wrap}
+.duebar .dt{color:var(--fg2)}
+.duebar .dt.on{color:var(--late);font-weight:600}
+.duebar small{color:var(--fg3)}
+.jsec{display:flex;align-items:center;gap:8px;margin:26px 0 6px;font-size:12px;color:var(--fg3)}
+.jsec b{font-size:15px;color:var(--fg)}
+.spdot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.bul{display:flex;gap:10px;padding:4px 0 4px 16px;align-items:baseline}
+.bul::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--fg3);flex:none;transform:translateY(-2px)}
+.bul.l2{padding-left:40px}
+.bul.l3{padding-left:64px}
+.capnew{color:var(--fg3);font-style:italic;font-size:13px;padding:8px 18px}
+.linkrefs{margin-top:26px;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3)}
+.section{margin:20px 0 0}
+.section>h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:0 2px;font-size:12px;font-weight:650;letter-spacing:.7px;text-transform:uppercase;color:var(--fg3)}
+.section>h3 .n{background:var(--bg3);border-radius:20px;padding:0 7px;font-size:11px;color:var(--fg2)}
+.foldline{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3);margin:20px 2px 0;display:block}
+.addrow{display:flex;align-items:center;gap:10px;padding:10px 12px;color:var(--accent);border-bottom:1px solid var(--border);width:100%;text-align:left;font-size:14px}
+.addrow:hover{background:var(--accent-soft)}
+.addrow .ph{color:var(--fg3)}
+.addrow.typing{color:var(--fg)}
+.needs{border:1px solid color-mix(in srgb,var(--late) 35%,var(--border));background:color-mix(in srgb,var(--late-soft) 55%,var(--bg2));border-radius:var(--radius);padding:4px 0;margin-bottom:6px}
+.needs h3{margin:6px 14px 4px;font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:var(--late)}
+.nrow{display:flex;align-items:center;gap:10px;padding:7px 14px;font-size:13.5px}
+.nrow .why{font-size:12px;font-weight:600;min-width:112px}
+.nrow .act{margin-left:auto}
+.calm{color:var(--fg3);font-size:13px;padding:6px 2px}
+.focus1{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-top:10px}
+.focus1 .lab{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--fg3)}
+.focus1 .big{font-size:22px;font-weight:650;margin:6px 0 4px;display:flex;align-items:center;gap:12px}
+.focus1 .big .circ{width:24px;height:24px}
+.focus1 .whyp{color:var(--fg3);font-size:13px}
+.sentence{margin:14px 2px;font-size:14px;color:var(--fg2)}
+.sentence b{color:var(--late)}
+
+.pcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.pcard h4{margin:0 0 2px;font-size:15px}
+.pcard .st{font-size:12.5px;color:var(--fg2);display:flex;gap:6px;align-items:center}
+.pbar{height:5px;border-radius:3px;background:var(--bg4);width:200px;margin:6px 0;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok)}
+.pcard .ln{font-size:12.5px;color:var(--fg2);display:flex;gap:6px;align-items:center;margin:2px 0}
+.ava{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:9px;font-weight:700;color:#fff;margin-right:-4px;border:2px solid var(--bg2)}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.prow:last-child{border-bottom:0}
+.prow .nm{flex:1;font-weight:600}
+.prow .nx{font-size:12.5px;color:var(--fg2);font-weight:400}
+.prow .frac{font-size:12px;color:var(--fg3);font-variant-numeric:tabular-nums}
+
+.page h1{font-size:24px;margin:18px 0 4px;display:flex;align-items:center;gap:10px}
+.props{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--fg2);margin:4px 0 14px}
+.props span{background:var(--bg3);border-radius:6px;padding:1px 8px}
+.outcome{font-size:13.5px;color:var(--fg2);margin:0 0 10px}
+.outcome b{color:var(--fg)}
+.linetools{display:flex;gap:2px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:2px;width:max-content;box-shadow:var(--shadow);margin:2px 0 2px 40px;font-size:12px}
+.linetools button{padding:3px 8px;border-radius:6px;color:var(--fg2)}
+.linetools button:hover{background:var(--bg3)}
+.oline{display:flex;gap:8px;align-items:center;padding:4px 0}
+.oline.l2{padding-left:26px}
+.oline.l3{padding-left:52px}
+.oline .circ{width:15px;height:15px;margin-top:0}
+.oline.focus{background:var(--accent-soft);border-radius:6px}
+.slidebreak{color:var(--fg3);font:12px var(--mono);padding:2px 0 2px 26px}
+.hint{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border-radius:10px;padding:9px 12px;font-size:13px;margin:8px 0}
+.hint b{color:var(--accent)}
+.hint .acts{margin-left:auto;display:flex;gap:10px;white-space:nowrap}
+.hint .acts button{color:var(--accent);font-weight:600;font-size:12.5px}
+.coach{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:16px 0}
+.coach h4{margin:0 0 8px;font-size:13px}
+.cstep{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}
+.cstep .cb{width:16px;height:16px;border:2px solid var(--border2);border-radius:4px;flex:none}
+.cstep small{color:var(--fg3)}
+.cstep .btn{margin-left:auto;padding:3px 10px;font-size:12px}
+.toolkit{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.lvl{border:1px solid var(--border);background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:12.5px}
+.lvl b{display:block;font-size:13.5px}
+.lvl.on{border-color:var(--ok);background:var(--ok-soft)}
+.lvl .btn{margin-top:6px;padding:2px 9px;font-size:12px}
+.lvl small{color:var(--fg3)}
+.switchx{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--fg2)}
+.switchx .track{width:30px;height:17px;border-radius:9px;background:var(--bg4);position:relative}
+.switchx .track::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
+.switchx.on .track{background:var(--accent)}
+.switchx.on .track::after{left:15px}
+.detail h2{font-size:17px;margin:0 0 12px}
+.detail .fld{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.detail .fld span:first-child{color:var(--fg3)}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg2);border-radius:10px;padding:9px 14px;font-size:13px;box-shadow:var(--shadow);white-space:nowrap;z-index:9}
+.cmdbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,90%);background:var(--bg2);border:1px solid var(--border2);border-radius:12px;box-shadow:var(--shadow);padding:10px 14px;display:flex;align-items:center;gap:10px;color:var(--fg3);font-size:13.5px;z-index:8}
+.cmdbar .ph{flex:1}
+.palette{position:absolute;inset:0;background:color-mix(in srgb,var(--fg) 25%,transparent);display:grid;place-items:start center;padding-top:70px;z-index:10}
+.palette .box{width:min(460px,90%);background:var(--bg2);border:1px solid var(--border2);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.palette input{width:100%;border:0;border-bottom:1px solid var(--border);padding:12px 16px;background:none;outline:none}
+.palette .pi{display:flex;gap:10px;align-items:center;padding:7px 16px;font-size:13.5px;width:100%;text-align:left}
+.palette .pi:hover,.palette .pi.sel{background:var(--accent-soft)}
+.palette .pi small{margin-left:auto;color:var(--fg3)}
+.modal{position:absolute;inset:0;background:color-mix(in srgb,var(--fg) 30%,transparent);display:grid;place-items:center;z-index:10}
+.modal .box{width:min(520px,92%);background:var(--bg2);border-radius:16px;box-shadow:var(--shadow);padding:20px 22px}
+.modal h2{margin:0 0 4px;font-size:18px}
+.modal p{color:var(--fg2);margin:4px 0 12px}
+.modal .steps{font-size:12px;color:var(--fg3);margin-bottom:6px}
+.choice{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left}
+.choice:hover{border-color:var(--accent);background:var(--accent-soft)}
+.choice small{display:block;color:var(--fg3)}
+.maptbl{width:100%;border-collapse:collapse;font-size:13px}
+.maptbl td{padding:6px 4px;border-bottom:1px solid var(--border)}
+.maptbl td:first-child{font-weight:600}
+.maptbl select{border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 6px;font-size:12.5px}
+.mfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.welcome{max-width:460px;margin:60px auto 0;text-align:center}
+.welcome h2{font-size:22px;margin:0 0 4px}
+.welcome p{color:var(--fg2)}
+.gloss{font-size:12.5px;color:var(--fg3);margin-top:14px;line-height:1.7}
+.upcard{display:flex;gap:12px;align-items:center;background:var(--bg2);border:1px dashed var(--border2);border-radius:12px;padding:10px 14px;margin-top:24px;font-size:13px;color:var(--fg2)}
+.upcard .btn{margin-left:auto}
+.gen-row{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}
+.gen-row:last-child{border-bottom:0}
+.gen-row small{color:var(--fg3);margin-left:auto}
+.avb{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;flex:none}
+
+/* ---------- review & export ---------- */
+.sumtbl{width:100%;border-collapse:collapse;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.sumtbl th,.sumtbl td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;font-size:13.5px}
+.sumtbl th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3);background:var(--bg3)}
+.sumtbl select{border:1px solid var(--border2);border-radius:6px;background:var(--bg);padding:3px 6px}
+.undec{color:var(--late);font-weight:600}
+.export{margin-top:18px;display:grid;gap:8px}
+.export textarea{width:100%;min-height:360px;font:12.5px/1.5 var(--mono);border:1px solid var(--border2);border-radius:10px;padding:12px;background:var(--bg2)}
+.export .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copied{color:var(--ok);font-weight:600;font-size:13px}
+.intro{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;color:var(--fg2);font-size:13.5px}
+/* ---------- views review: extra mock parts ---------- */
+.board{display:flex;gap:10px;align-items:flex-start;overflow-x:auto;padding-bottom:8px}
+.col{flex:0 0 190px;background:var(--bg3);border-radius:12px;padding:8px}
+.col h4{margin:2px 4px 8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.col h4 small{color:var(--fg3);font-weight:400}
+.col h4.mono{font:600 12px var(--mono)}
+.kcard{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.kcard .kl{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.kcard .chip{font-size:10.5px;line-height:17px}
+.chip.pj{background:color-mix(in srgb,var(--proj) 13%,transparent);color:var(--proj)}
+.chip.ghost{border:1px dashed var(--border2);color:var(--fg3)}
+.chip.ok{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.chip.doing{background:color-mix(in srgb,var(--doing) 14%,transparent);color:var(--doing);font-weight:600}
+.statepill.w{color:var(--wait);background:var(--wait-soft)}
+.statepill.d{color:var(--doing);background:color-mix(in srgb,var(--doing) 14%,transparent)}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg2)}
+.calgrid div{min-height:58px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px 5px;font-size:11px;color:var(--fg3)}
+.calgrid div.dim{background:var(--bg3)}
+.calgrid div.now{outline:2px solid var(--accent);outline-offset:-2px}
+.calgrid .ev{display:block;background:var(--bg3);color:var(--fg);border-radius:4px;padding:0 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calgrid .ev.lt{background:var(--late-soft);color:var(--late)}
+.agenda h5{margin:14px 2px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3)}
+.ctxbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.ctxbar .fchip.on{background:var(--ctx);border-color:var(--ctx)}
+.engage{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.engage b{margin-right:4px}
+.wip{display:flex;gap:10px;align-items:center;background:var(--wait-soft);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+.wip .btn{margin-left:auto;padding:2px 10px;font-size:12px}
+.sumline{font-size:15px;margin:4px 0 14px;color:var(--fg2)}
+.sumline b{color:var(--fg)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;padding:8px 6px 0;border-bottom:1px solid var(--border);margin-bottom:10px}
+.bars i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;opacity:.85}
+.tl{display:grid;grid-template-columns:170px 1fr;font-size:12.5px;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg2)}
+.tl>div{padding:6px 10px;border-bottom:1px solid var(--border)}
+.tl .tb{position:relative}
+.tl .tb i{position:absolute;top:9px;height:9px;border-radius:5px;background:var(--accent)}
+.tl .tb::after{content:"";position:absolute;left:30%;top:0;bottom:0;border-left:1px solid var(--late)}
+.modalbox{position:absolute;inset:0;background:color-mix(in srgb,var(--fg) 30%,transparent);display:grid;place-items:center;z-index:5}
+.modalbox .box{width:min(420px,90%);background:var(--bg2);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);font-size:13px}
+.modalbox h4{margin:0 0 8px}
+.modalbox small{display:block;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3);font-size:10.5px;margin-top:8px}
+.rv-rail{display:grid;grid-template-columns:180px 1fr;gap:18px}
+.rv-rail ol{margin:0;padding:0;list-style:none;font-size:12.5px}
+.rv-rail li{padding:4px 8px;border-radius:6px;color:var(--fg3)}
+.rv-rail li.d{color:var(--ok)}
+.rv-rail li.d::before{content:"✓ "}
+.rv-rail li.c{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.rv-rail h6{margin:10px 8px 2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3)}
+.prog{height:6px;border-radius:3px;background:var(--bg4);overflow:hidden;margin:4px 0 12px}
+.prog i{display:block;height:100%;background:var(--ok)}
+.rcard{background:var(--bg2);border:2px solid var(--fg);border-radius:14px;padding:14px 16px;width:250px;box-shadow:var(--shadow)}
+.rcard h4{margin:0 0 6px;font-size:16px}
+.rcard .q{color:var(--accent);font-weight:650;font-size:15px;margin-top:10px}
+.answers{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.answers .btn{font-size:12.5px}
+.answers .btn kbd{margin-left:4px}
+.overlap{position:relative;height:300px}
+.overlap .box{position:absolute;border:2px dashed var(--border2);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;width:150px;height:170px}
+.rawline{font-size:13px;padding:3px 0 3px 16px;color:var(--fg2)}
+.rawline code{font-size:12px}
+.tdp{font-size:13px}
+.tdp .sbtn{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.tdp .sbtn span{border:1px solid var(--border);border-radius:6px;padding:2px 7px;font-size:11.5px;background:var(--bg3)}
+.tdp .sbtn span.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.tdp .box{border:1px solid var(--border);border-radius:8px;padding:5px 8px;margin:6px 0;font-size:12px;color:var(--fg2)}
+.tdp h6{margin:10px 0 2px;font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3)}
+.trow{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--border);font-size:13.5px;color:var(--fg2)}
+.trow .v{margin-left:auto;color:var(--accent)}
+.trow .v.set{color:var(--fg)}
+.trow .ic{width:18px;display:inline-grid;place-items:center;color:var(--fg3)}
+.step{display:flex;gap:10px;align-items:center;padding:6px 2px;font-size:13.5px}
+.step .circ{width:15px;height:15px;margin:0}
+.inline-edit{background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin:-1px 0 4px 30px;font-size:13px}
+.inline-edit .tok{color:var(--accent);font-weight:600}
+.prow2{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);font-size:13.5px}
+.prow2:last-child{border-bottom:0}
+.prow2 .nm{font-weight:600}
+.prow2 .q{color:var(--fg3);font-size:12px}
+.prow2 .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.prow2.dim{opacity:.55}
+.pill2{font-size:11px;border-radius:999px;padding:0 8px;line-height:19px;background:var(--bg3);color:var(--fg3);white-space:nowrap}
+.pill2.o{background:var(--wait-soft);color:var(--warn)}
+.big4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.big4 .pcard{margin:0}
+.hz{margin:14px 0 4px;display:flex;align-items:baseline;gap:8px}
+.hz b{font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:var(--fg2)}
+.hz .ft{font:600 11px var(--mono);color:var(--accent)}
+.hz small{color:var(--fg3)}
+.hz .btn{margin-left:auto;padding:1px 9px;font-size:11.5px}
+.emptyq{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;color:var(--fg3);font-size:13px}
+.fresh{display:inline-block;width:60px;height:5px;border-radius:3px;background:var(--bg4);vertical-align:middle;overflow:hidden}
+.fresh i{display:block;height:100%}
+.chartbox{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.chartbox h4{margin:0;font-size:14px;display:flex;justify-content:space-between}
+.chartbox h4 small{color:var(--fg3);font-weight:400}
+.setidx{display:grid;grid-template-columns:150px 1fr;gap:16px}
+.setidx nav{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--fg2)}
+.setidx nav span{padding:3px 6px;border-radius:6px}
+.setidx nav span.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.setsec{background:var(--bg2);border:1px solid var(--border);border-radius:10px;margin-bottom:10px}
+.setsec .sr{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);font-size:13.5px}
+.setsec .sr:last-child{border-bottom:0}
+.setsec .sr small{color:var(--fg3);display:block;font-size:12px}
+.setsec .sr .btn{margin-left:auto;font-size:12px;padding:3px 10px}
+.setsec h5{margin:0;padding:8px 12px 2px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3)}
+.warnblk{background:var(--wait-soft);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:10px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.warnblk .btn{margin-left:auto}
+.chap{display:grid;grid-template-columns:24px 1fr auto auto;gap:10px;align-items:start;padding:10px 14px;border-bottom:1px solid var(--border);font-size:13.5px}
+.chap:last-child{border-bottom:0}
+.chap .n{color:var(--fg3)}
+.chap .sc{font-size:12px;color:var(--fg2);margin-top:2px}
+.chap .sc em{font-style:normal;font-size:10.5px;letter-spacing:.5px;color:var(--fg3);text-transform:uppercase;margin-left:6px}
+.chap .wc{font-variant-numeric:tabular-nums;color:var(--fg3);font-size:12.5px}
+.desk{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.desk .lab{font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3)}
+.desk .big{font-size:18px;font-weight:650;margin:4px 0 8px}
+.cmp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.cmp>div{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.cmp h6{margin:0 0 6px;font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3)}
+.timerfloat{position:absolute;right:14px;bottom:14px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12.5px;box-shadow:var(--shadow);color:var(--fg2);z-index:3}
+.hint1{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border-radius:10px;padding:7px 12px;font-size:12.5px;margin:0 0 10px}
+.hint1 button{margin-left:auto;color:var(--accent);font-weight:600;font-size:12.5px}
+.menupop{position:absolute;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;box-shadow:var(--shadow);padding:4px;font-size:13px;z-index:4;min-width:180px}
+.menupop div{padding:5px 10px;border-radius:6px}
+.menupop div:hover{background:var(--bg3)}
+.menupop hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+</style>
+</head>
+<body>
+<header class="rv-top">
+  <div class="rv-brand">GroupToDo · UX review, part 2: the other views <small>Don't Make Me Think · progressive disclosure · management by exception</small></div>
+  <nav class="stepper" id="stepper" aria-label="Review steps"></nav>
+  <div class="rv-tools">
+    <button class="btn" id="themeBtn" title="Show the mockups in Paper or Ink">◐ Ink</button>
+  </div>
+</header>
+<main class="stage" id="stage"></main>
+
+<script>
+"use strict";
+/* ============================================================
+   Data: icons, sample content
+   ============================================================ */
+const ICONS = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  hourglass:'<path d="M6 3h12M6 21h12M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  org:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',
+  page:'<path d="M6 2h9l5 5v15H6zM14 2v6h6"/>',
+  horizons:'<path d="M2 18h20M5 18a7 7 0 0 1 14 0M12 4v3"/>',
+  checklist:'<path d="M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  star:'<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  alert:'<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  repeat:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  present:'<path d="M3 4h18v12H3zM12 16v4M8 20h8"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', fwd:'<path d="M9 5l7 7-7 7"/>',
+  home:'<path d="M3 11l9-8 9 8M5 10v11h14V10"/>',
+  more:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+};
+const svg = k => `<svg class="svg" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ""}</svg>`;
+
+/* Generic sample content: no real people, firms or places. */
+const TASKS = [
+  {id:"t1", t:"Call [[Bob]] about the tiles", ctx:"phone", proj:"Kitchen renovation", due:"Due yesterday", late:1, today:1},
+  {id:"t2", t:"Draft the homepage copy", ctx:"computer", proj:"Website redesign", due:"Due today", today:1},
+  {id:"t3", t:"Send the Q3 numbers to [[Mia]]", ctx:"email", proj:"Quarterly report", due:"Due today", today:1},
+  {id:"t4", t:"Book the venue for the team offsite", ctx:"phone", proj:"Team offsite", due:"Due Fri"},
+  {id:"t7", t:"Outline the launch slides", ctx:"computer", proj:"Website redesign", doing:1},
+  {id:"t5", t:"Buy paint", ctx:"errands", proj:"Kitchen renovation"},
+  {id:"t6", t:"Pick up the dry cleaning", ctx:"errands"},
+];
+const DAY1 = [
+  {id:"d1", t:"Buy milk", today:1},
+  {id:"d2", t:"Pay the electricity bill", due:"Due today", today:1},
+  {id:"d3", t:"Call the dentist", today:1},
+  {id:"d4", t:"Book a haircut"},
+];
+const WAITS = [
+  {who:"Anna", t:"Revised quote", days:9, over:1, proj:"Kitchen renovation"},
+  {who:"Mia", t:"Venue shortlist", days:2, proj:"Team offsite"},
+];
+const PROJECTS = [
+  {nm:"Kitchen renovation", open:5, done:2, late:1, nx:"Call Bob about the tiles", out:"Kitchen ready for the family dinner", av:[["BO","#c25b1e"],["AN","#8b5cd6"]]},
+  {nm:"Website redesign", open:3, done:1, nx:"Draft the homepage copy", out:"New site live with the spring range", av:[["MI","#2e8a57"]]},
+  {nm:"Quarterly report", open:2, done:3, stale:"Not reviewed for 3 weeks", nx:"Send the Q3 numbers to Mia", out:"Q3 report sent to the board", av:[]},
+  {nm:"Team offsite", open:2, done:0, nx:"Book the venue for the team offsite", out:"Two days away with the whole team", av:[["MI","#2e8a57"]], due:"Due Fri 4 Dec"},
+];
+const TODO_LISTS = [["Groceries",12],["Home",8],["Work",19],["Holiday plans",5],["Book club",2]];
+
+const fmt = s => s.replace(/\[\[([^\]]+)\]\]/g, '<span class="wl">$1</span>');
+const plain = s => s.replace(/\[\[([^\]]+)\]\]/g, "$1");
+
+/* ============================================================
+   The review content: areas, findings, versions.
+   Builds on the picks already made in ux-redesign-review.html:
+   sidebar V2, Today V2, rows/add-row/top bar V2, toolkit V3, To Do import V2.
+   ============================================================ */
+const VKEYS = ["cur", "v1", "v2", "v3"];
+const VNAME = {cur:"Current", v1:"Version 1 · Minimal", v2:"Version 2 · Balanced", v3:"Version 3 · Radical"};
+const VSHORT = {cur:"Current", v1:"V1 Minimal", v2:"V2 Balanced", v3:"V3 Radical"};
+
+const AREAS = [
+{
+  id:"shared", nav:"next", title:"Patterns every view shares", q:"Does a task, a view head and a date look the same in every view?",
+  rec:"v2",
+  recWhy:"V2 fixes the parts every view shares once: one head pattern, one row, one way to teach. Every later area builds on it, so it comes first. V3 rebuilds the views on one engine. That is right in the long run, but too big to do before the visible fixes.",
+  findings:[
+    "One task, three looks: a “TO DO” pill (Next board, Waiting for, Chores, Reflect), a round tick (Next list) and a bullet (Journal) (P12).",
+    "View heads differ: Next has Filter ▾, an unlabelled ↓ and 5 readings. Projects has ↓, + New project, + From a template and 6 readings. People has 4 text links beside its filter.",
+    "The export arrow ↓ has no label and sits in a different place on each view.",
+    "Dates mix languages: “tor. 26. nov.”, “mandag”, “Tirsdag 24. nov.” and a lower-case “november 2026” sit beside English words. The browser's locale is used, not the app's language.",
+    "A filter box and up to 8 filter chips with counts show on every view, even with 4 items.",
+    "Instructions stay on screen for good: “Drag a card to another column…” (Next board), the 6-line key guide (review cards), “Open one to see its projects…” (Organisations).",
+    "The floating Timer covers the bottom-right of every view, such as the Run button in Routines, even when no timer runs.",
+  ],
+  versions:{
+    cur:{sum:"Each view grew its own head, chips and row. Text with what to do stays on screen. Dates follow the browser's language.",
+      why:["Every tool is visible and one click away.","Each view is tuned to its own job."],
+      cons:["A user learns each view anew (Krug: every page a new puzzle).","Exceptions drown among equal-weight chips, pills and counts."]},
+    v1:{sum:"Same views, cleaned: the round tick everywhere, a state word only for Doing, Waiting and On hold, dates in the app's language, ↓ labelled “Export” and moved into ⋯.",
+      why:["One look for one thing (P12), with no new concepts.","Low risk: CSS and a date formatter."],
+      changes:["Render <code>.tick</code> for task rows in every view; state words only for non-default states.","Format every date with the app language (LANG), not <code>navigator.language</code>.","Replace the bare ↓ with ⋯ › Export on every view head.","Timer floats only while a timer runs (#399)."],
+      cost:"Low", risk:"View heads still differ from view to view."},
+    v2:{sum:"One head for every view: title · quiet subtitle · at most 3 readings + ⋯ · one ⋯ menu for Export, Import, Print and From a template. “+ New …” becomes the add row from part 1. A filter appears from 15 items, or with /. Instructions show once as a hint with Got it.",
+      why:["Krug: once you have learned one view head, you know them all.","Progressive disclosure: filters and tools show when the list is long enough to need them.","Teach once: a hint you dismiss does not come back (new rule P-teach-once).","One clear control per action: ⋯ holds every rare action, in the same place on every view."],
+      changes:["A shared <code>viewHead({title, sub, readings, more})</code> used by Next, Waiting, Projects, People, Pages, Routines, Chores and Book.","Readings: first 3 as a segmented control, the rest in ⋯ (part 1 already says “at most 3”).","Filter field hidden below 15 items; / or the 🔍 in the head opens it.","Chips: the default chip + “More ▾” instead of a row of counts.","A <code>hintOnce(id, text)</code> strip with Got it, stored in PREF; replaces permanent instruction text.","Round tick + date language + Timer rule as in V1."],
+      cost:"Medium", risk:"Touches every view head at once: screenshots and tests for each view change together."},
+    v3:{sum:"Every list view becomes a saved query on one engine: the same head, row, board and calendar. Next is “state:todo, grouped by context”. Waiting for is “state:waiting, grouped by person”. Users can save their own.",
+      why:["Total consistency: one component to learn and to keep accessible.","Power users get custom views for free."],
+      changes:["One <code>listView(query, group, readings)</code> engine; current views become presets in <code>pages/8/</code>.","Readings (list, board, calendar) are engine features, not per view."],
+      cost:"High", risk:"A rewrite of the main views: high regression risk, and special features per view (chores freshness, people agenda) must fit the engine."},
+  },
+},
+{
+  id:"next", nav:"next", title:"Next", q:"Can you see what to do next where you are, in one glance?",
+  rec:"v2",
+  recWhy:"V2 keeps the GTD core, choosing by context, and makes that choice one tap. The board then shows state instead of repeating the contexts, and the calendar becomes an agenda that is never 60 % empty. V3 is elegant, but hiding all other work goes against management by exception.",
+  findings:[
+    "The context shows twice: as the group header “@phone 4” and again at the end of every row.",
+    "Every row has a second line (project + due), even when nothing is unusual.",
+    "5 readings: List · Board · Calendar · List contexts · Sort contexts. The last two are tools for tidying contexts, not ways to read the list.",
+    "Board: every card carries “TO DO”, a project chip and a context chip that repeats its column. “No context yet” is the first column; later columns scroll out of view.",
+    "Calendar: a month grid where 26 of 35 days are empty, titles cut to 15 characters, and “Add the next 14 days to your calendar (6) · Choose where” above the month.",
+    "Nothing lets you say “I am at the computer” once: you scroll past other contexts to find yours.",
+  ],
+  versions:{
+    cur:{sum:"Next actions grouped by context, with project and due on a second line. Board by context, a month calendar, two context tools beside them.",
+      why:["Grouping by context is textbook GTD.","Late and today are coloured."],
+      cons:["Repeated context, two lines per task: 8 tasks fill the screen.","Readings and tools mixed in one switch."]},
+    v1:{sum:"Same view, quieter: rows lose the repeated context and their second line, except for exceptions. Readings: List · Board · Calendar; the context tools go into ⋯. Board cards drop the state pill and context chip.",
+      why:["Half the ink for the same information.","No new concepts."],
+      changes:["Row: tick · title, meta line only when late, due today or waiting (part 1).","<code>List contexts</code> and <code>Sort contexts</code> move into the head's ⋯.","Board card: title + project chip + exception only; no chip that repeats its column."],
+      cost:"Low", risk:"Calendar still mostly empty."},
+    v2:{sum:"A row of context chips on top: tap “@computer” and Next shows only what you can do there (tap again for all). The list groups by context with the add row first. Board shows state (To do · Doing · Waiting), not context. Calendar becomes an Agenda: Late, Today, Tomorrow, This week, Later. The month grid waits under ⋯.",
+      why:["GTD's first engage filter, context, in one tap instead of a scroll.","Board by state shows flow and caps Doing, which a context board cannot.","An agenda shows only days with something in them: no empty grid.","Management by exception: Late heads the agenda, in red."],
+      changes:["<code>ctxBar()</code>: chips for contexts with open actions; the choice is kept per device in PREF.","Board groups by state; drag between columns sets the state; context shows as a chip.","Readings List · Board · Agenda; Month and the context tools in ⋯.","Add row (part 1) lands in the chosen context."],
+      cost:"Medium", risk:"Users who drag cards between contexts on the board need another way to do it: the context chip on the card opens a picker."},
+    v3:{sum:"An Engage view: say where you are, how long you have and your energy (“@computer · 30 min · low”). Next shows only what fits, best first. Everything else is hidden until you change the answer.",
+      why:["The GTD four criteria (context, time, energy, priority) as the whole UI.","The shortest list possible."],
+      changes:["Time and energy estimates on tasks (new data: <code>time::</code>, <code>energy::</code>).","<code>engageFilter()</code> with a sentence editor on top of Next."],
+      cost:"High", risk:"Needs estimates on every task to work, and hides late work in other contexts."},
+  },
+},
+{
+  id:"waiting", nav:"waiting", title:"Waiting for", q:"Do you see at once who is late with what you are waiting for?",
+  rec:"v2",
+  recWhy:"V2 makes the one fact that matters, how long you have waited, the loudest thing on each row. It moves things to ask into Next, where they belong in GTD. V3 is a good review tool, but a list you can scan beats a card deck for daily use.",
+  findings:[
+    "The sidebar says 15 and the view says “All 21”: the view also counts your own to-dos about asking someone.",
+    "Rows mix “TO DO” (things you must ask) and “WAITING” (things owed to you) under the same person.",
+    "“Not asked yet 21” equals “All 21”, so that filter does nothing here.",
+    "Every row starts with “…” and a state pill; the age (“waiting 9 days”) is not shown at all, though it is the fact that matters.",
+    "The person's action varies: “Ask for an update” for some, “Open their page” for others.",
+    "Paste a reply, Export and List/Board share the head.",
+  ],
+  versions:{
+    cur:{sum:"Grouped by person; to-dos and waiting items mixed; filter chips All · Overdue · Not asked yet; an action per person.",
+      why:["Grouped by person: ready for a phone call or a meeting.","Ask for an update writes the message for you."],
+      cons:["No age on any row.","Counts disagree with the sidebar."]},
+    v1:{sum:"Each row shows how long you have waited, oldest first. State pills go. The count matches the sidebar.",
+      why:["The single missing fact added; nothing else moves."],
+      changes:["Age chip from the asked-on or created date: quiet below the follow-up days, amber after it, red after twice that.","Sort people by their oldest item.","Count only waiting items in the head and sidebar."],
+      cost:"Low", risk:"To-dos about asking still sit here."},
+    v2:{sum:"Only what others owe you, grouped by person. Each row shows what and how long, with an amber or red chip when it is late. One button per person, and only when something is late: “Ask Anna for an update”. Your own “ask X” to-dos go to Next under @agenda. Filter: Late · All.",
+      why:["Management by exception: late rows are coloured, the rest are quiet.","GTD: waiting-for is a list of others' commitments; your own actions belong in Next.","One clear control per action, shown only when it helps."],
+      changes:["Waiting view filters <code>state == waiting</code> only.","To-dos tagged with a person and a “ask/remind” verb show in Next under <code>@agenda</code>.","Age chip as V1; person head shows the button only when one item is late.","Paste a reply and Export into ⋯."],
+      cost:"Medium", risk:"People who used Waiting for as their call list must learn @agenda in Next. A one-time hint explains the move."},
+    v3:{sum:"A follow-up deck: one late item at a time, oldest first, with Nudge · Got it · Still fine (ask again in 7 days). The list is behind “See all”.",
+      why:["Clears the backlog fast, like the review cards.","Forces a decision on each late item."],
+      changes:["Reuse the review card component with three answers.","A snooze date (<code>follow::</code>) on waiting items."],
+      cost:"Medium", risk:"A deck hides the overview you need on a call with someone."},
+  },
+},
+{
+  id:"projects", nav:"projects", title:"Projects", q:"Can you see which projects move, which are stuck, and whether you have too many?",
+  rec:"v2",
+  recWhy:"V2 gives one line per project, so ten fit on a screen. Each line shows the next action and only the exceptions. The WIP warning finally becomes visible. V3 enforces a limit, but CLAUDE.md says to warn and never move data automatically.",
+  findings:[
+    "The list card has 6 lines per project (progress, organisation, next action, outcome, due, avatars, View tasks): 2½ projects per screen.",
+    "Board cards show “reviewed 0d ago”, “↑ 15.5” (raw urgency) and “+ organisations, + people, + responsibility, + next action, + done when, + deadline, + comes after” on every card: empty fields by default.",
+    "Board columns are titled with state codes in mono: “2 Someday/Maybe”, “1 Active”, “- Cancelled”.",
+    "6 readings plus + New project and + From a template; 6 filter chips and two dropdowns.",
+    "10 active projects, but the 3–5 WIP target never shows.",
+    "The CLAUDE.md card order (status · title + outcome · next action · exceptions) is not followed: the organisation comes first, the outcome after the next action.",
+  ],
+  versions:{
+    cur:{sum:"Big cards with progress, organisation, next action, outcome, due and people. Board with every field as a + chip.",
+      why:["Everything about a project at a glance.","Late is marked."],
+      cons:["Few projects per screen.","Empty fields and raw scores on every card."]},
+    v1:{sum:"Same cards in the CLAUDE.md order. Empty + chips, urgency numbers and review age hide until hover or focus (age shows when stale). Column titles in words.",
+      why:["Follows the card rules already agreed.","Nothing removed, only quieted."],
+      changes:["Card order: status · title + outcome · next action · exceptions.","<code>+ field</code> chips on <code>:hover</code>/<code>:focus-within</code> or in Review mode.","Hide <code>↑ score</code>; show “Not reviewed for 3 weeks” only when stale.","Column heads: “Someday”, “Active” without the state code."],
+      cost:"Low", risk:"Still 3 projects per screen in List."},
+    v2:{sum:"List is one row per project: name, next action, an exception chip, done/total. A WIP line shows when more than 5 are active: “10 active – aim for 3–5 · Review them”. Board keeps Active · Waiting · Someday; Done and Cancelled fold. Readings: List · Board · ⋯ (Timeline, Reports).",
+      why:["Ten projects in one screen: you can compare them.","Management by exception: chips only for late, stuck (no next action) or stale.","WIP is visible, but you decide (CLAUDE.md: warn, never move)."],
+      changes:["<code>projectRow()</code> as in part 1's mockup, with “No next action” as an exception chip.","<code>wipLine()</code> when active &gt; 5, linking to Review › Projects.","Board: Completed and Cancelled under a “Done ▸” fold column.","Weekly review leaves the readings (it is in the sidebar when due).","Click opens the project page; + New project is the add row; From a template in ⋯."],
+      cost:"Medium", risk:"Cards with avatars and outcome are gone from the list. They live on the board and on the project page."},
+    v3:{sum:"A portfolio: Now (up to 5 active projects as large cards), Up next (waiting and someday, in order) and Done this month. With Now full, adding one asks which to move out.",
+      why:["The WIP limit is built into the layout.","Reads like a plan, not a database."],
+      changes:["Ordered queue for Up next (<code>rank::</code>).","A swap dialog when Now is full."],
+      cost:"High", risk:"A forced choice is close to moving data for the user; people with 10 real active projects will fight it."},
+  },
+},
+{
+  id:"reports", nav:"projects", title:"Report, Timeline and Hours", q:"Can you answer “what got done, where did the time go, what is coming” without a lesson first?",
+  rec:"v2",
+  recWhy:"V2 joins three readings that answer one question into one Reports place with a shared period, and it opens with one sentence of answer. It also drops the walkthrough modal. V3 is a nice idea, but a frozen weekly page goes stale when you fix a mistake.",
+  findings:[
+    "Report opens with a 4-part walkthrough modal (“What it shows · The window · Grouped · Out”) before you see anything.",
+    "Report, Timeline and Hours are 3 of Projects' 6 readings, beside Weekly review, though they answer one question: what happened, and when.",
+    "Timeline with no dates set: 14 rows, each a dot on today, an ↗ on every row and 4 zoom buttons.",
+    "Hours for an empty week: 7 rows of 0:00, day names in Norwegian (“mandag”), and a 2-line text on how the clock works.",
+    "Report: Week ▾ · By customer ▾ · Copy as text · Export to Excel, a line chart, then rows with three chips each.",
+  ],
+  versions:{
+    cur:{sum:"Three separate readings under Projects, each with its own period control and export.",
+      why:["Billing-ready: by customer, to Excel.","The timeline shows dependencies."],
+      cons:["A modal lesson before the report.","Empty states that look like data (rows of 0:00)."]},
+    v1:{sum:"No modal: a hint line with Got it. Timeline starts with “Dated only” on and a line: “12 projects have no dates · Add dates”. Hours with nothing clocked shows one sentence instead of 7 empty rows.",
+      why:["Shows the report itself first.","Empty states that say what to do."],
+      changes:["<code>openReportWalkthrough</code> → <code>hintOnce</code>.","Timeline: <code>datedOnly</code> default on; undated count line.","Hours: empty week = “Nothing clocked this week. Set a task to Doing to start the clock.”"],
+      cost:"Low", risk:"Still three readings among six."},
+    v2:{sum:"One Reports place (Projects ⋯ › Reports) with Done · Time · Plan tabs and one period (This week ‹ ›). It opens with a sentence: “This week: 12 done in 4 projects · 6 h 20 m clocked · 1 deadline next week.” Then a small chart, then the list. Copy, Excel and Print sit in ⋯.",
+      why:["Answer first, details after (inverted pyramid).","One period control instead of three.","Projects' readings drop to List · Board · ⋯."],
+      changes:["<code>viewReports(tab, period)</code> joins report, hours and timeline renderers.","<code>reportSentence(period)</code> from the existing tallies.","Export menu shared by the three tabs.","Dates in the app language (Patterns)."],
+      cost:"Medium", risk:"Billing users must find Reports one level deeper. A hint at first use points there."},
+    v3:{sum:"The weekly review writes a “Week 48” report page into the journal: done, time, coming deadlines. It is editable, shareable and presentable with Present.",
+      why:["The report becomes something you can send or present.","Reuses pages and Present."],
+      changes:["<code>writeWeekReport()</code> at the end of the review.","A report template in <code>pages/8/</code>."],
+      cost:"Medium", risk:"A generated page goes stale when you fix a mistake afterwards."},
+  },
+},
+{
+  id:"review", nav:"review", title:"Weekly review", q:"Can you get through the weekly review without getting lost or learning keys?",
+  rec:"v2",
+  recWhy:"V2 turns four screens with three different tab sets into one guided path. You get a progress bar, one step at a time, and a summary at the end, which is how GTD teaches the review. V3 scatters the review over every list, and the review's job is to be one sitting.",
+  findings:[
+    "Four screens, three tab sets: the Steps page has Steps · Clarify · Actions · Projects, Reflect adds a fifth, and the card screens move the tabs into a 2×2 grid on the left.",
+    "The Steps page lists the steps, then repeats them as folded sections below with different numbers: step 6 says “7 without a verb”, the section says 11.",
+    "Card screens: the card overlaps the answer boxes. 7 sub-steps show as small buttons, and a 6-line key guide is always visible.",
+    "The capture bar disappears on card screens but shows on Steps and Reflect.",
+    "Reflect shows raw syntax: “toward::”, “_/Intentions”, “#reflection”.",
+    "Progress shows only on the Steps page (“0 of 14 done”), with no hint of how long is left.",
+  ],
+  versions:{
+    cur:{sum:"Steps checklist page, Clarify days, Actions and Projects card decks with answer boxes, and a Reflect page.",
+      why:["Covers the full GTD review, step by step.","Card decks make sorting fast."],
+      cons:["Different navigation on every screen.","Duplicate lists with different counts."]},
+    v1:{sum:"One tab set on every screen (Steps · Clarify · Actions · Projects · Reflect). No duplicate sections; one count per step. Key guide behind “Keys ?”. Reflect hides raw syntax.",
+      why:["Same place, same tabs: you always know where you are.","Removes contradictions."],
+      changes:["One <code>reviewTabs()</code> in every review screen.","Drop the folded duplicate sections; the step row holds its count.","Key guide in a popover.","Render <code>toward::</code> as “Toward:”; hide <code>_/</code> and the tag."],
+      cost:"Low", risk:"Card layout overlap must be fixed separately."},
+    v2:{sum:"A guided path: Get clear → Get current → Get creative, one step at a time. A progress bar shows “Step 6 of 14 · about 15 min left”. Each step shows only its own work (cards or a list) and a Next step button; Skip is always there. It ends with a summary: “Reviewed 10 projects · cleared 22 actions · 3 to Someday”.",
+      why:["GTD teaches the review as one sitting with three phases: the UI shows that.","Recognition over recall: the left rail lists all steps, done ones ticked.","Ending with a summary rewards the habit."],
+      changes:["<code>reviewWizard(step)</code> with a left rail from the routine's steps.","Card decks become steps 6–9; their answer boxes laid out in a grid, never under the card.","Time estimate per step (from the routine page) for the progress line.","The capture bar stays visible on every step (capture loose ends)."],
+      cost:"Medium", risk:"Users who jump straight to Projects cards need the rail to let them, so skipping must be free."},
+    v3:{sum:"No review view: each list gets a Review mode with a reviewed tick per item. The sidebar's Weekly review shows “4 of 6 lists reviewed” until done.",
+      why:["Review where the work lives.","No separate place to learn."],
+      changes:["Review mode on Next, Waiting, Projects, Someday.","Per-item <code>reviewed::</code> stamp."],
+      cost:"High", risk:"The review loses its shape and its end; GTD's “get clear, get current, get creative” disappears."},
+  },
+},
+{
+  id:"task", nav:"next", title:"Task details", q:"Does a task's panel show what To Do users look for first?",
+  rec:"v2",
+  recWhy:"V2 copies the shape To Do users know: one row per thing (My Day, Due, Remind, Repeat), each with its value or “Add”, then steps and notes. Outliner fields wait under More. Part 1 already opens this panel with a click on the title.",
+  findings:[
+    "About 40 controls: 5 state buttons, Project, Parent (“none, it sits at the top”), Tags, Subtasks “+ choose children”, Starts date and time, Add to calendar, 8 Repeat buttons, + Due, + Assign, + Priority, Chat, and 3 more buttons below.",
+    "Repeats shows 8 buttons, though most tasks never repeat.",
+    "Starts is open while Due hides behind “+ Due”: the field To Do users look for first is hidden.",
+    "“Parent”, “children” and “Tags” are outliner words.",
+    "Every task panel holds a Chat box saying “Nothing said yet”.",
+  ],
+  versions:{
+    cur:{sum:"All fields open in a long panel: states, project, parent, tags, subtasks, starts, repeat, chat.",
+      why:["Everything editable in one place."],
+      cons:["Too many controls before the one you need.","Outliner words."]},
+    v1:{sum:"Only fields with a value show, plus one “+ Add” menu (Due, Starts, Repeat, Context, Project, Assign, Priority). State is one dropdown.",
+      why:["Shorter panel without new concepts."],
+      changes:["Hide empty fields; one <code>+ Add ▾</code> menu.","State as a <code>&lt;select&gt;</code>-like menu button."],
+      cost:"Low", risk:"Due still needs two clicks."},
+    v2:{sum:"Title with its tick, then one row each: Add to Today, Due, Remind me, Repeat, Context, Project (value or “Add”). Then Steps as a checklist with “+ Add step”, then Notes. A More fold holds Starts, Assign, Priority, Parent, Chat and Add to calendar. At the foot: “Created 3 days ago · Delete”.",
+      why:["Recognition: the same rows as To Do's detail pane.","Progressive disclosure: power fields one fold away.","Plain words: Steps, not children; Notes, not tags."],
+      changes:["Rebuild <code>showTaskDetail</code> sections in this order; the date rows use the same five setters (CLAUDE.md).","Repeat as one row opening the existing repeat picker.","Subtasks shown as Steps with a tick each.","More fold state kept in PREF."],
+      cost:"Medium", risk:"The five date setters must change together (CLAUDE.md entry points)."},
+    v3:{sum:"No panel: the row expands in place with one smart text line (“tomorrow 9:00 @phone every week”) and chips for what it understood.",
+      why:["Fastest for keyboard users."],
+      changes:["Inline editor using the capture parser."],
+      cost:"Medium", risk:"Hidden syntax; poor on touch; To Do users expect the pane."},
+  },
+},
+{
+  id:"people", nav:"people", title:"People and Organisations", q:"Do you see what each person owes you, and you them?",
+  rec:"v2",
+  recWhy:"V2 makes one place for who: People, with Organisations as a reading. Each row shows what matters on a call, what they owe you and what you owe them. Sharing status moves to the person's page.",
+  findings:[
+    "4 import/export links sit beside the filter: Import contacts, Export 11 people (.vcf), Import a reply, Paste a reply.",
+    "Each person has two chips about sharing (“In the area”, “not seen yet”, “Outside the area”), not about work.",
+    "“2 open · owes you 2” and “Ask for an update” show for everyone, even with nothing owed (“0 open · Ask for an update”).",
+    "Organisations lists 4 empty groups (Friends, Family, Creators, Relatives: 0 projects · 0 open) with the same weight as clients, and a “Page” link per row.",
+    "People and Organisations take two sidebar rows for one idea: who.",
+  ],
+  versions:{
+    cur:{sum:"Two-column list of people with sharing chips, open count, owes-you count and an action; Organisations as a separate place.",
+      why:["Shows sharing state.","Ask for an update is one click."],
+      cons:["Sharing chips on every row.","Actions shown with nothing to act on."]},
+    v1:{sum:"Imports and exports into ⋯. Chips only for exceptions (something late). “Ask for an update” only when something is owed. Empty organisations go last, dimmed.",
+      why:["Same view, less noise."],
+      changes:["Head ⋯ holds the 4 links.","Hide sharing chips in the list.","Action only when <code>owes &gt; 0</code>."],
+      cost:"Low", risk:"Two places for who remain."},
+    v2:{sum:"People with readings People · Organisations (one sidebar row). Each row: avatar · name · organisation (quiet) · “owes you 2 · oldest 9 days” · “you owe 1”. Sorted by who owes you longest. Sharing status shows on the person's page only.",
+      why:["Answers the question you have before a call.","Management by exception: the late debt is the coloured part.","Fits the sidebar pick: Organisations is in More, and here as a reading."],
+      changes:["<code>orgs</code> becomes a reading of People (<code>SUBS.people</code>).","<code>personRow()</code> with owes-you, you-owe and age.","Sort default: oldest owed first."],
+      cost:"Medium", risk:"People who browse by firm must switch the reading; the choice is remembered."},
+    v3:{sum:"People as agendas: open a person and see “For our next talk”, with what they owe, what you owe, and notes to bring up. It is built for meetings.",
+      why:["The GTD agenda list, done properly."],
+      changes:["A per-person agenda section fed by @agenda items (see Waiting V2)."],
+      cost:"Medium", risk:"A new idea to learn; overlaps the person page."},
+  },
+},
+{
+  id:"pages", nav:"pages", title:"Pages", q:"Can you find your own notes without wading through system files?",
+  rec:"v2",
+  recWhy:"V2 hides the app's own pages and makes the list read like a notes app: pinned, recent, all. It cuts the head from 8 chips and 5 readings to 3 + More. V3 leans on search alone, and browsing still matters for reference material.",
+  findings:[
+    "All pages starts with app pages from pages/8/, named “-”, “0”, “1”, “a”, “c”, “g”: “Routine or list · pages/8/ · 0 links”. Your own pages drown.",
+    "The head holds + New note, + New recipe, + From a template, 5 readings (List, Board, Mind map, Graph, Hierarchy) and 8 filter chips in two rows.",
+    "Every row shows a folder path and “0 links”.",
+    "Sorted by Recently edited, but no date shows on the row.",
+  ],
+  versions:{
+    cur:{sum:"Every file in the vault, with kind, folder and link count on each row; many creation buttons and readings.",
+      why:["Complete: nothing is hidden.","Several ways to see structure."],
+      cons:["App files first.","No dates."]},
+    v1:{sum:"App pages (pages/8/) leave Pages and live under Settings. Rows: title · edited date · kind (only when not a note). One “+ New ▾” button.",
+      why:["Your pages, first and only."],
+      changes:["Filter <code>pages/8/</code> out of Pages.","Row meta: <code>edited</code> date; kind chip for non-notes.","One New menu: Note, Recipe, From a template."],
+      cost:"Low", risk:"Readings and chips stay many."},
+    v2:{sum:"Like a notes app: Pinned · Recent (7 days) · All A–Z. Chips: Notes · Projects · People · More ▾. Readings: List · Tree · ⋯ (Board, Mind map, Graph). The add row makes a note. Recipe and template are in ⋯.",
+      why:["Recognition: people know Pinned and Recent from every notes app.","Power readings one click away, not on the first screen."],
+      changes:["As V1, plus sections Pinned (<code>navPins</code>), Recent and All.","Chips reduced to 3 + More.","Readings: 2 + ⋯ (Patterns rule)."],
+      cost:"Medium", risk:"Graph fans lose a click."},
+    v3:{sum:"No Pages view: “Search or go to…” lists recent and pinned pages while empty, and finds the rest by typing.",
+      why:["One place to find anything."],
+      changes:["Search panel shows recents and pins on focus.","Pages leaves the sidebar and More."],
+      cost:"Medium", risk:"No way to browse reference material you have forgotten the name of."},
+  },
+},
+{
+  id:"horizons", nav:"horizons", title:"Horizons", q:"Can someone new use Horizons without knowing GTD's altitude map?",
+  rec:"v2",
+  recWhy:"V2 starts where people have data, their areas. Then come goals that link to projects, and purpose and vision sit quietly at the end. Altitude labels stay, as small subtitles. V3 scatters horizons into area pages, and that loses the one place where you see it all.",
+  findings:[
+    "It opens with “50,000 FT · Horizon 5 · Purpose & principles”: GTD jargon a newcomer cannot use.",
+    "Three empty boxes with grey questions come before Areas, the one horizon that has data.",
+    "Horizon 1 lists project states with codes, Cancelled first: “- Cancelled 1, 0 Completed 2, 1 Active 10, 2 Someday/Maybe”.",
+    "The area card says “No responsibilities written down yet” and holds a “Horizons ›” button inside Horizons.",
+    "Buttons “define” and “+ goal” are lower-case and small.",
+  ],
+  versions:{
+    cur:{sum:"Five horizons from 50,000 ft down to projects, each a box with a prompt or a list.",
+      why:["Faithful to GTD's model.","Prompts are good questions."],
+      cons:["Top-down order puts empty boxes first.","State codes and jargon."]},
+    v1:{sum:"Bottom-up order: Areas, Goals, Vision, Purpose. Plain names with the altitude as a quiet subtitle. Empty horizons fold into one line: “Not written yet: Goals · Vision · Purpose”.",
+      why:["Starts with what exists.","Same model, less jargon."],
+      changes:["Reverse the order; drop Horizon 1 (it is Projects).","Labels: “Areas you keep · 20,000 ft”.","Empty horizons in one fold line."],
+      cost:"Low", risk:"Still one long page."},
+    v2:{sum:"“What it's all for”: area cards first, each with its active projects and “Add what you keep up here”. Then Goals, each with progress from its linked projects. Then Vision and Purpose as a quiet reflection section. One prompt per weekly review invites you to fill one in.",
+      why:["Areas and goals connect to today's work: you see why a project matters.","Progressive disclosure: vision and purpose wait until you are ready.","The weekly review asks for one at a time, not all at once."],
+      changes:["<code>viewHorizons</code> order: Areas, Goals (with <code>goal::</code> project links), Reflection.","Goal progress from linked projects' done/total.","A review step “One horizon” rotating through the empty ones."],
+      cost:"Medium", risk:"Goals need a link to projects; existing vaults have none yet, so goals show without progress at first."},
+    v3:{sum:"Horizons dissolve into area pages: each area holds its responsibilities, goals and vision. Horizons is only an index of areas.",
+      why:["Fewer places."],
+      changes:["Area page template with sections per horizon."],
+      cost:"Medium", risk:"No single page for purpose and vision across areas."},
+  },
+},
+{
+  id:"routines", nav:"routines", title:"Routines, Chores and Trackers", q:"Is it clear where repeating things live, and what to do with each?",
+  rec:"v2",
+  recWhy:"V2 makes one place for repeating things, with a reading for each kind that has data. Every row gets one action, and text templates move to Settings, where setup belongs. Trackers already works well and serves as the model.",
+  findings:[
+    "Routines opens with the Weekly review, Update note, Inform note and Feelings words. Your own checklists come after, and the 17 checklists include app files named “-”, “0”, “1”.",
+    "Routines mixes three things: checklists you run, text templates (update notes) and word lists (feelings).",
+    "Chores' head: Away until…, This week ▾, Print, + Log a chore, + New chore. Then Grid/Board, Name ▾, 5 person chips and Group by ▾. Rows carry a TO DO pill, an assignee, a due chip and a freshness bar at “300%”.",
+    "“15% fresh” in red mono, and percentages over 100 %.",
+    "Trackers is clean: title, today's numbers, one chart. A good model.",
+    "Three words for doing a repeating thing: Run (routines), Did it (chores), Done (repeating tasks).",
+  ],
+  versions:{
+    cur:{sum:"Routines (checklists, templates, vocabularies), Chores (rooms, freshness, points) and Trackers (charts) as three places.",
+      why:["Chores' freshness and points are rich.","Trackers is clear."],
+      cons:["App files listed as checklists.","Many controls on Chores."]},
+    v1:{sum:"Routines: your checklists first; the review, notes and feelings under a folded “Built in”; app files hidden. Chores: no TO DO pills, freshness in words (Fresh, Due, Overdue), controls into ⋯.",
+      why:["Same places, less noise."],
+      changes:["Hide <code>pages/8/</code> system lists.","Built-in group folded.","Chores freshness label instead of %; head tools into ⋯."],
+      cost:"Low", risk:"Three places for repeating things stay."},
+    v2:{sum:"One Routines place with readings Checklists · Chores · Trackers, shown only when each has data. Every row: name · rhythm · next due · one action (Run, Did it or Log). Update and inform notes and feelings words move to Settings › Writing.",
+      why:["One place for “things that come back”.","One clear control per row.","Setup (templates, words) lives with setup."],
+      changes:["<code>routines</code> view gets readings; <code>chores</code> and <code>trackers</code> become readings (sidebar keeps them as rows only while pinned).","Row pattern <code>routineRow(name, rhythm, next, action)</code>.","Move vocabularies and notes into Settings › Writing."],
+      cost:"Medium", risk:"Chores users lose a sidebar row; it shows as a reading and in Today when due."},
+    v3:{sum:"Routines live in Today: a due checklist, chore or tracker shows in Today's Routines section. The Routines view is only a library to edit them.",
+      why:["Repeating things show up when they are due, where you work."],
+      changes:["Today section “Routines” from due checklists, chores and trackers."],
+      cost:"Medium", risk:"Today grows; the band from part 2 must stay the only alarm."},
+  },
+},
+{
+  id:"settings", nav:"settings", title:"Settings", q:"Do the risky setting and the common ones come first?",
+  rec:"v2",
+  recWhy:"V2 opens Settings with the one setting that protects data, when it is still unsafe. Then come the toolkit and a search, and every section shows its current value in one line. Help and About leave, because the Help button already covers them.",
+  findings:[
+    "The first section, Vault & sync, shows “Folder: None – kept in this browser” with the same weight as Use on phone and Invite somebody.",
+    "12 sections: Vault & sync, You, Styles, Sidebar, Writing, Preferences, Area, Calendars, Help, GroupToDo, Integrations, Advanced. Help and “GroupToDo” are not settings.",
+    "Styles explains “the theme button in the top bar”, which part 1 removes.",
+    "Working hours sit under You.",
+  ],
+  versions:{
+    cur:{sum:"One long page with an index of 12 sections.",
+      why:["Everything in one place (#397).","The index glides to a section."],
+      cons:["Data risk looks like routine.","Non-settings in the list."]},
+    v1:{sum:"Browser-only storage becomes a warning block on top. Sections grouped in 4: Basics (You, Folder, Styles), Workflow (Sidebar, Writing, Preferences, Area, Calendars), Connections (Integrations, Invite, Phone), Advanced.",
+      why:["The exception is loud; the rest is grouped."],
+      changes:["<code>warnblk</code> when <code>!vaultDir</code>.","Index in 4 groups."],
+      cost:"Low", risk:"Theme text still points at a removed button."},
+    v2:{sum:"On top: the storage warning, when there is one. Then “Your toolkit” (part 4) and a search box. Sections in order of use show one-line values (“Paper · Ink at night”) and open on click. Help and About move to the Help button, and the theme text points at View ▾.",
+      why:["Management by exception: the warning shows only while it is true.","Scan, then open: values tell you what is set without opening.","Search for the one setting you came for."],
+      changes:["As V1, plus <code>settingsSearch()</code> over section titles and labels.","Collapsed sections with a summary line each.","Remove Help and GroupToDo sections; move their content to Help.","Theme text updated with part 1's top bar."],
+      cost:"Medium", risk:"Deep links into Settings sections must still open the right one."},
+    v3:{sum:"Settings dissolve into the place they act on: theme from View ▾, sidebar by right-click, folder from the warning. The Settings page is only an index of links.",
+      why:["Change a setting where you see its effect."],
+      changes:["Inline setting controls in each view."],
+      cost:"High", risk:"Hard to find a setting you do not know where to look for."},
+  },
+},
+{
+  id:"book", nav:"book", title:"Book", q:"Does the book open on today's writing, not on its tools?",
+  rec:"v2",
+  recWhy:"V2 opens on a writer's desk with today's words and Continue, the one action a writer wants. The planning tools wait under Plan ▾. The chapter list keeps its good progress bar.",
+  findings:[
+    "7 readings (Chapters, Read, Plot, Timeline, Cast, Relations, Revise) plus + New chapter, Edit and Export in one head row.",
+    "Chapter rows: number in the middle on the left, scenes with ALL-CAPS character and day, two word counts in two columns, a status pill.",
+    "Good: one line with words, goal, chapters done and today.",
+    "“Edit” beside + New chapter is unclear: it edits the book's settings.",
+  ],
+  versions:{
+    cur:{sum:"Book head with 7 readings and three actions; progress bar; chapters with scenes.",
+      why:["Strong tools for planning a novel.","Clear progress line."],
+      cons:["A wall of tabs.","Two word-count columns."]},
+    v1:{sum:"Readings Chapters · Read · Plot · ⋯. Edit becomes “Book settings” in ⋯. One word count per chapter; scenes on expand.",
+      why:["Head fits one line."],
+      changes:["Readings rule from Patterns.","Rename Edit → Book settings, in ⋯.","Scenes folded under each chapter."],
+      cost:"Low", risk:"Nothing points the writer to today's work."},
+    v2:{sum:"A writer's desk on top: “Today 0 of 500 words · Continue After the flood ▸”. Then the chapters with status and words. Planning (Plot, Timeline, Cast, Relations) sits under Plan ▾; Read and Revise are modes.",
+      why:["One obvious next action for a writer.","Planning tools grouped by purpose."],
+      changes:["<code>bookDesk()</code>: daily goal, last-edited chapter.","Readings: Chapters · Plan ▾ · Read · Revise."],
+      cost:"Medium", risk:"Needs a daily word goal (book settings) to fill the desk; without one it shows words written today."},
+    v3:{sum:"The book is one long outline page with chapters as headings; Plot, Cast and Timeline open as side panels beside it.",
+      why:["Write and plan in one place, like the outliner."],
+      changes:["Book page = outline; panels for each tool."],
+      cost:"High", risk:"Large books get slow; breaks the chapter-per-page model."},
+  },
+},
+];
+
+/* ============================================================
+   State
+   ============================================================ */
+const KEY = "gtd-ux-views-review-v1";
+const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+const S = {
+  step: saved.step || 0, ver: saved.ver || {}, dec: saved.dec || {}, theme: saved.theme || "paper",
+  view: null, sub: "", ctx: "", ticks: {}, folds: {}, dismissed: {}, adding: false, toast: "",
+};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({step:S.step, ver:S.ver, dec:S.dec, theme:S.theme})); } catch {} };
+const area = () => AREAS[S.step];
+const verOf = a => S.ver[a.id] || "cur";
+const pickOf = id => (S.dec[id] || {}).pick || "";
+/* ============================================================
+   Sidebars
+   ============================================================ */
+function navCur(mat) {
+  const n = (a, b, c) => [a, b, c][mat];
+  const L = [
+    {id:"today", ic:"sun", label:"Journal", cnt: mat ? 3 : "", hot:true},
+    {id:"next", ic:"bolt", label:"Next", cnt:n(2,18,42), chev:true},
+    {id:"waiting", ic:"hourglass", label:"Waiting for", cnt:n("",15,23), chev:!!mat},
+  ];
+  if (mat >= 1) L.push({id:"chat", ic:"chat", label:"Chat"});
+  L.push({id:"projects", ic:"flag", label:"Projects", cnt:n(1,10,24)});
+  if (mat === 2) L.push({id:"review", ic:"cal", label:"Weekly review", cnt:"•"});
+  L.push({id:"people", ic:"person", label:"People", cnt:n("",11,64)}, {id:"orgs", ic:"org", label:"Organisations", cnt:n("",11,31)});
+  if (mat === 2) L.push({id:"chores", ic:"repeat", label:"Chores"});
+  L.push("sep");
+  if (mat === 2) L.push({id:"book", ic:"pencil", label:"Book"}, {id:"trackers", ic:"trend", label:"Trackers", small:1});
+  L.push({id:"horizons", ic:"horizons", label:"Horizons", small:1}, {id:"pages", ic:"page", label:"Pages", cnt:n(3,66,412)}, {id:"routines", ic:"checklist", label:"Routines", small:1});
+  L.push("grow");
+  return {search:true, items:L, foot:"cur"};
+}
+function navV1(mat) {
+  const L = [
+    {id:"today", ic:"sun", label:"Journal", cnt: mat ? 3 : "", hot:true},
+    {id:"next", ic:"bolt", label:"Next", cnt:[2,18,42][mat], q:1},
+  ];
+  if (mat) L.push({id:"waiting", ic:"hourglass", label:"Waiting for", cnt:[0,15,23][mat], q:1});
+  if (mat) L.push({id:"chat", ic:"chat", label:"Chat"});
+  L.push({id:"projects", ic:"flag", label:"Projects", cnt:[1,10,24][mat], q:1});
+  if (mat === 2) L.push({id:"review", ic:"cal", label:"Weekly review", cnt:"due", hot:true});
+  L.push({id:"people", ic:"person", label:"People", cnt:[0,11,64][mat] || "", q:1});
+  L.push("sep", {id:"pages", ic:"page", label:"Pages", cnt:[3,66,412][mat], q:1});
+  const more = [{id:"horizons", ic:"horizons", label:"Horizons"}, {id:"routines", ic:"checklist", label:"Routines"}, {id:"history", ic:"history", label:"History"}];
+  if (mat === 2) more.push({id:"chores", ic:"repeat", label:"Chores"}, {id:"book", ic:"pencil", label:"Book"}, {id:"trackers", ic:"trend", label:"Trackers"});
+  L.push({fold:"more1", label:"More", kids:more}, "grow");
+  return {search:true, items:L, foot: mat === 2 ? "saved" : "warn"};
+}
+function navV2(mat, opt = {}) {
+  const dots = opt.dots !== false;
+  const lists = opt.lists || (mat === 0 ? [["Groceries",4]] : mat === 1 ? [["Kitchen renovation",5],["Website redesign",3],["Groceries",4]] : [["Kitchen renovation",5],["Website redesign",3],["Quarterly report",2],["Groceries",4]]);
+  const L = [
+    {id:"today", ic:"sun", label:"Today", cnt: mat ? 3 : "", hot:true},
+    {id:"next", ic:"bolt", label:"Next", cnt:[2,18,42][mat], q:1},
+  ];
+  if (mat >= 1) {
+    L.push({id:"waiting", ic:"hourglass", label:"Waiting for", cnt:2, q:1, isNew: dots && mat === 1});
+    if (dots && mat === 1 && !S.dismissed.w) L.push({say:"Appeared because you are waiting on Anna.", key:"w"});
+    L.push({id:"projects", ic:"flag", label:"Projects", cnt:[1,10,24][mat], q:1});
+    if (mat === 2) L.push({id:"review", ic:"cal", label:"Weekly review", cnt:"due", hot:true});
+    L.push({id:"people", ic:"person", label:"People", cnt:[0,11,64][mat], q:1, isNew: dots && mat === 1});
+  }
+  L.push({head:"Lists"});
+  lists.forEach(([nm, c]) => L.push({id:"list:" + nm, ic:"list", label:nm, cnt:c, q:1}));
+  L.push({id:"newlist", ic:"plus", label:"New list", small:1});
+  if (mat === 2) {
+    L.push({fold:"more2", label:"More", isNew: dots, kids:[
+      {id:"orgs", ic:"org", label:"Organisations"}, {id:"pages", ic:"page", label:"Pages"},
+      {id:"horizons", ic:"horizons", label:"Horizons"}, {id:"routines", ic:"checklist", label:"Routines"},
+      {id:"trackers", ic:"trend", label:"Trackers"}, {id:"book", ic:"pencil", label:"Book"}, {id:"history", ic:"history", label:"History"}]});
+  }
+  L.push("grow");
+  return {search: mat > 0, items:L, foot: mat === 2 ? "saved" : "warn"};
+}
+function navV3(mat) {
+  const L = [];
+  if (mat >= 1) L.push({id:"needs", ic:"alert", label:"Needs you", cnt:3, hot:true, exc:1});
+  L.push({id:"today", ic:"sun", label:"Today"});
+  if (mat >= 1) L.push({id:"next", ic:"bolt", label:"Next"});
+  L.push({id:"lists", ic:"list", label:"Lists"});
+  if (mat === 2) L.push("sep", {id:"list:Kitchen renovation", ic:"flag", label:"Kitchen renovation", small:1}, {id:"book", ic:"pencil", label:"Book", small:1});
+  L.push("grow");
+  if (mat >= 1) L.push({id:"everything", ic:"grid", label:"Everything", kbd:"/"});
+  return {search:false, items:L, foot:"gear"};
+}
+function navSimple() {
+  return {search:false, items:[{id:"today", ic:"sun", label:"Journal"}, {id:"next", ic:"bolt", label:"Next"}, {id:"projects", ic:"flag", label:"Projects"}, "grow"], foot:"warn"};
+}
+function navToDo() {
+  const L = [{id:"today", ic:"sun", label:"My Day"}, {id:"important", ic:"star", label:"Important", cnt:4, q:1},
+    {id:"planned", ic:"cal", label:"Planned", cnt:9, q:1}, {id:"tasks", ic:"home", label:"Tasks", cnt:21, q:1}, "sep"];
+  TODO_LISTS.forEach(([nm, c]) => L.push({id:"list:" + nm, ic:"list", label:nm, cnt:c, q:1}));
+  L.push({id:"newlist", ic:"plus", label:"New list", small:1}, "grow");
+  return {search:true, items:L, foot:"warn"};
+}
+function navFor(ver, mat, opt) {
+  return ver === "v1" ? navV1(mat) : ver === "v2" ? navV2(mat, opt) : ver === "v3" ? navV3(mat) : navCur(mat);
+}
+
+function navItemHTML(x) {
+  const act = S.view === x.id ? " active" : "";
+  const cls = "nav-item" + act + (x.small ? " small" : "") + (x.isNew ? " new" : "") + (x.exc ? " exc" : "") + (x.dim ? " dim" : "") + (x.sub ? " sub" : "");
+  let cnt = "";
+  if (x.cnt !== undefined && x.cnt !== "" && x.cnt !== 0) cnt = `<span class="cnt${x.hot ? " hot" : ""}${x.q && !x.hot ? " q" : ""}">${x.cnt}</span>`;
+  const chev = x.chev ? `<span class="chev">›</span>` : "";
+  const kb = x.kbd ? `<kbd>${x.kbd}</kbd>` : "";
+  return `<button class="${cls}" data-go="${x.id}"${x.isNew ? ' title="New here"' : ""}><span class="ic">${svg(x.ic)}</span><span class="lbl">${x.label}</span>${chev}${cnt}${kb}</button>`;
+}
+function sideHTML(nav) {
+  let h = `<div class="m-brand"><span class="logo">G</span><span><b>GroupToDo</b><small>v1.218</small></span><span class="me" aria-label="Your page">ME</span></div>`;
+  if (nav.search) h += `<div class="m-search"><span>Search…</span><kbd>/</kbd></div>`;
+  h += `<nav class="nav" aria-label="Places">`;
+  for (const x of nav.items) {
+    if (x === "sep") h += `<div class="nav-sep"></div>`;
+    else if (x === "grow") h += `<div class="nav-grow"></div>`;
+    else if (x.head) h += `<div class="nav-head">${x.head}</div>`;
+    else if (x.say) h += `<div class="navsay">${x.say}<br><button data-act="dismiss:${x.key}">Got it</button><button data-act="dismiss:${x.key}">Hide this</button></div>`;
+    else if (x.fold) {
+      const open = !!S.folds[x.fold];
+      h += `<button class="nav-item small${x.isNew ? " new" : ""}" data-fold="${x.fold}" aria-expanded="${open}"><span class="ic">${open ? "▾" : "›"}</span><span class="lbl">${x.label}</span><span class="cnt">${x.kids.length}</span></button>`;
+      if (open) h += x.kids.map(k => navItemHTML(Object.assign({}, k, {small:1, sub:1}))).join("");
+    } else h += navItemHTML(x);
+  }
+  h += `</nav><div class="m-foot">`;
+  if (nav.foot === "cur") h += `<div class="syncrow"><span><i class="dot"></i>browser only – no files</span><span>⏱ History</span></div>` + navItemHTML({id:"settings", ic:"gear", label:"Settings", small:1});
+  else if (nav.foot === "warn") h += `<button class="warnrow" data-go="settings"><b>⚠ Only in this browser</b><span>Pick a folder to keep your tasks safe. <u>Choose folder</u></span></button>` + navItemHTML({id:"settings", ic:"gear", label:"Settings", small:1});
+  else if (nav.foot === "saved") h += `<div class="syncrow"><span><i class="dot"></i>Saved</span></div>` + navItemHTML({id:"settings", ic:"gear", label:"Settings", small:1});
+  else if (nav.foot === "gear") h += `<div class="gearonly"><span><i class="dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px"></i>Saved</span><button class="tbtn" data-go="settings" aria-label="Settings" style="width:28px;height:28px">${svg("gear")}</button></div>`;
+  return h + `</div>`;
+}
+
+/* ============================================================
+   Top bars
+   ============================================================ */
+function topCur(view, opt = {}) {
+  if (view === "today" && !opt.always) return `<header class="m-top ghost"><button class="tbtn off" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button></header>`;
+  return `<header class="m-top"><button class="tbtn" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button>
+    <label class="capture">＋ <span class="ph">Add a task. Try: “Call Mia about the VAT @phone tomorrow”</span><kbd>N</kbd></label>
+    <button class="tbtn" aria-label="Search">${svg("search")}</button><button class="tbtn" aria-label="Light or dark">◐</button>
+    <button class="help-btn">? Help</button>${opt.noArea ? "" : `<button class="spacesbtn"><span class="sq">W</span>Work ▾</button>`}</header>`;
+}
+function topV1(view, mat) {
+  return `<header class="m-top"><button class="tbtn" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button>
+    <label class="capture">＋ <span class="ph">Add a task. Try: “Call Mia about the VAT @phone tomorrow”</span><kbd>N</kbd></label>
+    <button class="tbtn" aria-label="Search">${svg("search")}</button><button class="help-btn">? Help</button>
+    ${mat === 2 ? `<button class="spacesbtn"><span class="sq">W</span>Work ▾</button>` : ""}</header>`;
+}
+function topV2(view, mat) {
+  return `<header class="m-top"><button class="tbtn" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button>
+    <label class="capture">${svg("search")} <span class="ph">Search or go to…</span><kbd>/</kbd></label>
+    <button class="help-btn">?</button>${mat === 2 ? `<button class="spacesbtn"><span class="sq">W</span>Work ▾</button>` : ""}</header>`;
+}
+
+/* ============================================================
+   Rows
+   ============================================================ */
+const isDone = id => !!S.ticks[id];
+function rowCur(t) {
+  const meta = [t.proj, t.due ? `<span class="${t.late ? "late" : "dtoday"}">${t.due}</span>` : ""].filter(Boolean).join(" · ");
+  const ctx = t.ctx ? ` <span class="ctxw">@${t.ctx}</span>` : "";
+  return `<div class="task${isDone(t.id) ? " done" : ""}"><button class="circ${t.doing ? " doing" : ""}" data-tick="${t.id}" aria-label="Done"></button>
+    <div class="tt">${fmt(t.t)}${ctx}${meta ? `<div class="meta">${meta}</div>` : ""}</div></div>`;
+}
+function rowV2(t, mat, opt = {}) {
+  const ctx = t.ctx && mat > 0 && !opt.noCtx ? `<span class="chip ctx">@${t.ctx}</span>` : "";
+  const exc = t.late ? `<span class="chip lt">${t.due.replace("Due ", "Late · ")}</span>` : (t.due === "Due today" && opt.showToday ? `<span class="chip q">Today</span>` : "");
+  const q = t.proj ? `<span class="qmeta">${t.proj}${t.due && !t.late ? " · " + t.due : ""}</span>` : "";
+  return `<div class="task${isDone(t.id) ? " done" : ""}"><button class="circ${t.doing ? " doing" : ""}" data-tick="${t.id}" aria-label="Done"></button>
+    ${ctx}<button class="ttl" data-pane="${t.id}">${plain(t.t)}</button>${q}${exc}</div>`;
+}
+function rowV3(t) {
+  return `<div class="task${isDone(t.id) ? " done" : ""}"><button class="circ" data-tick="${t.id}" aria-label="Done"></button><button class="ttl" data-pane="${t.id}">${plain(t.t)}</button>${t.late ? `<span class="chip lt">Late</span>` : ""}</div>`;
+}
+function rowJournal(t) {
+  return `<div class="jrow${isDone(t.id) ? " done" : ""}"><span class="statepill">TO DO</span><div class="tt"><span>${fmt(t.t)}${t.ctx ? ` <span class="ctxw">@${t.ctx}</span>` : ""}</span>${t.proj ? `<span class="projcap">${t.proj}</span>` : ""}</div>${t.late ? `<span class="chip lt">Due yesterday</span>` : ""}<span class="dots">⋯</span></div>`;
+}
+function addRow(where) {
+  if (S.adding) return `<div class="addrow typing">${svg("plus")} <span>Ask Anna for the revised quote @email fri<span style="border-left:2px solid var(--accent);margin-left:1px"></span></span><span class="chip q" style="margin-left:auto">→ ${where}</span></div>`;
+  return `<button class="addrow" data-act="adding">${svg("plus")} <span>Add a task</span><span class="ph" style="margin-left:auto;font-size:12px">lands in ${where}</span></button>`;
+}
+
+/* ============================================================
+   Views
+   ============================================================ */
+function journalCur(mat, opt = {}) {
+  const tasks = mat ? TASKS.filter(t => t.today) : DAY1.filter(t => t.today);
+  const late = mat ? 1 : 0;
+  return `<div class="wrap"><div class="vhead" style="margin-top:14px"><h1>${opt.title || "Tuesday 24 Nov"}</h1><span class="sub">‹ ▦ ›</span><span class="push"></span>
+    ${opt.noArea ? "" : `<button class="hbtn"><span class="sq" style="display:inline-grid;width:14px;height:14px;font-size:8px;vertical-align:-2px">W</span> Work ▾</button>`}<button class="hbtn">View ▾</button>${opt.noPresent ? "" : `<button class="hbtn">▶ Present ▾</button><button class="hbtn link">Focus</button>`}<button class="tbtn" style="width:28px;height:28px">◐</button></div>
+    <div class="duebar"><span class="dt on">▾ Due today &amp; late</span><small>${tasks.length} open · 0 done${late ? ` · <b class="late">1 late</b>` : ""}</small><span class="dt">› Next 7 days <small>2 open</small></span><span class="dt">› This week</span></div>
+    ${opt.ticks ? tasks.map(t => rowCur(Object.assign({}, t, {ctx: mat ? t.ctx : ""}))).join("") : tasks.map(rowJournal).join("")}
+    <div class="jsec"><span class="spdot"></span>WORK <b>Journal</b></div>
+    ${mat ? `<div class="bul"><span class="statepill">TO DO</span> Reply to the parking email <span class="ctxw">@computer</span></div><div class="bul">Lunch with <span class="wl">Mia</span> – she wants the report a week early</div><div class="bul">Idea for <span class="wl">Website redesign</span>: a short video on the front page</div>` : `<div class="bul">Remember to water the plants</div>`}
+    <div class="capnew">+ Click here to capture a new thought…</div>
+    ${opt.foldRefs ? `<div class="linkrefs">› Linked references</div>` : `<div class="linkrefs">› Linked references &nbsp;${mat ? 44 : 2}</div>`}</div>`;
+}
+function todayV2(mat) {
+  const tasks = mat ? TASKS.filter(t => t.today) : DAY1.filter(t => t.today);
+  let band = "";
+  if (mat >= 1) {
+    const rows = [`<div class="nrow"><span class="why late">Late 1 day</span>Call Bob about the tiles<button class="hbtn act" data-tick="t1">Do it</button></div>`,
+      `<div class="nrow"><span class="why" style="color:var(--warn)">Waiting 9 days</span>Anna · Revised quote<button class="hbtn act">Nudge Anna</button></div>`];
+    if (mat === 2) rows.push(`<div class="nrow"><span class="why" style="color:var(--accent)">Review due</span>Weekly review · last done 9 days ago<button class="hbtn act">Start review</button></div>`);
+    band = `<div class="needs"><h3>Needs you · ${rows.length}</h3>${rows.join("")}</div>`;
+  } else band = `<div class="calm">✓ Nothing late or waiting. A calm day.</div>`;
+  return `<div class="wrap"><div class="vhead"><h1>Today</h1><span class="sub">Tue 24 Nov · ‹ ›</span><span class="push"></span><button class="hbtn">View ▾</button></div>
+    ${band}
+    <div class="section"><h3>My day <span class="n">${tasks.length}</span></h3><div class="card">${addRow("Today")}${tasks.map(t => rowV2(t, mat)).join("")}</div></div>
+    <details class="section" style="margin-top:14px"><summary class="foldline">› Coming up · ${mat ? 4 : 1}</summary><div class="card">${(mat ? TASKS.filter(t => !t.today).slice(0, 4) : DAY1.filter(t => !t.today)).map(t => rowV2(t, mat)).join("")}</div></details>
+    <div class="section"><h3>Notes</h3>
+    ${mat ? `<div class="bul">Lunch with <span class="wl">Mia</span> – she wants the report a week early</div><div class="bul">Idea for <span class="wl">Website redesign</span>: a short video on the front page</div>` : `<div class="bul">Remember to water the plants</div>`}
+    <div class="capnew" style="padding-left:16px">Write a note…</div></div></div>`;
+}
+function todayV3(mat) {
+  const top = mat ? TASKS[0] : DAY1[1];
+  const more = mat ? [TASKS[1], TASKS[2]] : [DAY1[0], DAY1[2]];
+  const why = mat ? "Late since yesterday, and you are by the phone (@phone)." : "Due today; the others can wait.";
+  return `<div class="wrap" style="max-width:560px"><div class="vhead"><h1>Now</h1><span class="sub">Tue 24 Nov</span></div>
+    <div class="focus1${isDone(top.id) ? " done" : ""}"><div class="lab">Do this now</div><div class="big"><button class="circ" data-tick="${top.id}" aria-label="Done"></button>${plain(top.t)}</div><div class="whyp">Why this one: ${why}</div></div>
+    <div class="section"><h3>Then</h3><div class="card">${more.map(rowV3).join("")}</div></div>
+    ${mat ? `<p class="sentence"><b>Needs you:</b> 1 late task, Anna's quote is 9 days overdue${mat === 2 ? ", and the weekly review is due" : ""}. <a class="wl" href="#" data-go="needs">See them</a></p>` : `<p class="sentence">Nothing late or waiting.</p>`}
+    <button class="hbtn" style="margin-top:6px">Show all ${mat ? 18 : 4} ▸</button> <button class="hbtn link">Open the journal</button></div>`;
+}
+function journalV1(mat) { return journalCur(mat, {ticks:true, noArea: mat < 2, noPresent:true, foldRefs:true}); }
+
+function nextCur(mat, opt = {}) {
+  const tasks = mat ? TASKS : DAY1;
+  const groups = {};
+  tasks.forEach(t => (groups[t.ctx || "anywhere"] = groups[t.ctx || "anywhere"] || []).push(t));
+  const seg = opt.seg || ["List", "Board", "Calendar", "List contexts", "Sort contexts"];
+  return `<div class="wrap"><div class="vhead"><h1>Next</h1><span class="push"></span>${opt.noFilter ? "" : `<button class="hbtn">Filter ▾</button><span class="sub">↓</span>`}
+    <div class="vseg">${seg.map((s, i) => `<button aria-pressed="${i === 0}">${s}</button>`).join("")}</div></div>
+    <div class="filt">Filter next actions</div>
+    <div class="card">${Object.entries(groups).map(([c, ts]) => `<div class="grp">${c === "anywhere" ? "Anywhere" : "@" + c}<small>${ts.length}</small></div>` + ts.map(rowCur).join("")).join("")}</div></div>`;
+}
+function nextV2(mat) {
+  const tasks = mat ? TASKS : DAY1;
+  const groups = {};
+  tasks.forEach(t => (groups[t.ctx || "anywhere"] = groups[t.ctx || "anywhere"] || []).push(t));
+  const seg = mat === 0 ? "" : `<div class="vseg"><button aria-pressed="true">List</button><button aria-pressed="false">Board</button>${mat === 2 ? `<button aria-pressed="false">Calendar</button>` : ""}<button aria-pressed="false" aria-label="More readings">⋯</button></div>`;
+  const body = mat === 0
+    ? `<div class="card">${addRow("Next")}${tasks.map(t => rowV2(t, mat, {showToday:true})).join("")}</div>`
+    : `<div class="card">${addRow("Next")}${Object.entries(groups).map(([c, ts]) => `<div class="grp">@${c}<small>${ts.length}</small></div>` + ts.map(t => rowV2(t, mat, {noCtx:true})).join("")).join("")}</div>`;
+  return `<div class="wrap"><div class="vhead"><h1>Next</h1><span class="sub">what you can do now</span><span class="push"></span>${seg}</div>${body}</div>`;
+}
+function nextV3(mat) {
+  const tasks = mat ? TASKS : DAY1;
+  return `<div class="wrap"><div class="vhead"><h1>Next</h1></div><div class="card">${tasks.map(rowV3).join("")}</div></div>`;
+}
+function detailPane(id) {
+  const t = TASKS.concat(DAY1).find(x => x.id === id);
+  if (!t) return "";
+  return `<div class="detail"><div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" style="color:var(--fg3);font-size:12px">${t.proj || "Today"}</span><button class="tbtn" data-act="closepane" aria-label="Close" style="width:26px;height:26px">✕</button></div>
+    <h2>${plain(t.t)}</h2>
+    <div class="fld"><span>Status</span><span>To do ▾</span></div>
+    <div class="fld"><span>Context</span><span class="ctxw">${t.ctx ? "@" + t.ctx : "+ Add"}</span></div>
+    <div class="fld"><span>Due</span><span class="${t.late ? "late" : ""}">${t.due ? t.due.replace("Due ", "") : "+ Add"}</span></div>
+    <div class="fld"><span>Starts</span><span style="color:var(--accent)">+ Add</span></div>
+    <div class="fld"><span>Repeats</span><span>Never ▾</span></div>
+    <div class="fld"><span>Project</span><span>${t.proj || "+ Add"}</span></div>
+    <div style="margin-top:12px;font-size:13px;color:var(--fg3)">Notes…</div></div>`;
+}
+
+function projectsCur(mat) {
+  const ps = mat ? PROJECTS : PROJECTS.slice(0, 1).map(p => Object.assign({}, p, {nm:"Tour: get to know GroupToDo", late:0, out:"You know your way around", av:[]}));
+  return `<div class="wrap"><div class="vhead"><h1>Projects</h1><span class="sub">What you have committed to finishing</span><span class="push"></span><button class="hbtn link">+ New project</button>
+    <div class="vseg"><button aria-pressed="true">List</button><button>Board</button><button>Timeline</button><button>Report</button><button>Weekly review</button></div></div>
+    <div class="fbar"><span class="fchip on">Active ${ps.length}</span><span class="fchip">Waiting for 3</span><span class="fchip">Someday/Maybe 4</span><span class="fchip">Completed 2</span><span class="fchip">All 20</span></div>
+    ${ps.map(p => `<div class="pcard"><h4>${p.nm}</h4><div class="st">${p.open} open${p.done ? " · " + p.done + " done" : ""}${p.late ? ` <span class="chip lt">late</span>` : ""}</div>
+      <div class="pbar"><i style="width:${Math.round(100 * p.done / (p.open + p.done))}%"></i></div>
+      <div class="ln">${svg("bolt")} “${p.nx}”</div><div class="ln">✓ ${p.out}</div>${p.due ? `<div class="ln">${svg("cal")} ${p.due}</div>` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span>${p.av.map(([i, c]) => `<span class="ava" style="background:${c}">${i}</span>`).join("")}</span><button class="hbtn">View tasks</button></div></div>`).join("")}</div>`;
+}
+function projectsV2(mat) {
+  return `<div class="wrap"><div class="vhead"><h1>Projects</h1><span class="push"></span><div class="vseg"><button aria-pressed="true">List</button><button>Board</button><button aria-label="More readings">⋯</button></div></div>
+    <div class="card">${addRow("Projects")}${PROJECTS.map(p => `<div class="prow"><span class="nm">${p.nm}<div class="nx">${svg("bolt")} ${p.nx}</div></span>
+      ${p.late ? `<span class="chip lt">1 late</span>` : ""}${p.stale ? `<span class="chip wt">Review: 3 weeks</span>` : ""}<span class="frac">${p.done}/${p.open + p.done}</span></div>`).join("")}</div></div>`;
+}
+function waitingView() {
+  return `<div class="wrap"><div class="vhead"><h1>Waiting for</h1></div><div class="card">${WAITS.map(w => `<div class="gen-row"><span class="avb" style="background:${w.over ? "var(--late)" : "var(--doing)"}">${w.who.slice(0, 2).toUpperCase()}</span><span><b>${w.who}</b> · ${w.t}<div class="sub" style="font-size:12px;color:var(--fg3)">${w.proj}</div></span>${w.over ? `<span class="chip lt" style="margin-left:auto">${w.days} days</span>` : `<small>${w.days} days</small>`}</div>`).join("")}</div></div>`;
+}
+function listsView() {
+  return `<div class="wrap"><div class="vhead"><h1>Lists</h1><span class="push"></span><button class="hbtn link">+ New list</button></div><div class="card">
+    ${[["Kitchen renovation", 5, "Project"], ["Website redesign", 3, "Project"], ["Quarterly report", 2, "Project"], ["Groceries", 4, "List"], ["Home", 6, "Area"]].map(([n, c, k]) => `<button class="gen-row" style="width:100%;text-align:left" data-go="list:${n}">${svg("list")} <b>${n}</b><small>${k} · ${c} open</small></button>`).join("")}</div></div>`;
+}
+function oneList(nm, mat) {
+  const ts = TASKS.filter(t => t.proj === nm);
+  const items = ts.length ? ts : [{id:"g1", t:"Milk"}, {id:"g2", t:"Bread"}, {id:"g3", t:"Coffee"}, {id:"g4", t:"Tomatoes"}];
+  return `<div class="wrap"><div class="vhead"><h1>${nm}</h1></div><div class="card">${addRow(nm)}${items.map(t => rowV2(t, mat)).join("")}</div></div>`;
+}
+function needsView() {
+  return `<div class="wrap"><div class="vhead"><h1>Needs you</h1><span class="sub">Leaves the sidebar when all are dealt with</span></div>
+    <div class="needs"><div class="nrow"><span class="why late">Late 1 day</span>Call Bob about the tiles<button class="hbtn act" data-tick="t1">Do it</button></div>
+    <div class="nrow"><span class="why" style="color:var(--warn)">Waiting 9 days</span>Anna · Revised quote<button class="hbtn act">Nudge Anna</button></div>
+    <div class="nrow"><span class="why" style="color:var(--accent)">Review due</span>Quarterly report not reviewed for 3 weeks<button class="hbtn act">Review</button></div></div></div>`;
+}
+const GEN = {
+  people:["People", "Everyone your notes mention", [["Anna", "Kitchen renovation · 1 waiting"], ["Bob", "Builder · 2 open"], ["Mia", "Website redesign · 1 waiting"]]],
+  orgs:["Organisations", "Firms and teams", [["Tile & Stone Ltd", "Bob"], ["Northwind Print", "2 people"]]],
+  pages:["Pages", "Everything you have written", [["Kitchen renovation", "Project"], ["Meeting notes – kick-off", "Note"], ["Recipe: lentil soup", "Note"]]],
+  horizons:["Horizons", "Purpose, vision, goals, areas", [["Areas of focus", "Work · Home · Health"], ["Goals this year", "3"]]],
+  routines:["Routines", "Checklists and templates", [["Weekly review", "Every Friday"], ["Packing list", "Template"]]],
+  chat:["Chat", "Threads with the people you share with", [["Kitchen renovation", "Anna: photos attached"]]],
+  chores:["Chores", "Repeating tasks, room by room", [["Water the plants", "Every 3 days"]]],
+  book:["Book", "Chapters and scenes", [["Chapter 1", "Draft"]]],
+  trackers:["Trackers", "What you count each day", [["Sleep", "7.2 h avg"]]],
+  review:["Weekly review", "Steps · Clarify · Actions · Projects · Reflect", [["Clarify the inbox", "6 lines"], ["Check each project", "10"]]],
+  settings:["Settings", "Vault & sync, styles, sidebar", [["Vault & sync", "Only in this browser"], ["Styles", "Paper"], ["Sidebar", "7 shown"]]],
+  history:["History", "Everything that happened", [["Ticked: Buy paint", "10:42"]]],
+  important:["Important", "Tasks you starred", [["Renew passport", "★"], ["Call Bob about the tiles", "★"]]],
+  planned:["Planned", "Everything with a date", [["Pay the electricity bill", "Today"], ["Book the venue", "Fri"]]],
+  tasks:["Tasks", "Everything not in a list", [["Book a haircut", ""], ["Call the dentist", ""]]],
+  newlist:["New list", "Name it, then add tasks", []],
+};
+function genericView(id) {
+  const g = GEN[id] || [id, "", []];
+  return `<div class="wrap"><div class="vhead"><h1>${g[0]}</h1><span class="sub">${g[1]}</span></div>${g[2].length ? `<div class="card">${g[2].map(([a, b]) => `<div class="gen-row"><b>${a}</b><small>${b}</small></div>`).join("")}</div>` : `<div class="calm">This place is a stand-in for the review.</div>`}</div>`;
+}
+function palette() {
+  const items = [["sun", "Today", "Place"], ["bolt", "Next", "Place"], ["hourglass", "Waiting for", "Place"], ["flag", "Projects", "Place"], ["person", "People", "Place"], ["org", "Organisations", "Place"], ["page", "Pages", "Place"], ["horizons", "Horizons", "Place"], ["checklist", "Routines", "Place"], ["present", "Present this page", "Command"], ["gear", "Settings", "Place"]];
+  return `<div class="palette" data-act="closepal"><div class="box" data-act="noop"><input placeholder="Go to a place, page or command…" aria-label="Everything">
+    ${items.map(([i, n, k], j) => `<button class="pi${j === 0 ? " sel" : ""}" data-go="${{"Today":"today","Next":"next","Waiting for":"waiting","Projects":"projects","People":"people","Organisations":"orgs","Pages":"pages","Horizons":"horizons","Routines":"routines","Settings":"settings"}[n] || "today"}">${svg(i)} ${n}<small>${k}</small></button>`).join("")}</div></div>`;
+}
+/* the shared view switch used by most steps */
+function sharedView(view, mat, style) {
+  if (view === "next") return style === "v2" ? nextV2(mat) : nextCur(mat);
+  if (view === "projects") return style === "v2" ? projectsV2(mat) : projectsCur(mat);
+  if (view === "waiting") return waitingView();
+  if (view === "lists") return listsView();
+  if (view === "needs") return needsView();
+  if (view && view.startsWith("list:")) return oneList(view.slice(5), mat);
+  return genericView(view);
+}
+
+/* ============================================================
+   Mockups per area and version
+   ============================================================ */
+const head = (title, sub, right = "") => `<div class="vhead"><h1>${title}</h1>${sub ? `<span class="sub">${sub}</span>` : ""}<span class="push"></span>${right}</div>`;
+const seg = (items, on = 0) => `<div class="vseg">${items.map((s, i) => `<button aria-pressed="${i === on}">${s}</button>`).join("")}</div>`;
+const more = `<button class="hbtn" aria-label="More">⋯</button>`;
+const tick = (id, cls = "") => `<button class="circ${cls}" data-tick="${id}" aria-label="Done"></button>`;
+const hintOnce = (k, text) => S.dismissed[k] ? "" : `<div class="hint1">💡 <span>${text}</span><button data-act="dismiss:${k}">Got it</button></div>`;
+const wrap = h => `<div class="wrap">${h}</div>`;
+
+/* ---------- 1. Patterns ---------- */
+const M = {};
+M.shared = {
+  cur: () => wrap(head("Projects", "What you have committed to finishing", `<span class="sub">↓</span><button class="hbtn link">+ New project</button><button class="hbtn link">+ From a template</button>${seg(["List", "Board", "Timeline", "Report", "Hours", "Weekly review"])}`)
+    + `<div style="display:flex;gap:8px;margin-bottom:10px"><div class="filt" style="margin:0">Filter projects</div><div class="fbar" style="margin:0"><span class="fchip on">Active 10</span><span class="fchip">Waiting 3</span><span class="fchip">Someday 4</span><span class="fchip">Completed 2</span><span class="fchip">Cancelled 1</span><span class="fchip">All 20</span></div></div>`
+    + `<div class="card"><div class="jrow"><span class="statepill">TO DO</span><div class="tt">Walk the third floor with <span class="wl">Anna</span> <span class="ctxw">@office</span></div><span class="chip q">tor. 26. nov.</span></div>
+       <div class="task">${tick("p1")}<div class="tt">Call <span class="wl">Bob</span> about the tiles <span class="ctxw">@phone</span><div class="meta">Kitchen renovation · <span class="late">Due Yesterday</span></div></div></div>
+       <div class="bul" style="padding:8px 12px">Draft the homepage copy</div></div>
+       <p class="calm">Drag a card to another column, or onto a context below, to change where it can be done.</p><div class="timerfloat">🔔 Timer ⏱ ⋯</div>`),
+  v1: () => wrap(head("Projects", "What you have committed to finishing", `<button class="hbtn link">+ New project</button>${seg(["List", "Board", "Timeline", "Report", "Hours", "Weekly review"])}${more}`)
+    + `<div class="filt">Filter projects</div>`
+    + `<div class="card"><div class="task">${tick("p0")}<div class="tt">Walk the third floor with <span class="wl">Anna</span> <span class="ctxw">@office</span><div class="meta">Thu 26 Nov</div></div></div>
+       <div class="task">${tick("p1")}<div class="tt">Call <span class="wl">Bob</span> about the tiles <span class="ctxw">@phone</span><div class="meta"><span class="late">Due yesterday</span></div></div></div>
+       <div class="task">${tick("p2")}<div class="tt">Draft the homepage copy</div></div></div>`),
+  v2: () => wrap(head("Projects", "", `${seg(["List", "Board"])}${more}`)
+    + hintOnce("drag", "Drag a card to another column to change its state.")
+    + `<div class="fbar"><span class="fchip on">Active</span><span class="fchip">More ▾</span></div>`
+    + `<div class="card">${addRow("Projects")}<div class="task">${tick("p0")}<span class="chip ctx">@office</span><span class="ttl">Walk the third floor with Anna</span><span class="chip q">Thu 26 Nov</span></div>
+       <div class="task">${tick("p1")}<span class="chip ctx">@phone</span><span class="ttl">Call Bob about the tiles</span><span class="chip lt">Late · yesterday</span></div>
+       <div class="task">${tick("p2")}<span class="chip ctx">@computer</span><span class="ttl">Draft the homepage copy</span></div></div>
+       <div class="menupop" style="right:40px;top:70px;display:${S.folds.menu ? "block" : "none"}"><div>Export…</div><div>Import…</div><div>Print</div><hr><div>From a template</div><div>Timeline</div><div>Reports</div></div>`
+    + `<p class="calm" style="margin-top:14px">The same head on every view: title · readings (≤ 3) · ⋯. <button class="hbtn link" data-fold="menu">Open ⋯</button></p>`),
+  v3: () => wrap(head("Next", "saved view · state is to do · grouped by context", `${seg(["List", "Board", "Calendar"])}<button class="hbtn">Save as… ▾</button>`)
+    + `<div class="engage"><b>Show</b><span class="fchip on">to do</span><b>grouped by</b><span class="fchip on">context</span><b>sorted by</b><span class="fchip on">due</span><span class="fchip">+ condition</span></div>`
+    + `<div class="card"><div class="grp">@phone<small>2</small></div>${TASKS.filter(t => t.ctx === "phone").map(t => rowV2(t, 1, {noCtx: true})).join("")}<div class="grp">@computer<small>2</small></div>${TASKS.filter(t => t.ctx === "computer").map(t => rowV2(t, 1, {noCtx: true})).join("")}</div>
+       <p class="calm">Waiting for, Projects and Chores are the same engine with other presets.</p>`),
+};
+
+/* ---------- 2. Next ---------- */
+function nextBoardCur() {
+  const cols = [["No context yet", [["Collect every template we send", "Brand refresh"]]], ["@computer", [["Draft the homepage copy", "Website redesign"], ["Outline the launch slides", "Website redesign", 1]]], ["@phone", [["Call Bob about the tiles", "Kitchen renovation"], ["Book the venue", "Team offsite"]]], ["@errands", [["Buy paint", "Kitchen renovation"]]]];
+  return `<div class="board">${cols.map(([c, cs]) => `<div class="col"><h4>${c}<small>${cs.length}</small></h4>${cs.map(([t, p, d]) => `<div class="kcard"><span class="statepill${d ? " d" : ""}">${d ? "DOING" : "TO DO"}</span> ${t}<div class="kl"><span class="chip pj">${p}</span>${c.startsWith("@") ? `<span class="chip ctx">${c}</span>` : ""}</div></div>`).join("")}</div>`).join("")}</div>`;
+}
+M.next = {
+  cur: () => {
+    if (S.sub === "board") return wrap(head("Next", "", `<span class="sub">↓</span>${seg(["List", "Board", "Calendar", "List contexts", "Sort contexts"], 1)}`)) + `<div style="padding:0 4px"><div class="fbar"><span class="fchip on">To do 16</span><span class="fchip on">Doing 2</span><span class="fchip">By context ▾</span></div><p class="calm">Drag a card to another column, or onto a context below, to change where it can be done.</p>${nextBoardCur()}</div>`;
+    if (S.sub === "cal") return wrap(head("Next", "", seg(["List", "Board", "Calendar", "List contexts", "Sort contexts"], 2)) + `<div class="hint1" style="background:var(--bg3)">◷ Add the next 14 days to your calendar (6) <span class="wl">Choose where</span></div>
+      <div class="calgrid">${Array.from({length: 35}, (_, i) => { const d = i - 5; const ev = {22: '<span class="ev lt">Anna to send the q…</span>', 23: '<span class="ev lt">Call Bob about th…</span>', 24: '<span class="ev">Draft the homepa…</span><span class="ev">Send the Q3 num…</span>', 25: '<span class="ev">Book the venue f…</span>'}[d] || ""; return `<div class="${d < 1 || d > 30 ? "dim" : ""}${d === 24 ? " now" : ""}">${d < 1 ? 26 + i : d > 30 ? d - 30 : d}${ev}</div>`; }).join("")}</div>`);
+    return nextCur(1);
+  },
+  v1: () => {
+    if (S.sub === "board") return wrap(head("Next", "", seg(["List", "Board", "Calendar"], 1) + more)) + `<div style="padding:0 4px"><div class="board">${[["@computer", ["Draft the homepage copy", "Outline the launch slides"]], ["@phone", ["Call Bob about the tiles", "Book the venue"]], ["@errands", ["Buy paint"]]].map(([c, ts]) => `<div class="col"><h4>${c}<small>${ts.length}</small></h4>${ts.map(t => `<div class="kcard">${t}<div class="kl"><span class="chip pj">${t.includes("tiles") || t.includes("paint") ? "Kitchen renovation" : "Website redesign"}</span>${t.includes("tiles") ? '<span class="chip lt">Late</span>' : ""}</div></div>`).join("")}</div>`).join("")}</div></div>`;
+    const groups = {}; TASKS.forEach(t => (groups[t.ctx || "anywhere"] = groups[t.ctx || "anywhere"] || []).push(t));
+    return wrap(head("Next", "", seg(["List", "Board", "Calendar"], S.sub === "cal" ? 2 : 0) + more) + `<div class="card">${Object.entries(groups).map(([c, ts]) => `<div class="grp">@${c}<small>${ts.length}</small></div>` + ts.map(t => `<div class="task${isDone(t.id) ? " done" : ""}">${tick(t.id, t.doing ? " doing" : "")}<div class="tt">${fmt(t.t)}${t.late || t.today ? `<div class="meta"><span class="${t.late ? "late" : "dtoday"}">${t.due}</span></div>` : ""}</div></div>`).join("")).join("")}</div>`);
+  },
+  v2: () => {
+    const ctxs = ["phone", "computer", "email", "errands"];
+    const pick = S.ctx;
+    const bar = `<div class="ctxbar"><span class="sub" style="font-size:12.5px;color:var(--fg3);align-self:center">I am at:</span>${ctxs.map(c => `<button class="fchip${pick === c ? " on" : ""}" data-act="ctx:${c}">@${c}</button>`).join("")}${pick ? `<button class="hbtn link" data-act="ctx:">Show all</button>` : ""}</div>`;
+    if (S.sub === "board") return wrap(head("Next", "what you can do now", seg(["List", "Board", "Agenda"], 1) + more) + bar) + `<div style="padding:0 4px"><div class="board">${[["To do", TASKS.filter(t => !t.doing)], ["Doing", TASKS.filter(t => t.doing)], ["Waiting", []]].map(([c, ts]) => { ts = ts.filter(t => !pick || t.ctx === pick); return `<div class="col"><h4>${c}<small>${ts.length}${c === "Doing" ? " / 3" : ""}</small></h4>${ts.map(t => `<div class="kcard">${plain(t.t)}<div class="kl">${t.ctx ? `<span class="chip ctx">@${t.ctx}</span>` : ""}${t.late ? '<span class="chip lt">Late</span>' : ""}</div></div>`).join("") || '<div class="calm">Nothing here</div>'}</div>`; }).join("")}</div></div>`;
+    if (S.sub === "cal") { const ts = TASKS.filter(t => !pick || t.ctx === pick);
+      return wrap(head("Next", "what you can do now", seg(["List", "Board", "Agenda"], 2) + more) + bar + `<div class="agenda">${[["Late", ts.filter(t => t.late)], ["Today", ts.filter(t => t.today && !t.late)], ["This week", ts.filter(t => t.due === "Due Fri")]].filter(([, x]) => x.length).map(([h, x]) => `<h5 class="${h === "Late" ? "late" : ""}">${h}</h5><div class="card">${x.map(t => rowV2(t, 1)).join("")}</div>`).join("")}<p class="calm">Month grid: ⋯ › Month</p></div>`); }
+    const groups = {}; TASKS.filter(t => !pick || t.ctx === pick).forEach(t => (groups[t.ctx || "anywhere"] = groups[t.ctx || "anywhere"] || []).push(t));
+    return wrap(head("Next", "what you can do now", seg(["List", "Board", "Agenda"], 0) + more) + bar + `<div class="card">${addRow(pick ? "@" + pick : "Next")}${Object.entries(groups).map(([c, ts]) => (pick ? "" : `<div class="grp">@${c}<small>${ts.length}</small></div>`) + ts.map(t => rowV2(t, 1, {noCtx: true})).join("")).join("")}</div>`);
+  },
+  v3: () => wrap(head("Engage", "", "")) + wrap(`<div class="engage"><b>I am at</b><span class="fchip on">@computer</span><b>with</b><span class="fchip on">30 min</span><b>and</b><span class="fchip on">low energy</span><button class="hbtn link">change</button></div>
+    <div class="card">${[TASKS[1], TASKS[4]].map(t => rowV3(t)).join("")}</div><p class="calm">5 more fit other places or times. <span class="wl">Show all</span></p>`),
+};
+
+/* ---------- 3. Waiting for ---------- */
+const WROWS = [["Anna", [["TO DO", "Walk the third floor with Anna", "Office move"], ["WAITING", "Anna to confirm the electricians' dates", "Office move", 9], ["WAITING", "The permit answer, via Anna", "Parking", 3]]],
+  ["Bob", [["WAITING", "Bob to send the revised quote", "Kitchen renovation", 16]]], ["Mia", [["TO DO", "Shortlist the first ten applicants", "Hire a developer"], ["WAITING", "Mia to share the staging login", "Website redesign", 2]]]];
+const ageChip = d => d >= 14 ? `<span class="chip lt">${d} days</span>` : d >= 7 ? `<span class="chip wt">${d} days</span>` : `<span class="chip q">${d} days</span>`;
+M.waiting = {
+  cur: () => wrap(head("Waiting for", "What you handed over and are owed back", `<button class="hbtn">Paste a reply</button><button class="hbtn">Export</button>${seg(["List", "Board"])}`)
+    + `<div class="fbar"><div class="filt" style="margin:0;width:200px">Search tasks, people or projects</div><span class="fchip on">All 21</span><span class="fchip">Overdue 2</span><span class="fchip">Not asked yet 21</span></div>`
+    + WROWS.map(([p, rs], i) => `<div class="vhead" style="margin:14px 0 6px"><span class="avb" style="background:${["#8b5cd6", "#c25b1e", "#2e8a57"][i]}">${p.slice(0, 2).toUpperCase()}</span><b>${p}</b><span class="sub">(${rs.length})</span><span class="push"></span><span class="wl" style="font-size:13px">${i === 2 ? "Open their page" : "Ask for an update"}</span></div><div class="card">${rs.map(([s, t, pj]) => `<div class="jrow" style="padding:8px 12px"><span class="statepill${s === "WAITING" ? " w" : ""}">${s}</span><span class="dots">…</span><div class="tt">${t}</div><span class="chip pj">${pj}</span></div>`).join("")}</div>`).join("")),
+  v1: () => wrap(head("Waiting for", "", `<button class="hbtn">Paste a reply</button><button class="hbtn">Export</button>${seg(["List", "Board"])}`)
+    + `<div class="fbar"><span class="fchip on">All 6</span><span class="fchip">Overdue 2</span></div>`
+    + [WROWS[1], WROWS[0], WROWS[2]].map(([p, rs]) => `<div class="vhead" style="margin:14px 0 6px"><b>${p}</b><span class="push"></span><span class="wl" style="font-size:13px">Ask for an update</span></div><div class="card">${rs.map(([s, t, pj, d]) => `<div class="jrow" style="padding:8px 12px"><div class="tt">${t}</div><span class="chip pj">${pj}</span>${d ? ageChip(d) : '<span class="chip q">not asked</span>'}</div>`).join("")}</div>`).join("")),
+  v2: () => wrap(head("Waiting for", "what others owe you", `${seg(["List", "Board"])}${more}`)
+    + hintOnce("agenda", "Things <i>you</i> must ask someone now live in Next, under @agenda.")
+    + `<div class="fbar"><span class="fchip on">All 4</span><span class="fchip">Late 2</span></div>`
+    + [WROWS[1], WROWS[0], WROWS[2]].map(([p, rs], i) => { const ws = rs.filter(r => r[0] === "WAITING"); const late = ws.some(r => r[3] >= 7);
+      return `<div class="vhead" style="margin:14px 0 6px"><span class="avb" style="background:${["#c25b1e", "#8b5cd6", "#2e8a57"][i]}">${p.slice(0, 2).toUpperCase()}</span><b>${p}</b><span class="push"></span>${late ? `<button class="hbtn" data-act="toast:Update request for ${p} copied">Ask ${p} for an update</button>` : ""}</div><div class="card">${ws.map(([, t, pj, d]) => `<div class="jrow" style="padding:8px 12px"><div class="tt"><span>${t}</span><span class="qmeta" style="opacity:1">${pj}</span></div>${ageChip(d)}</div>`).join("")}</div>`; }).join("")),
+  v3: () => wrap(head("Follow up", "2 late · oldest first", `<button class="hbtn link">See all</button>`)
+    + `<div style="display:grid;place-items:center;padding:30px 0"><div class="rcard"><span class="chip lt">16 days</span><h4 style="margin-top:8px">Bob to send the revised quote</h4><div class="sub" style="color:var(--fg3);font-size:12.5px">Kitchen renovation · asked 2 Nov</div><div class="q">What now?</div></div>
+       <div class="answers"><button class="btn primary">Nudge Bob <kbd>1</kbd></button><button class="btn">Got it <kbd>2</kbd></button><button class="btn">Still fine · 7 days <kbd>3</kbd></button></div><p class="calm">Card 1 of 2</p></div>`),
+};
+
+/* ---------- 4. Projects ---------- */
+function projBoardCur() {
+  const cols = [["2 Someday/Maybe", [["Customer newsletter", "0"], ["Expand to a new market", "0"]]], ["1 Active", [["Kitchen renovation", "15.5"], ["Website redesign", "15.2"]]], ["3 Waiting for", [["Pilot site", "-1.9"]]], ["0 Completed", [["Annual accounts", "0"]]]];
+  return `<div class="board">${cols.map(([c, cs]) => `<div class="col"><h4 class="mono">${c}<small>${cs.length}</small></h4>${cs.map(([t, u]) => `<div class="kcard"><b>${t}</b><div class="calm" style="padding:2px 0;font-family:var(--mono);font-size:11px">reviewed 0d ago<br>↑ ${u}</div><div class="kl">${["+ organisations", "+ people", "+ responsibility", "+ next action", "+ done when", "+ deadline", "+ comes after"].map(x => `<span class="chip ghost">${x}</span>`).join("")}</div></div>`).join("")}</div>`).join("")}</div>`;
+}
+M.projects = {
+  cur: () => S.sub === "board" ? wrap(head("Projects", "", seg(["List", "Board", "Timeline", "Report", "Hours", "Weekly review"], 1))) + `<div style="padding:0 4px">${projBoardCur()}</div>` : projectsCur(1),
+  v1: () => {
+    if (S.sub === "board") return wrap(head("Projects", "", seg(["List", "Board", "Timeline", "Report", "Hours", "Weekly review"], 1))) + `<div style="padding:0 4px"><div class="board">${[["Someday", ["Customer newsletter"]], ["Active", ["Kitchen renovation", "Website redesign", "Quarterly report"]], ["Waiting", ["Pilot site"]], ["Completed", ["Annual accounts"]]].map(([c, ps]) => `<div class="col"><h4>${c}<small>${ps.length}</small></h4>${ps.map(p => `<div class="kcard"><b>${p}</b>${p === "Quarterly report" ? '<div class="kl"><span class="chip wt">Not reviewed for 3 weeks</span></div>' : ""}${p === "Kitchen renovation" ? '<div class="kl"><span class="chip lt">1 late</span></div>' : ""}</div>`).join("")}</div>`).join("")}</div><p class="calm">+ field chips appear on hover, focus or in Review mode.</p></div>`;
+    return wrap(head("Projects", "", seg(["List", "Board", "Timeline", "Report", "Hours", "Weekly review"])) + PROJECTS.map(p => `<div class="pcard"><div class="st">Active · Work · ${p.done}/${p.open + p.done}${p.late ? ' <span class="chip lt">1 late</span>' : ""}${p.stale ? ' <span class="chip wt">' + p.stale + "</span>" : ""}</div><h4 style="margin-top:4px">${p.nm}</h4><div class="ln">✓ ${p.out}</div><div class="ln">${svg("bolt")} ${p.nx}</div></div>`).join(""));
+  },
+  v2: () => {
+    const wip = `<div class="wip">⚖ <span><b>10 active</b> – aim for 3–5 at a time.</span><button class="btn" data-act="toast:Opens Review › Projects">Review them</button></div>`;
+    if (S.sub === "board") return wrap(head("Projects", "", seg(["List", "Board"], 1) + more) + wip) + `<div style="padding:0 4px"><div class="board">${[["Active", ["Kitchen renovation", "Website redesign", "Quarterly report", "Team offsite"]], ["Waiting", ["Pilot site"]], ["Someday", ["Customer newsletter", "Expand to a new market"]]].map(([c, ps]) => `<div class="col"><h4>${c}<small>${ps.length}</small></h4>${ps.map(p => { const P = PROJECTS.find(x => x.nm === p); return `<div class="kcard"><b>${p}</b>${P ? `<div class="calm" style="padding:2px 0;font-size:12px">${svg("bolt")} ${P.nx}</div><div class="kl">${P.late ? '<span class="chip lt">1 late</span>' : ""}${P.stale ? '<span class="chip wt">Review: 3 weeks</span>' : ""}</div>` : ""}</div>`; }).join("")}</div>`).join("")}<div class="col" style="flex-basis:120px"><h4>Done ▸<small>3</small></h4></div></div></div>`;
+    return wrap(head("Projects", "", seg(["List", "Board"]) + more) + wip + `<div class="card">${addRow("Projects")}${PROJECTS.concat([{nm:"Pilot site", open:1, done:0, nx:"", noNext:1}]).map(p => `<div class="prow"><span class="nm">${p.nm}<div class="nx">${p.nx ? svg("bolt") + " " + p.nx : ""}</div></span>${p.late ? '<span class="chip lt">1 late</span>' : ""}${p.stale ? '<span class="chip wt">Review: 3 weeks</span>' : ""}${p.noNext ? '<span class="chip wt">No next action</span>' : ""}<span class="frac">${p.done}/${p.open + p.done}</span></div>`).join("")}</div>`);
+  },
+  v3: () => wrap(head("Projects", "portfolio", "")
+    + `<div class="section"><h3>Now <span class="n">4 / 5</span></h3><div class="big4">${PROJECTS.map(p => `<div class="pcard"><h4>${p.nm}</h4><div class="st">${p.done}/${p.open + p.done}${p.late ? ' <span class="chip lt">late</span>' : ""}</div><div class="pbar"><i style="width:${Math.round(100 * p.done / (p.open + p.done))}%"></i></div><div class="ln">${svg("bolt")} ${p.nx}</div></div>`).join("")}</div></div>
+    <div class="section"><h3>Up next <span class="n">3</span></h3><div class="card"><div class="prow"><span class="nm">1. Pilot site</span><span class="frac">waiting</span></div><div class="prow"><span class="nm">2. Customer newsletter</span><span class="frac">someday</span></div><div class="prow"><span class="nm">3. Expand to a new market</span><span class="frac">someday</span></div></div></div>
+    <p class="calm">Moving one into Now while Now is full asks which to move out.</p>`),
+};
+
+/* ---------- 5. Reports ---------- */
+const reportRows = `<div class="card">${[["Mon", "Draft the homepage copy", "Website redesign"], ["Tue", "Buy paint", "Kitchen renovation"], ["Thu", "Send the Q3 numbers to Mia", "Quarterly report"]].map(([d, t, p]) => `<div class="jrow" style="padding:8px 12px"><span class="chip q">${d}</span><div class="tt">${t}</div><span class="chip pj">${p}</span></div>`).join("")}</div>`;
+M.reports = {
+  cur: () => {
+    const base = wrap(head("Projects", "", seg(["List", "Board", "Timeline", "Report", "Hours", "Weekly review"], S.sub === "hours" ? 4 : S.sub === "time" ? 2 : 3))
+      + (S.sub === "hours" ? `<div class="vhead" style="margin:4px 0 10px"><span class="fchip on">Clients</span><span class="fchip">Time on site</span><span>‹ <b>Week 47 · 16. nov. – 22. nov.</b> ›</span><button class="hbtn">Settings</button></div><div class="card">${["mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag"].map((d, i) => `<div class="jrow" style="padding:6px 12px"><span class="wl">2026-11-${16 + i} ${d}</span><span class="push"></span><b>0:00</b></div>`).join("")}</div><p class="calm" style="text-align:center">Nothing clocked yet. Set a todo in a project to Doing and the clock runs until it is Done or set back; the project's organisation (org:: on its page or its area) is the client.</p>`
+      : S.sub === "time" ? `<div class="vhead" style="margin:4px 0 10px"><span class="sub">ZOOM</span>${seg(["3 months", "6 months", "A year", "Fit"])}<span class="push"></span><label class="sub">☑ Dependencies ☐ Dated only</label></div><div class="tl">${["Kitchen renovation", "Annual accounts", "Website redesign", "Quarterly report", "Team offsite", "Pilot site", "Customer newsletter"].map(p => `<div>${p} <span class="sub">↗</span></div><div class="tb"><i style="left:30%;width:6px"></i></div>`).join("")}</div>`
+      : `<div class="fbar"><span class="fchip">Week ▾</span><span class="fchip">By customer ▾</span><span class="push"></span><button class="hbtn">Copy as text</button><button class="hbtn">Export to Excel</button></div><div class="bars">${[2, 3, 3, 5, 7, 9, 12].map(h => `<i style="height:${h * 7}px"></i>`).join("")}</div>${reportRows}`));
+    return base + (S.sub === "report" || !S.sub ? `<div class="modalbox"><div class="box"><h4>Reporting</h4><small>What it shows</small>Everything closed in a window of time.<small>The window</small>This week, last quarter, or dates you type.<small>Grouped</small>By customer to invoice, by person to review, by project to catch up.<small>Out</small>Copy it, print it, or take it to Excel.<div style="text-align:right;margin-top:10px"><button class="btn primary" data-act="sub:report2">Got it</button></div></div></div>` : "");
+  },
+  v1: () => wrap(head("Projects", "", seg(["List", "Board", "Timeline", "Report", "Hours", "Weekly review"], S.sub === "hours" ? 4 : S.sub === "time" ? 2 : 3))
+    + (S.sub === "hours" ? `<div class="vhead" style="margin:4px 0 10px">‹ <b>Week 47 · 16–22 Nov</b> ›</div><div class="emptyq">Nothing clocked this week. Set a task to Doing to start the clock.</div>`
+    : S.sub === "time" ? `<div class="hint1" style="background:var(--wait-soft)">12 projects have no dates. <button>Add dates</button></div><div class="tl">${[["Kitchen renovation", 20, 30], ["Team offsite", 34, 12]].map(([p, l, w]) => `<div>${p}</div><div class="tb"><i style="left:${l}%;width:${w}%"></i></div>`).join("")}</div>`
+    : hintOnce("rep", "A report shows everything closed in a time window. Group it by customer, person or project.") + `<div class="fbar"><span class="fchip">This week ▾</span><span class="fchip">By project ▾</span></div><div class="bars">${[2, 3, 3, 5, 7, 9, 12].map(h => `<i style="height:${h * 7}px"></i>`).join("")}</div>${reportRows}`)),
+  v2: () => wrap(head("Reports", "", seg(["Done", "Time", "Plan"], S.sub === "hours" ? 1 : S.sub === "time" ? 2 : 0) + more)
+    + `<div class="vhead" style="margin:0 0 6px">‹ <b>This week · 23–29 Nov</b> ›</div>
+       <p class="sumline">This week: <b>12 done</b> in 4 projects · <b>6 h 20 m</b> clocked · <b class="late">1 deadline</b> next week.</p>`
+    + (S.sub === "hours" ? `<div class="card">${[["Website redesign", "3 h 40 m"], ["Kitchen renovation", "1 h 50 m"], ["Quarterly report", "0 h 50 m"]].map(([p, h]) => `<div class="prow"><span class="nm">${p}</span><span class="frac">${h}</span></div>`).join("")}</div>`
+    : S.sub === "time" ? `<div class="tl">${[["Team offsite", 34, 12, "Due Fri 4 Dec"], ["Kitchen renovation", 20, 30, ""]].map(([p, l, w, d]) => `<div>${p}<div class="sub" style="font-size:11px;color:var(--late)">${d}</div></div><div class="tb"><i style="left:${l}%;width:${w}%"></i></div>`).join("")}</div><p class="calm">12 projects without dates are left out. <span class="wl">Show them</span></p>`
+    : `<div class="bars">${[2, 3, 3, 5, 7, 9, 12].map(h => `<i style="height:${h * 5}px"></i>`).join("")}</div>${reportRows}`)),
+  v3: () => wrap(`<div class="page"><h1>Week 48 report</h1><div class="props"><span>written by the weekly review</span><span>27 Nov</span></div>
+    <div class="bul"><b>Done</b> – 12 tasks in 4 projects</div><div class="bul l2">Website redesign: homepage copy, launch slides</div><div class="bul l2">Kitchen renovation: paint bought</div>
+    <div class="bul"><b>Time</b> – 6 h 20 m</div><div class="bul"><b>Coming</b> – Team offsite due Fri 4 Dec</div>
+    <div class="hint" style="margin-top:14px"><span>▶ Present this report, or edit it like any page.</span></div></div>`),
+};
+
+/* ---------- 6. Weekly review ---------- */
+M.review = {
+  cur: () => {
+    if (S.sub === "cards") return `<div style="display:grid;grid-template-columns:200px 1fr;gap:14px;padding:12px 18px"><div><div class="calm">‹ Projects</div><h2 style="margin:2px 0 8px;font-size:18px">Review projects</h2><div class="fbar" style="display:grid;grid-template-columns:1fr 1fr">${["Steps", "Clarify", "Actions", "Projects"].map((x, i) => `<span class="fchip${i === 3 ? " on" : ""}">${x}</span>`).join("")}</div><div class="fbar" style="display:grid;grid-template-columns:1fr 1fr">${["1 Status", "2 On hold", "3 Outcome", "4 Next action", "5 Loose actions", "6 On hold, no date", "7 Someday"].map((x, i) => `<span class="fchip${i === 0 ? " on" : ""}" style="font-size:11px">${x}</span>`).join("")}</div><p class="calm" style="font-size:11.5px">Keys: the number on a box aims at it (numpad or number row); the same number again, or Enter, takes it. Arrows go from box to box, a letter to the answer starting with it. 5 goes back to the project, 5 twice skips it.</p></div>
+      <div class="overlap"><div class="box" style="left:0;top:0;border-style:solid;border-color:var(--accent)">9<br><small>cards still to sort</small></div><div class="box" style="left:170px;top:30px">7 Active</div><div class="box" style="left:280px;top:70px">8 Waiting for</div><div class="rcard" style="position:absolute;left:250px;top:120px;width:170px"><h4>Kitchen renovation</h4><div class="q">Still the right status?</div></div></div></div>`;
+    return wrap(`<div class="calm">‹ Projects</div>` + head("Weekly review", "Clear, current, creative · 0 of 14 done", seg(["Steps", "Clarify", "Actions", "Projects"]))
+      + `<div class="foldline">▸ GET CLEAR · 0 of 5 · <span class="wl">next: Papers</span></div><div class="foldline">▾ GET CURRENT · 0 of 5</div>
+      <div class="card" style="margin-top:6px">${[["6", "Next actions: still yours, a verb, a context, a home", "7 without a verb, 3 without a context"], ["7", "Calendar two weeks back and four weeks forward", "2 left from past weeks"], ["8", "Context and send reminders of waiting-for", "15 waiting, 8 never asked"], ["9", "Projects next action? Move to Someday/Maybe or Done", ""]].map(([n, t, s]) => `<div class="task"><span class="chip q">${n}</span><div class="tt">${t}${s ? `<div class="meta">${s}</div>` : ""}</div></div>`).join("")}</div>
+      ${["ACTIONS WITHOUT A PHYSICAL VERB · 11", "ACTIONS WITHOUT A CONTEXT · 10", "UNFINISHED FROM PAST WEEKS · 2", "WAITING FOR · 8"].map(x => `<div class="foldline" style="margin:8px 14px 0">▸ ${x}</div>`).join("")}
+      <p class="calm" style="margin-top:14px">Try the card screen: <button class="hbtn" data-act="sub:cards">Projects cards</button></p>`);
+  },
+  v1: () => wrap(head("Weekly review", "0 of 14 done", seg(["Steps", "Clarify", "Actions", "Projects", "Reflect"], S.sub === "cards" ? 3 : 0) + `<button class="hbtn">Keys ?</button>`)
+    + (S.sub === "cards" ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">${["1 Active", "2 Waiting", "3 Someday", "4 Done", "5 Dropped"].map(x => `<div class="emptyq">${x}</div>`).join("")}</div><div style="display:grid;place-items:center"><div class="rcard"><h4>Kitchen renovation</h4><div class="q">Still the right status?</div></div></div>`
+    : `<div class="foldline">▾ GET CURRENT · 0 of 5</div><div class="card" style="margin-top:6px">${[["6", "Next actions: still yours, a verb, a context, a home", "11 without a verb · 10 without a context"], ["7", "Calendar: two weeks back, four forward", "2 left from past weeks"], ["8", "Waiting for: send reminders", "8 never asked"]].map(([n, t, s]) => `<div class="task"><span class="chip q">${n}</span><div class="tt">${t}<div class="meta">${s}</div></div></div>`).join("")}</div><p class="calm"><button class="hbtn" data-act="sub:cards">Projects cards</button></p>`)),
+  v2: () => { const st = S.sub === "cards" ? 9 : 6;
+    const rail = [["Get clear", ["Papers", "Inbox", "Empty your head", "Journal days", "Loose notes"]], ["Get current", ["Next actions", "Calendar", "Waiting for", "Projects", "Routines"]], ["Get creative", ["Someday/Maybe", "Horizons", "Reflect", "Done"]]];
+    let n = 0;
+    return `<div style="padding:16px 22px"><div class="rv-rail"><div>${rail.map(([h, ss]) => `<h6>${h}</h6><ol>${ss.map(s => { n++; return `<li class="${n < st ? "d" : n === st ? "c" : ""}">${s}</li>`; }).join("")}</ol>`).join("")}</div>
+      <div><div class="vhead" style="margin:0"><h1>${st === 9 ? "Projects" : "Next actions"}</h1><span class="sub">Step ${st} of 14 · about ${st === 9 ? 10 : 15} min left</span></div><div class="prog"><i style="width:${Math.round(st / 14 * 100)}%"></i></div>
+      ${st === 9 ? `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">${["Active <kbd>1</kbd>", "Waiting <kbd>2</kbd>", "Someday <kbd>3</kbd>", "Done <kbd>4</kbd>", "Dropped <kbd>5</kbd>"].map(x => `<button class="btn">${x}</button>`).join("")}</div><div class="rcard" style="width:100%"><h4>Kitchen renovation</h4><div class="sub" style="color:var(--fg3);font-size:12.5px">5 open · next: Call Bob about the tiles</div><div class="q">Still active?</div></div><p class="calm">Card 1 of 10</p>`
+      : `<p style="color:var(--fg2);margin:0 0 8px">Each one: still yours, starts with a verb, has a context?</p><div class="card">${[["Tiles", "no verb"], ["Send the Q3 numbers to Mia", "no context"], ["Pick up the dry cleaning", ""]].map(([t, w]) => `<div class="task">${tick("r" + t.length)}<span class="ttl">${t}</span>${w ? `<span class="chip wt">${w}</span>` : ""}</div>`).join("")}</div>`}
+      <div style="display:flex;justify-content:space-between;margin-top:14px"><button class="hbtn">◂ Back</button><span><button class="hbtn link">Skip</button> <button class="btn primary" data-act="sub:${st === 9 ? "" : "cards"}">Next step ▸</button></span></div></div></div></div>`; },
+  v3: () => wrap(head("Next", "Review mode · 4 of 18 checked", seg(["List", "Board"]) + `<span class="switchx on"><span class="track"></span>Review</span>`)
+    + `<div class="card">${TASKS.slice(0, 5).map((t, i) => `<div class="task">${tick(t.id)}<span class="ttl">${plain(t.t)}</span><span class="chip ${i < 2 ? "ok" : "q"}">${i < 2 ? "✓ reviewed" : "review"}</span></div>`).join("")}</div><p class="calm">Sidebar: Weekly review · 2 of 6 lists reviewed</p>`),
+};
+
+/* ---------- 7. Task details ---------- */
+const T0 = TASKS[2];
+function taskCur() {
+  return `<div class="tdp"><div style="display:flex;justify-content:space-between"><span class="chip pj">Quarterly report</span><span>🔗 ⋯ ✕</span></div>
+    <div class="box" style="font-size:13px;color:var(--fg)">Send the Q3 numbers to <span class="wl">Mia</span> <span class="ctxw">@email</span></div>
+    <div class="sbtn">${["To do", "Doing", "Waiting", "On hold", "Done"].map((s, i) => `<span class="${i ? "" : "on"}">${s}</span>`).join("")}</div>
+    <div class="box">PROJECT <span class="chip pj">Quarterly report</span></div><div class="box">PARENT none, it sits at the top</div><div class="box">TAGS <span class="chip ctx">@email</span> <span class="chip q">Mia</span></div>
+    <h6>⁝ Subtasks</h6><div class="calm" style="font-size:12px">children <span class="chip wt">+ choose children</span></div>
+    <h6>Starts</h6><div class="box">25.11.2026 &nbsp; | &nbsp; Time</div><span class="hbtn" style="font-size:11px">Add to calendar</span>
+    <h6>Repeats</h6><div class="sbtn">${["Never", "Daily", "Weekly", "Fortnightly", "Monthly", "Quarterly", "Yearly", "Custom…"].map((s, i) => `<span class="${i ? "" : "on"}">${s}</span>`).join("")}</div>
+    <div class="sbtn"><span class="chip wt">+ Due</span><span class="chip wt">+ Assign</span><span class="chip wt">+ Priority</span></div>
+    <h6>⚑ Chat</h6><div class="calm" style="font-size:12px;text-align:center">Nothing said yet. Useful for “done except the VAT bit”.</div><div class="box">Say something about this…</div></div>`;
+}
+function taskBack(pane) {
+  return `<div style="display:flex;height:100%"><div style="flex:1;min-width:0;padding:0 18px;opacity:.55">${nextCur(1)}</div><aside class="m-pane" style="width:320px">${pane}</aside></div>`;
+}
+M.task = {
+  cur: () => taskBack(taskCur()),
+  v1: () => taskBack(`<div class="tdp"><div style="display:flex;justify-content:space-between"><span class="chip pj">Quarterly report</span><span>⋯ ✕</span></div>
+    <h2 style="font-size:16px;margin:8px 0">Send the Q3 numbers to Mia</h2>
+    <div class="trow">State<span class="v set">To do ▾</span></div><div class="trow">Context<span class="v set">@email</span></div><div class="trow">Starts<span class="v set">Wed 25 Nov</span></div>
+    <button class="hbtn" style="margin-top:10px">+ Add ▾</button><span class="calm" style="font-size:12px"> Due · Repeat · Project · Assign · Priority</span></div>`),
+  v2: () => taskBack(`<div class="tdp"><div style="display:flex;justify-content:space-between;align-items:center"><span class="calm" style="padding:0;font-size:12px">Quarterly report</span><button class="tbtn" style="width:26px;height:26px">✕</button></div>
+    <h2 style="font-size:16px;margin:8px 0;display:flex;gap:10px;align-items:center">${tick("dd")}Send the Q3 numbers to Mia</h2>
+    <div class="trow"><span class="ic">${svg("sun")}</span>Add to Today<span class="v">Add</span></div>
+    <div class="trow"><span class="ic">${svg("cal")}</span>Due<span class="v set dtoday">Today</span></div>
+    <div class="trow"><span class="ic">🔔</span>Remind me<span class="v">Add</span></div>
+    <div class="trow"><span class="ic">${svg("repeat")}</span>Repeat<span class="v">Add</span></div>
+    <div class="trow"><span class="ic">@</span>Context<span class="v set ctxw">@email</span></div>
+    <div class="trow"><span class="ic">${svg("flag")}</span>Project<span class="v set">Quarterly report</span></div>
+    <h6>Steps</h6><div class="step">${tick("s1")}Export the sheet</div><div class="step">${tick("s2")}Check the totals</div><div class="step" style="color:var(--accent)">＋ Add step</div>
+    <h6>Notes</h6><div class="box" style="min-height:40px">Mia wants it a week early.</div>
+    <button class="foldline" data-fold="tmore" style="margin-top:10px">${S.folds.tmore ? "▾" : "›"} More · Starts, Assign, Priority, Parent, Chat</button>
+    ${S.folds.tmore ? `<div class="trow">Starts<span class="v set">Wed 25 Nov</span></div><div class="trow">Assign<span class="v">Add</span></div><div class="trow">Priority<span class="v">Add</span></div><div class="trow">Chat<span class="v">Open</span></div>` : ""}
+    <div class="calm" style="font-size:11.5px;margin-top:12px;display:flex;justify-content:space-between"><span>Created 3 days ago</span><span class="late">Delete</span></div></div>`),
+  v3: () => wrap(head("Next", "", "") + `<div class="card"><div class="task">${tick("x1")}<span class="ttl">Call Bob about the tiles</span></div>
+    <div class="task" style="flex-direction:column;align-items:stretch">${`<div style="display:flex;gap:10px">${tick("x2")}<b>Send the Q3 numbers to Mia</b></div>`}<div class="inline-edit">Send the Q3 numbers to Mia <span class="tok">@email</span> <span class="tok">today</span> <span class="tok">every month</span> <span class="tok">#Quarterly report</span></div><div class="kl" style="display:flex;gap:6px;margin-left:30px"><span class="chip ctx">@email</span><span class="chip q">Due today</span><span class="chip q">Repeats monthly</span><span class="chip pj">Quarterly report</span></div></div>
+    <div class="task">${tick("x3")}<span class="ttl">Book the venue for the team offsite</span></div></div>`),
+};
+
+/* ---------- 8. People ---------- */
+const PEOPLE = [["Anna", "#8b5cd6", "Tile & Stone", 2, 9, 1], ["Bob", "#c25b1e", "Builder", 1, 16, 0], ["Mia", "#2e8a57", "", 1, 2, 2], ["Sam", "#2f6fde", "Northwind", 0, 0, 0]];
+M.people = {
+  cur: () => wrap(head("People", "Who is carrying what", `<button class="hbtn link">+ New person</button>${seg(["List", "Cards", "Board"])}`)
+    + `<div class="fbar"><div class="filt" style="margin:0;width:160px">Filter people</div><span class="fchip on">Everyone</span><span class="fchip">In the area</span><span class="fchip">Outside it</span><span class="wl" style="font-size:12.5px">Import contacts · Export 11 people (.vcf) · Import a reply · Paste a reply</span></div>`
+    + `<div class="card">${PEOPLE.map(([n, c, o, w]) => `<div class="gen-row"><span class="avb" style="background:${c}">${n.slice(0, 2).toUpperCase()}</span><span><b>${n}</b><div class="kl" style="display:flex;gap:4px">${o ? `<span class="pill2">${o}</span>` : ""}<span class="pill2 ${o ? "o" : ""}">${o ? "Outside the area" : "In the area"}</span><span class="pill2">${o ? "" : "not seen yet"}</span></div></span><small>${w + 1} open · owes you ${w}</small><span class="wl" style="font-size:12.5px">Ask for an update</span></div>`).join("")}</div>`),
+  v1: () => wrap(head("People", "", `<button class="hbtn link">+ New person</button>${seg(["List", "Cards", "Board"])}${more}`)
+    + `<div class="card">${PEOPLE.map(([n, c, o, w, d]) => `<div class="gen-row"><span class="avb" style="background:${c}">${n.slice(0, 2).toUpperCase()}</span><span><b>${n}</b> <span class="calm" style="padding:0">${o}</span></span><small>${w ? `owes you ${w}` : ""}</small>${d >= 7 ? ageChip(d) : ""}${w ? `<span class="wl" style="font-size:12.5px">Ask for an update</span>` : ""}</div>`).join("")}</div>`),
+  v2: () => { const orgs = S.sub === "orgs";
+    return wrap(head("People", "", seg(["People", "Organisations"], orgs ? 1 : 0) + more)
+    + (orgs ? `<div class="card">${addRow("Organisations")}${[["Tile & Stone", "1 project · 2 open", 0], ["Northwind", "2 projects · 5 open", 0], ["Family", "", 1], ["Friends", "", 1]].map(([n, s, e]) => `<div class="prow2${e ? " dim" : ""}"><span class="nm">${n}</span><span class="q">${s}</span></div>`).join("")}</div>`
+    : `<div class="card">${addRow("People")}${[PEOPLE[1], PEOPLE[0], PEOPLE[2], PEOPLE[3]].map(([n, c, o, w, d, y]) => `<div class="prow2"><span class="avb" style="background:${c}">${n.slice(0, 2).toUpperCase()}</span><span><span class="nm">${n}</span> <span class="q">${o}</span></span><span class="r">${w ? `<span class="q">owes you ${w}</span>${ageChip(d)}` : ""}${y ? `<span class="pill2">you owe ${y}</span>` : ""}</span></div>`).join("")}</div>`)); },
+  v3: () => wrap(head("Bob", "agenda for your next talk", `<button class="hbtn">Open page</button>`)
+    + `<div class="cmp"><div><h6>Bob owes you</h6>Revised quote ${ageChip(16)}</div><div><h6>You owe Bob</h6>Pick the tile colour</div><div><h6>To bring up</h6>Start date for the floor</div></div><p class="calm">Every person has an agenda like this; People lists who has something on theirs.</p>`),
+};
+
+/* ---------- 9. Pages ---------- */
+M.pages = {
+  cur: () => wrap(head("Pages", "Everything in Work", `<button class="hbtn link">+ New note</button><button class="hbtn link">+ New recipe</button><button class="hbtn link">+ From a template</button>${seg(["List", "Board", "Mind map", "Graph", "Hierarchy"])}`)
+    + `<div class="fbar"><div class="filt" style="margin:0;width:160px">Filter all pages</div>${["All pages 65", "Projects 20", "People 11", "Organisations 11", "Contexts 4", "Settings 18", "Other pages 1", "Journals 1"].map((x, i) => `<span class="fchip${i ? "" : " on"}">${x}</span>`).join("")}</div>`
+    + `<div class="card">${["-", "0", "1", "a", "c", "Kitchen renovation"].map(n => `<div class="gen-row" style="flex-wrap:wrap"><b style="width:100%">● ${n}</b><span class="pill2">${n.length > 1 ? "Project" : "Routine or list"}</span><span class="pill2">${n.length > 1 ? "pages/1/" : "pages/8/"}</span><span class="pill2">0 links</span></div>`).join("")}</div>`),
+  v1: () => wrap(head("Pages", "", `<button class="hbtn">+ New ▾</button>${seg(["List", "Board", "Mind map", "Graph", "Hierarchy"])}`)
+    + `<div class="card">${[["Meeting notes – kick-off", "today", ""], ["Kitchen renovation", "yesterday", "Project"], ["Recipe: lentil soup", "Mon", "Recipe"], ["Ideas for the garden", "12 Nov", ""]].map(([n, d, k]) => `<div class="prow2"><span class="nm">${n}</span>${k ? `<span class="pill2">${k}</span>` : ""}<span class="r q">${d}</span></div>`).join("")}</div>`),
+  v2: () => wrap(head("Pages", "", seg(["List", "Tree"]) + more)
+    + `<div class="fbar"><span class="fchip on">Notes</span><span class="fchip">Projects</span><span class="fchip">People</span><span class="fchip">More ▾</span></div>`
+    + `<div class="card">${addRow("a new note")}</div>`
+    + `<div class="section"><h3>Pinned</h3><div class="card"><div class="prow2"><span class="nm">📌 Kitchen renovation</span><span class="r q">yesterday</span></div></div></div>
+       <div class="section"><h3>Recent</h3><div class="card">${[["Meeting notes – kick-off", "today"], ["Recipe: lentil soup", "Mon"]].map(([n, d]) => `<div class="prow2"><span class="nm">${n}</span><span class="r q">${d}</span></div>`).join("")}</div></div>
+       <button class="foldline">› All A–Z · 41</button>`),
+  v3: () => wrap(`<div style="margin-top:30px" class="card"><div class="addrow" style="color:var(--fg3)">${svg("search")} Search or go to…</div>${[["📌", "Kitchen renovation", "Pinned"], ["", "Meeting notes – kick-off", "Edited today"], ["", "Recipe: lentil soup", "Edited Mon"]].map(([i, n, k]) => `<div class="prow2"><span>${i}</span><span class="nm">${n}</span><span class="r q">${k}</span></div>`).join("")}</div><p class="calm">No Pages view: type to find any page.</p>`),
+};
+
+/* ---------- 10. Horizons ---------- */
+M.horizons = {
+  cur: () => wrap(head("Horizons", "What it is all for, the areas you keep, and the work in them", "")
+    + [["50,000 FT", "HORIZON 5 · PURPOSE & PRINCIPLES", "define", "Why does this life or this work exist? What standards do you hold yourself to?"], ["40,000 FT", "HORIZON 4 · VISION", "define", "Three to five years out, what does wild success look like?"], ["30,000 FT", "HORIZON 3 · GOALS & OBJECTIVES", "+ goal", "What do you want to be true in the next one to two years?"]].map(([f, h, b, q]) => `<div class="hz"><span class="ft">${f}</span><b>${h}</b><button class="btn">${b}</button></div><div class="emptyq">${q}</div>`).join("")
+    + `<div class="hz"><span class="ft">20,000 FT</span><b>HORIZON 2 · AREAS</b><button class="btn">+ New area</button></div><div class="card"><div class="gen-row"><span class="avb" style="background:var(--doing)">W</span><b>Work</b><span class="pill2">10 active projects</span><span class="pill2">3 waiting</span><button class="hbtn" style="margin-left:auto">Horizons ›</button></div><div class="calm" style="padding:0 14px 10px">No responsibilities written down yet</div></div>
+    <div class="hz"><span class="ft">10,000 FT</span><b>HORIZON 1 · PROJECTS</b></div><div class="card">${[["-", "Cancelled", 1], ["0", "Completed", 2], ["1", "Active", 10], ["2", "Someday/Maybe", 4]].map(([c, n, k]) => `<div class="prow2"><span class="chip q" style="font-family:var(--mono)">${c}</span>${n}<span class="r q">${k}</span></div>`).join("")}</div>`),
+  v1: () => wrap(head("Horizons", "", "")
+    + `<div class="hz"><b>Areas you keep</b><small>20,000 ft</small><button class="btn">+ New area</button></div><div class="card"><div class="gen-row"><span class="avb" style="background:var(--doing)">W</span><b>Work</b><small>10 active · 3 waiting</small></div><div class="gen-row"><span class="avb" style="background:var(--ok)">H</span><b>Home</b><small>2 active</small></div></div>
+    <button class="foldline">› Not written yet: Goals · Vision · Purpose</button>`),
+  v2: () => wrap(head("What it's all for", "Horizons", "")
+    + `<div class="section"><h3>Areas you keep up</h3><div class="big4">${[["Work", "Kitchen renovation · Website redesign · 8 more", "Clients happy · Team healthy"], ["Home", "Kitchen renovation · Garden", ""]].map(([a, p, r]) => `<div class="pcard"><h4>${a}</h4><div class="ln">${svg("flag")} ${p}</div><div class="ln" style="color:${r ? "var(--fg2)" : "var(--accent)"}">${r || "+ Add what you keep up here"}</div></div>`).join("")}</div></div>
+    <div class="section"><h3>Goals · next 1–2 years</h3><div class="card"><div class="prow2"><span class="nm">A home that works for the family</span><span class="r"><span class="pbar" style="width:120px;margin:0"><i style="width:40%"></i></span><span class="q">2 of 5 projects</span></span></div>${addRow("Goals")}</div></div>
+    <div class="section"><h3>Vision and purpose</h3><div class="emptyq">Not written yet. The weekly review will ask you about one, some week. <span class="wl">Write it now</span></div></div>`),
+  v3: () => wrap(`<div class="page"><h1>Home</h1><div class="props"><span>Area</span><span>2 active projects</span></div><div class="bul"><b>Responsibilities</b></div><div class="bul l2">Keep the house in repair</div><div class="bul"><b>Goals</b></div><div class="bul l2">A home that works for the family</div><div class="bul"><b>Vision</b></div><div class="bul l2 calm" style="padding-left:40px">…</div><p class="calm">Horizons itself is only a list of areas.</p></div>`),
+};
+
+/* ---------- 11. Routines ---------- */
+const CHORE = [["Wipe the counters", "@kitchen", "2 d late", 300, "lt"], ["Change the towels", "@bathroom", "Due yesterday", 114, "lt"], ["Empty the dishwasher", "@kitchen", "Due today", 100, "wt"]];
+M.routines = {
+  cur: () => S.sub === "chores" ? wrap(head("Chores", "The home at a glance", `<button class="hbtn link">Away until…</button><span class="fchip">This week ▾</span><button class="hbtn link">Print</button><button class="hbtn link">+ Log a chore</button><button class="hbtn link">+ New chore</button>`)
+      + `<div class="card" style="padding:10px 14px;margin-bottom:10px"><b>Home</b> <span class="late" style="font-family:var(--mono);font-size:12px">15% fresh</span><span style="float:right">${seg(["Grid", "Board"])}</span></div><div class="fbar">${["Mine 3", "Anna 1", "Bob 1", "Mia 0", "Everyone 5"].map((x, i) => `<span class="fchip${i === 4 ? " on" : ""}">${x}</span>`).join("")}<span class="fchip">Group by Room ▾</span></div>
+      <div class="card">${CHORE.map(([t, c, d, p, k]) => `<div class="jrow" style="padding:7px 12px"><span class="statepill">TO DO</span><div class="tt">${t} <span class="ctxw">${c}</span></div><span class="chip ${k}">${d}</span><span class="fresh"><i style="width:${Math.min(p, 100)}%;background:var(--${k === "lt" ? "late" : "warn"})"></i></span><small style="font-family:var(--mono)">${p}%</small></div>`).join("")}</div>`)
+    : wrap(head("Routines", "Checklists you run, and the words your lines use.", `<button class="hbtn link">+ New checklist</button>`)
+      + [["THE WEEKLY REVIEW", [["Weekly review", "weekly · 14 steps", "Review"]]], ["THE UPDATE NOTE", [["Update note", "built in", "Edit text"], ["Inform note", "built in", "Edit text"]]], ["FEELINGS", [["Feelings", "Feelings Wheel, built in", "Edit words"]]], ["CHECKLISTS 17", [["-", "as needed · 6 steps", "Run"], ["0", "as needed · 6 steps", "Run"]]]].map(([h, rs]) => `<div class="section"><h3>${h}</h3><div class="card">${rs.map(([n, m, b]) => `<div class="prow2"><span class="nm">${n}</span><span class="r"><span class="q">${m}</span><button class="${b === "Run" || b === "Review" ? "btn primary" : "btn"}" style="padding:2px 10px">${b}</button></span></div>`).join("")}</div></div>`).join("")
+      + `<p class="calm"><button class="hbtn" data-act="sub:chores">See Chores</button></p>`),
+  v1: () => S.sub === "chores" ? wrap(head("Chores", "", more) + `<div class="card">${CHORE.map(([t, c, d, , k]) => `<div class="task">${tick(t.length)}<span class="ttl">${t} <span class="ctxw">${c}</span></span><span class="chip ${k}">${k === "lt" ? "Overdue" : "Due"}</span></div>`).join("")}</div><button class="foldline">› Fresh · 3</button>`)
+    : wrap(head("Routines", "", `<button class="hbtn link">+ New checklist</button>`) + `<div class="section"><h3>Your checklists</h3><div class="card">${[["Packing list", "as needed"], ["Month-end close", "monthly · next 30 Nov"]].map(([n, m]) => `<div class="prow2"><span class="nm">${n}</span><span class="r"><span class="q">${m}</span><button class="btn primary" style="padding:2px 10px">Run</button></span></div>`).join("")}</div></div><button class="foldline">› Built in · Weekly review, update notes, feelings</button><p class="calm"><button class="hbtn" data-act="sub:chores">See Chores</button></p>`),
+  v2: () => { const r = S.sub === "chores" ? 1 : S.sub === "trackers" ? 2 : 0;
+    const body = r === 1 ? `<div class="card">${addRow("Chores")}${CHORE.map(([t, c, d, , k]) => `<div class="prow2"><span class="nm">${t}</span><span class="q">${c} · every 3 days</span><span class="r"><span class="chip ${k}">${d}</span><button class="btn" style="padding:2px 10px">Did it</button></span></div>`).join("")}</div>`
+      : r === 2 ? `<div class="chartbox"><h4>Drinks <small>today 6 · avg 6.2</small></h4><div class="bars">${[6, 6, 6, 5, 8, 6, 7, 6, 6].map(h => `<i style="height:${h * 9}px;background:var(--proj)"></i>`).join("")}</div><button class="btn" style="padding:2px 10px">Log</button></div>`
+      : `<div class="card">${addRow("Checklists")}${[["Weekly review", "weekly · due Fri", "Run"], ["Month-end close", "monthly · 30 Nov", "Run"], ["Packing list", "as needed", "Run"]].map(([n, m, b]) => `<div class="prow2"><span class="nm">${n}</span><span class="r"><span class="q">${m}</span><button class="btn primary" style="padding:2px 10px">${b}</button></span></div>`).join("")}</div><p class="calm">Update notes and feelings words: Settings › Writing.</p>`;
+    return wrap(head("Routines", "things that come back", `<div class="vseg">${["Checklists", "Chores", "Trackers"].map((x, i) => `<button aria-pressed="${i === r}" data-act="sub:${["", "chores", "trackers"][i]}">${x}</button>`).join("")}</div>${more}`) + body); },
+  v3: () => todayV2(1).replace('<div class="section"><h3>Notes</h3>', `<div class="section"><h3>Routines due <span class="n">2</span></h3><div class="card"><div class="prow2"><span class="nm">Empty the dishwasher</span><span class="r"><span class="q">chore</span><button class="btn" style="padding:2px 10px">Did it</button></span></div><div class="prow2"><span class="nm">Weekly review</span><span class="r"><span class="q">checklist</span><button class="btn primary" style="padding:2px 10px">Run</button></span></div></div></div><div class="section"><h3>Notes</h3>`),
+};
+
+/* ---------- 12. Settings ---------- */
+const SIDX = ["Vault & sync", "You", "Styles", "Sidebar", "Writing", "Preferences", "Area", "Calendars", "Help", "GroupToDo", "Integrations", "Advanced"];
+M.settings = {
+  cur: () => wrap(head("Settings", "Everything you set up, in one place.", "") + `<div class="setidx"><nav>${SIDX.map((s, i) => `<span class="${i ? "" : "on"}">${s}</span>`).join("")}</nav><div>
+    <div class="setsec"><h5>Vault & sync</h5><div class="sr">Folder<span class="calm" style="margin-left:auto;padding:0">None - kept in this browser</span><button class="btn primary" style="margin-left:8px">Choose</button></div><div class="sr"><span>Use on phone<small>Makes one file with your lists…</small></span><button class="btn primary">Create file…</button></div><div class="sr">Invite somebody<button class="btn">Invite</button></div></div>
+    <div class="setsec"><h5>Styles</h5><div class="sr"><span>How the app looks on this device.<small>The theme button in the top bar flips between the light and the dark you pick here.</small></span></div></div></div></div>`),
+  v1: () => wrap(head("Settings", "", "") + `<div class="warnblk">⚠ <span><b>Only in this browser.</b> Clearing the browser loses your tasks.</span><button class="btn primary">Choose folder</button></div>
+    <div class="setidx"><nav>${[["Basics", ["You", "Folder", "Styles"]], ["Workflow", ["Sidebar", "Writing", "Preferences", "Area", "Calendars"]], ["Connections", ["Integrations", "Invite", "Phone"]], ["Advanced", []]].map(([g, ss]) => `<b style="font-size:11px;color:var(--fg3);margin-top:6px">${g.toUpperCase()}</b>${ss.map(s => `<span>${s}</span>`).join("")}`).join("")}</nav><div><div class="setsec"><h5>You</h5><div class="sr">Your name<button class="btn">Edit</button></div></div></div></div>`),
+  v2: () => wrap(head("Settings", "", "") + `<div class="warnblk">⚠ <span><b>Only in this browser.</b> Pick a folder to have your tasks on every device.</span><button class="btn primary">Choose folder</button></div>
+    <div class="filt" style="width:100%">🔍 Find a setting…</div>
+    <div class="toolkit">${[["Lists", 1], ["Organise", 1], ["Outline", 0], ["Present", 0]].map(([l, on]) => `<div class="lvl${on ? " on" : ""}"><b>${l}</b><small>${on ? "On" : "Off"}</small><br><button class="btn">${on ? "Tour" : "Turn on"}</button></div>`).join("")}</div>
+    <div class="setsec">${[["Styles", "Paper · Ink at night"], ["Sidebar", "Today, Next, Lists · 3 in More"], ["Writing", "English · feelings words · update notes"], ["Calendars", "Not connected"], ["You", "Your name · 8:00–16:00"], ["Advanced", ""]].map(([s, v]) => `<div class="sr"><span>${s}<small>${v}</small></span><span style="margin-left:auto;color:var(--fg3)">›</span></div>`).join("")}</div>`),
+  v3: () => wrap(head("Settings", "change each where it acts", "") + `<div class="card">${[["Theme", "View ▾ › Theme"], ["Sidebar", "Right-click the sidebar"], ["Folder", "The warning in the sidebar"], ["Your name", "Your page (ME)"]].map(([s, w]) => `<div class="prow2"><span class="nm">${s}</span><span class="r q">${w} ›</span></div>`).join("")}</div>`),
+};
+
+/* ---------- 13. Book ---------- */
+const CHAPS = [["The storm", "Done", 4209, [["The road", "ANNA · DAY 1", 3310], ["The bridge", "MIRA · DAY 1, EVENING", 899]]], ["Harbour", "Revise", 3209, [["Opening", "", 2420], ["The quay", "ANNA · DAY 3", 501]]], ["After the flood", "Draft", 990, []], ["Coda", "Outline", 3, []]];
+const bookChaps = (opt = {}) => `<div class="card">${CHAPS.map(([t, s, w, sc], i) => `<div class="chap"><span class="n">${i + 1}</span><span><b style="font-weight:500">${t}</b>${(opt.scenes ? sc : []).map(([n, who, c]) => `<div class="sc">§ ${n}<em>${who}</em>${opt.two ? ` <span class="wc" style="float:right">${c}</span>` : ""}</div>`).join("")}</span><span class="chip ${s === "Done" ? "ok" : s === "Revise" ? "doing" : "q"}">${s}</span><span class="wc">${w.toLocaleString("en")}</span></div>`).join("")}</div>`;
+M.book = {
+  cur: () => wrap(head("The long road", "", `<button class="hbtn link">+ New chapter</button><button class="hbtn link">Edit</button><button class="hbtn link">Export</button>${seg(["Chapters", "Read", "Plot", "Timeline", "Cast", "Relations", "Revise"])}`)
+    + `<div class="calm">A novel</div><div class="card" style="padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px"><span class="pbar" style="margin:0;flex:1"><i style="width:11%"></i></span><small>8 411 of 80 000 words · 1/4 chapters done · 0 today</small></div>` + bookChaps({scenes: 1, two: 1})),
+  v1: () => wrap(head("The long road", "", `<button class="hbtn link">+ New chapter</button>${seg(["Chapters", "Read", "Plot"])}${more}`)
+    + `<div class="card" style="padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px"><span class="pbar" style="margin:0;flex:1"><i style="width:11%"></i></span><small>8,411 of 80,000 words · 1/4 chapters done · 0 today</small></div>` + bookChaps()),
+  v2: () => wrap(head("The long road", "", `<div class="vseg"><button aria-pressed="true">Chapters</button><button>Plan ▾</button><button>Read</button><button>Revise</button></div>${more}`)
+    + `<div class="desk"><div class="lab">Today</div><div class="big">0 of 500 words</div><button class="btn primary">Continue “After the flood” ▸</button> <span class="calm">8,411 of 80,000 · 1 of 4 chapters done</span></div>` + bookChaps()),
+  v3: () => `<div style="display:flex;height:100%"><div style="flex:1;padding:0 20px">${wrap(`<div class="page"><h1>The long road</h1><div class="oline"><b>1 · The storm</b></div><div class="oline l2">The river breaks its banks. Anna runs…</div><div class="oline"><b>2 · Harbour</b></div><div class="oline l2">They wait out the night by the boats…</div><div class="oline"><b>3 · After the flood</b></div></div>`)}</div><aside class="m-pane" style="width:260px"><div class="detail"><h2>Cast</h2><div class="fld"><span>Anna</span><span>ch. 1, 2</span></div><div class="fld"><span>Mira</span><span>ch. 1</span></div><h2 style="margin-top:14px">Plot</h2><div class="calm">Act 1 · ch. 1–2</div></div></aside></div>`,
+};
+
+/* the readings each area's mock can switch between (sub-views) */
+const SUBS = {
+  next: [["", "List"], ["board", "Board"], ["cal", "Calendar / Agenda"]],
+  projects: [["", "List"], ["board", "Board"]],
+  reports: [["report", "Report"], ["time", "Timeline"], ["hours", "Hours"]],
+  review: [["", "Steps"], ["cards", "Cards"]],
+  people: [["", "People"], ["orgs", "Organisations"]],
+  routines: [["", "Routines"], ["chores", "Chores"], ["trackers", "Trackers"]],
+};
+
+/* ============================================================
+   The mockup: sidebar + top + content for the current area/version.
+   Proposed versions sit in the already-approved shell (sidebar V2,
+   top bar V2), so each mockup shows the app as it will be.
+   ============================================================ */
+function mockHTML() {
+  const a = area(), ver = verOf(a);
+  S.view = a.nav;
+  const nav = ver === "cur" ? navCur(1) : navV2(2, {dots: false});
+  const top = ver === "cur" ? topCur("x") : topV2("x", 2);
+  let content = "";
+  try { content = M[a.id][ver](); } catch (e) { content = `<div class="calm">Mockup error: ${e.message}</div>`; }
+  const over = S.toast ? `<div class="toast">${S.toast}</div>` : "";
+  return `<aside class="m-side" aria-label="Mock sidebar">${sideHTML(nav)}</aside>
+    <div class="m-main">${top}<div class="m-work"><div class="m-content" style="position:relative">${content}</div></div>${over}</div>`;
+}
+
+/* ============================================================
+   Page rendering
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const STEP_LABELS = AREAS.map(a => a.title).concat("Review & export");
+
+function renderStepper() {
+  $("#stepper").innerHTML = STEP_LABELS.map((l, i) => {
+    const done = i < AREAS.length && pickOf(AREAS[i].id);
+    return `<button data-step="${i}" class="${done ? "done" : ""}"${S.step === i ? ' aria-current="step"' : ""}><span class="n"><span>${i + 1}</span></span>${l}</button>`;
+  }).join("");
+}
+function versionPanel(a) {
+  const ver = verOf(a), v = a.versions[ver];
+  const rec = a.rec === ver;
+  let h = `<h2>${VNAME[ver]}${rec ? ` <span class="star">★ Recommended</span>` : ""}</h2><p class="sum">${v.sum}</p>`;
+  if (v.cost) h += `<div class="meta-row"><span class="pillx cost-${v.cost.split(/[–-]/)[0]}">Build cost: ${v.cost}</span></div>`;
+  h += `<h3>${ver === "cur" ? "What works" : "Why (Krug / UX)"}</h3><ul>${v.why.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  if (v.cons) h += `<h3>What hurts</h3><ul>${v.cons.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  if (v.changes) h += `<h3>What changes</h3><ul>${v.changes.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  if (v.risk) h += `<div class="risk"><b>Risk:</b> ${v.risk}</div>`;
+  if (rec) h += `<div class="recwhy"><b>Why this is recommended:</b> ${a.recWhy}</div>`;
+  else h += `<div class="recwhy" style="background:var(--bg3)"><b>Recommended: ${VSHORT[a.rec]}.</b> ${a.recWhy}</div>`;
+  h += `<details class="find"${!pickOf(a.id) ? " open" : ""}><summary>What the audit found (${a.findings.length})</summary><ul>${a.findings.map(f => `<li>${f}</li>`).join("")}</ul></details>`;
+  const d = S.dec[a.id] || {};
+  const opts = [["keep", "Keep current"], ["v1", "Version 1 · Minimal"], ["v2", "Version 2 · Balanced"], ["v3", "Version 3 · Radical"]];
+  h += `<div class="decide"><fieldset><legend>Your pick for ${a.title}</legend>${opts.map(([k, l]) => `<label class="${d.pick === k ? "on" : ""}"><input type="radio" name="pick" value="${k}"${d.pick === k ? " checked" : ""}> ${l}${k === a.rec ? ' <span class="star">★</span>' : ""}</label>`).join("")}</fieldset>
+    <textarea id="notes" placeholder="Notes and tweaks for this area (optional)">${(d.notes || "").replace(/</g, "&lt;")}</textarea></div>
+    <div class="pnav"><button class="btn" data-step="${Math.max(0, S.step - 1)}"${S.step === 0 ? " disabled" : ""}>◂ Back</button><button class="btn primary" data-step="${S.step + 1}">${S.step === AREAS.length - 1 ? "Review & export ▸" : "Next area ▸"}</button></div>`;
+  return h;
+}
+function subBar(a) {
+  const subs = SUBS[a.id];
+  if (!subs) return "";
+  return `<div class="mat"><span>Show</span><div class="seg" role="group" aria-label="Reading">${subs.map(([k, l]) => `<button data-sub="${k}" aria-pressed="${(S.sub || "") === k || (k === "report" && (S.sub === "" || S.sub === "report2"))}">${l}</button>`).join("")}</div></div>`;
+}
+const HINTS = {
+  shared: "Compare the head, chips and rows. In V2, open ⋯ and dismiss the hint.",
+  next: "Switch List, Board and Calendar with “Show”. In V2, tap a context chip.",
+  waiting: "Look at the age chips; in V2 the button appears only for people with something late.",
+  projects: "Switch List and Board. V2 shows the WIP line; V1 hides the empty + chips.",
+  reports: "Current opens with the walkthrough; press Got it. Switch Report, Timeline and Hours.",
+  review: "Show Cards to see the card screen. In V2, press Next step.",
+  task: "In V2, open More at the foot of the panel.",
+  people: "In V2, switch People and Organisations.",
+  pages: "Compare what the first rows are.",
+  horizons: "Compare where your areas sit on the page.",
+  routines: "Switch Routines, Chores and Trackers. V3 shows them inside Today.",
+  settings: "Compare what comes first.",
+  book: "Compare the head and the first thing a writer sees.",
+};
+function renderArea() {
+  const a = area(), ver = verOf(a);
+  $("#stage").innerHTML = `<div class="area-head"><h1>${S.step + 1}. ${a.title}</h1><p>${a.q}</p></div>
+    <div class="grid"><section>
+      <div class="mockbar"><div class="vtabs" role="group" aria-label="Version">${VKEYS.map(k => `<button data-ver="${k}" aria-pressed="${ver === k}">${VSHORT[k]}${a.rec === k ? ' <span class="star">★ Rec</span>' : ""}</button>`).join("")}</div>${subBar(a)}</div>
+      <div class="app" id="mock">${mockHTML()}</div>
+      <p class="hintline">${HINTS[a.id] || ""} Proposed versions sit in the sidebar and top bar you already picked. ← → switch versions.</p>
+    </section><aside class="panel" id="panel">${versionPanel(a)}</aside></div>`;
+}
+function refreshMock() { const m = $("#mock"); if (m) m.innerHTML = mockHTML(); }
+
+/* ---------- Review & export ---------- */
+const strip = s => s.replace(/<code>(.*?)<\/code>/g, "`$1`").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
+function buildSpec() {
+  const date = new Date().toISOString().slice(0, 10);
+  let md = `# GroupToDo UX redesign, part 2: the other views\n\nDecided ${date} in docs/ux/ux-views-review.html. Builds on docs/ux/ux-redesign-spec.md (part 1: sidebar, Today, rows and top bar, toolkit, To Do import).\n\n`;
+  md += `Follow CLAUDE.md for every change: one issue each (show title and body first), test first, help topic + LANG catalog, What's new animation for new GUI, version bump + CHANGELOG. The mockups here count as the approved mockups for the chosen versions; mockups for wording not shown here are still needed. Add new rules to docs/ux/principles.md (e.g. "teach once").\n\n`;
+  const undecided = [];
+  AREAS.forEach((a, i) => {
+    const d = S.dec[a.id] || {};
+    md += `## ${i + 1}. ${a.title}\n\n`;
+    if (!d.pick) { md += `**Not decided.** Recommended: ${VNAME[a.rec]}.\n\n`; undecided.push(a.title); }
+    else if (d.pick === "keep") md += `**Chosen: keep current.** No change.\n\n`;
+    else {
+      const v = a.versions[d.pick];
+      md += `**Chosen: ${VNAME[d.pick]}**${d.pick === a.rec ? " (recommended)" : ` (recommended was ${VSHORT[a.rec]})`}\n\n${strip(v.sum)}\n\n`;
+      md += `Implement:\n${v.changes.map(c => "- " + strip(c)).join("\n")}\n\n`;
+      if (v.risk) md += `Watch out: ${strip(v.risk)}\n\n`;
+      md += `Build cost: ${v.cost}\n\n`;
+    }
+    if (d.notes && d.notes.trim()) md += `My notes:\n${d.notes.trim().split("\n").map(l => "> " + l).join("\n")}\n\n`;
+    const rejected = VKEYS.filter(k => k !== "cur" && k !== d.pick).map(k => VSHORT[k]);
+    if (d.pick) md += `Rejected: ${(d.pick === "keep" ? rejected : ["Current"].concat(rejected)).join(", ")}\n\n`;
+    md += `Findings this answers:\n${a.findings.map(f => "- " + strip(f)).join("\n")}\n\n`;
+  });
+  md += `## Suggested order\n\n`;
+  const order = ["shared", "next", "waiting", "task", "projects", "review", "people", "reports", "routines", "pages", "settings", "horizons", "book"].filter(id => { const p = pickOf(id); return p && p !== "keep"; });
+  md += order.length ? order.map((id, i) => `${i + 1}. ${AREAS.find(a => a.id === id).title}`).join("\n") + `\n\nShared patterns first (every view uses them), then the daily views (Next, Waiting, task details), then the weekly ones (Projects, review), then reference and setup.\n` : `Nothing chosen yet.\n`;
+  if (undecided.length) md += `\n## Still open\n\n${undecided.map(u => "- " + u).join("\n")}\n`;
+  return md;
+}
+function renderReview() {
+  $("#stage").innerHTML = `<div class="area-head"><h1>${AREAS.length + 1}. Review &amp; export</h1><p>Check your picks, then copy the spec and paste it back into Claude Code.</p></div>
+    <div class="intro">Each pick turns into a list of concrete changes, the risks, the rejected options and the findings it answers. Your notes are quoted as they are. Picks are kept in this browser (localStorage), so you can close the page and come back.</div>
+    <table class="sumtbl"><thead><tr><th>Area</th><th>Your pick</th><th>Recommended</th><th>Notes</th></tr></thead><tbody>
+    ${AREAS.map((a, i) => { const d = S.dec[a.id] || {};
+      return `<tr><td><button class="hbtn link" data-step="${i}" style="padding:0">${i + 1}. ${a.title}</button></td>
+      <td><select data-pickfor="${a.id}" aria-label="Pick for ${a.title}"><option value="">— not decided —</option>${[["keep", "Keep current"], ["v1", "V1 Minimal"], ["v2", "V2 Balanced"], ["v3", "V3 Radical"]].map(([k, l]) => `<option value="${k}"${d.pick === k ? " selected" : ""}>${l}</option>`).join("")}</select>${d.pick ? "" : ' <span class="undec">open</span>'}</td>
+      <td>${VSHORT[a.rec]}</td><td style="color:var(--fg2);max-width:420px">${(d.notes || "").replace(/</g, "&lt;") || "<span style='color:var(--fg3)'>—</span>"}</td></tr>`; }).join("")}
+    </tbody></table>
+    <div class="export"><div class="row"><button class="btn primary" id="copySpec">Copy implementation spec</button><button class="btn" id="dlSpec">Download .md</button><button class="btn" id="takeRec">Fill open areas with the recommended version</button><button class="btn" id="resetAll">Clear all picks</button><span class="copied" id="copied" hidden>Copied ✓</span></div>
+    <textarea id="spec" aria-label="Implementation spec" readonly>${buildSpec().replace(/</g, "&lt;")}</textarea></div>`;
+}
+function render() {
+  document.documentElement.dataset.theme = S.theme === "ink" ? "ink" : "";
+  $("#themeBtn").textContent = S.theme === "ink" ? "◐ Paper" : "◐ Ink";
+  renderStepper();
+  if (S.step >= AREAS.length) renderReview(); else renderArea();
+  save();
+}
+function resetMock() { S.sub = ""; S.ctx = ""; S.folds = {}; S.dismissed = {}; S.adding = false; S.toast = ""; }
+function goStep(i) { S.step = Math.max(0, Math.min(AREAS.length, i)); resetMock(); render(); window.scrollTo({top: 0}); }
+
+/* ============================================================
+   Events
+   ============================================================ */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-step],[data-ver],[data-sub],[data-go],[data-tick],[data-fold],[data-act],#themeBtn,#copySpec,#dlSpec,#takeRec,#resetAll");
+  if (!t) return;
+  if (t.id === "themeBtn") { S.theme = S.theme === "ink" ? "paper" : "ink"; render(); return; }
+  if (t.id === "copySpec") { copySpec(); return; }
+  if (t.id === "dlSpec") { const b = new Blob([buildSpec()], {type: "text/markdown"}); const u = URL.createObjectURL(b); const x = document.createElement("a"); x.href = u; x.download = "grouptodo-ux-views-spec.md"; x.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); return; }
+  if (t.id === "takeRec") { AREAS.forEach(a => { if (!pickOf(a.id)) S.dec[a.id] = Object.assign({}, S.dec[a.id], {pick: a.rec}); }); render(); return; }
+  if (t.id === "resetAll") { if (confirm("Clear every pick and note?")) { S.dec = {}; render(); } return; }
+  if (t.dataset.step !== undefined) { goStep(+t.dataset.step); return; }
+  if (t.dataset.ver) { S.ver[area().id] = t.dataset.ver; const keep = S.sub; resetMock(); S.sub = keep; render(); return; }
+  if (t.dataset.sub !== undefined) { S.sub = t.dataset.sub; render(); return; }
+  e.preventDefault();
+  if (t.dataset.go) { const i = AREAS.findIndex(a => a.nav === t.dataset.go && a.id !== "shared" && a.id !== "task" && a.id !== "reports"); if (i >= 0 && i !== S.step) goStep(i); return; }
+  if (t.dataset.tick) { S.ticks[t.dataset.tick] = !S.ticks[t.dataset.tick]; refreshMock(); return; }
+  if (t.dataset.fold) { S.folds[t.dataset.fold] = !S.folds[t.dataset.fold]; refreshMock(); return; }
+  if (t.dataset.act) {
+    const x = t.dataset.act;
+    if (x === "noop") return;
+    if (x.startsWith("dismiss:")) S.dismissed[x.slice(8)] = true;
+    else if (x === "adding") S.adding = !S.adding;
+    else if (x.startsWith("ctx:")) S.ctx = x.slice(4);
+    else if (x.startsWith("sub:")) { S.sub = x.slice(4); render(); return; }
+    else if (x.startsWith("toast:")) { S.toast = x.slice(6); setTimeout(() => { S.toast = ""; refreshMock(); }, 2200); }
+    refreshMock();
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.name === "pick") {
+    const id = area().id;
+    S.dec[id] = Object.assign({}, S.dec[id], {pick: e.target.value});
+    S.ver[id] = e.target.value !== "keep" ? e.target.value : "cur";
+    render(); return;
+  }
+  if (e.target.dataset.pickfor) { const id = e.target.dataset.pickfor; S.dec[id] = Object.assign({}, S.dec[id], {pick: e.target.value}); render(); }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "notes") { const id = area().id; S.dec[id] = Object.assign({}, S.dec[id], {notes: e.target.value}); save(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea,select")) return;
+  if (S.step >= AREAS.length) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    const a = area(), i = VKEYS.indexOf(verOf(a));
+    S.ver[a.id] = VKEYS[(i + (e.key === "ArrowRight" ? 1 : 3)) % 4];
+    const keep = S.sub; resetMock(); S.sub = keep; render();
+  }
+});
+async function copySpec() {
+  const txt = buildSpec();
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch {
+    const ta = $("#spec"); ta.removeAttribute("readonly"); ta.select(); ok = document.execCommand("copy"); ta.setAttribute("readonly", "");
+  }
+  const c = $("#copied"); c.hidden = false; c.textContent = ok ? "Copied ✓" : "Select the text and copy it"; setTimeout(() => (c.hidden = true), 2500);
+}
+render();
+</script>
+</body>
+</html>
