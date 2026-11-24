@@ -722,6 +722,13 @@ background:none;border-radius:8px;text-align:left;color:var(--fg);font:inherit;f
 .herelist span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:561px){.herecount{display:none}}
 @media (max-width:560px){.herelist:not([hidden]){display:block;margin-bottom:8px}}
+header.top > .capture{display:none}
+body.capping header.top > .capture{display:flex}
+body.capping header.top > .searchgo{display:none}
+.searchgo{flex:1;display:flex;align-items:center;gap:8px;min-width:0;height:36px;padding:0 12px;margin-left:4px;
+background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--fg3);font-size:14px;text-align:left}
+.searchgo:hover{border-color:var(--border2);color:var(--fg2)}
+.searchgo .sgph{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vhead{display:flex;align-items:baseline;gap:12px;margin:22px 0 10px;flex-wrap:wrap}
 .vhead h1{font-size:22px;margin:0;letter-spacing:-.2px}
 .vhead .sub{color:var(--fg3);font-size:13px}
@@ -3498,7 +3505,7 @@ body.nav-open #sidebar{transform:none}
 body.nav-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:65}
 header.top{padding:10px 14px;gap:6px}
 header.top .burger{display:grid}
-.h-hist,.capture kbd,.capture .where,.help-btn .long,#btnTheme,.spacesbtn .lab{display:none}
+.h-hist,.capture kbd,.capture .where,.searchgo kbd,.help-btn .long,.spacesbtn .lab{display:none}
 .spop{right:14px}
 #content{padding:0 14px 96px}
 #pagePane{position:fixed;inset:0;width:auto;z-index:60;border:0;padding:0 14px 96px}
@@ -4240,8 +4247,7 @@ placeholder="Capture… (Enter adds to today)">
 <button class="nextmeet" id="nextMeet" hidden></button>
 <button class="ctxnow" id="btnContext" hidden></button>
 </div>
-<button class="tbtn" id="btnSearch" title="Search (/)" aria-label="Search">&#8981;</button>
-<button class="tbtn" id="btnTheme" title="Light or dark (pick which under Settings &gt; Styles)" aria-label="Light or dark">&#9680;</button>
+<button class="searchgo" id="btnSearch" title="Search or go to (/)" aria-label="Search or go to"><span class="sgicon" aria-hidden="true">&#8981;</span><span class="sgph">Search or go to…</span><kbd>/</kbd></button>
 <button class="tbtn sendbtn" id="btnSend" hidden aria-label="Send the vault file">&#8679;</button>
 <button class="help-btn" id="btnHelp" title="Help (?)">?<span class="long"> Help</span></button>
 <div class="areabar" id="areaBar" role="group" aria-label="Areas shown" hidden></div>
@@ -19003,19 +19009,18 @@ more: ["A project is any outcome that needs more than one step. Each needs one n
 see: ["start", "next-list", "projects-list", "waiting-list", "review-steps", "horizons"],
 words: ["capture", "clarify", "organise", "organize", "reflect", "engage", "method", "allen"]},
 topbar: {part: "start", title: "The top bar", shot: 1,
-what: "The top bar holds capture, search and help. The Journal on a computer hides it: write in a line, or press N to bring it back.",
-steps: ["Type in the box at the top. Enter adds it to today.",
+what: "The top bar holds Back, Forward, Search or go to, and Help. The Journal on a computer hides it.",
+steps: ["Press N to add a task where you are. With no list in view, a box opens; Enter adds it to today.",
 "Click an area at the top to show or hide it.",
 "Press @@ to say where you are now.",
 "Use ← and → to go back and forth."],
-keys: [["N", "Capture"], ["/", "Search"], ["@ @", "Set context"], ["Alt+←", "Back"], ["Alt+→", "Forward"]],
-legend: [[".capture", "Capture: add a task. @ gives it a context. Dates and names are read as you type."],
+keys: [["N", "Add a task"], ["/", "Search or go to"], ["@ @", "Set context"], ["Alt+←", "Back"], ["Alt+→", "Forward"]],
+legend: [["?.capture", "Add a task to today. @ gives it a context. Dates and names are read as you type."],
 ["?#capWhere", "Where the task lands."],
 ["?#nextMeet", "The next meeting today: its time, then a countdown in the last hour."],
 ["?#btnContext", "Your context now. Next puts its actions first. Not shown on the Journal."],
 [".h-hist", "Back and forward."],
-["#btnSearch", "Search tasks and pages."],
-["#btnTheme", "Light or dark."],
+["#btnSearch", "Search or go to: tasks, pages and places."],
 ["?#btnSend", "Send the vault file to the PC. On a phone it is in the area menu."],
 ["#btnHelp", "Help for this page."],
 ["?#areaBar", "Areas on screen. Click one to show or hide it. New things go to picks where new tasks land."],
@@ -19034,7 +19039,7 @@ steps: ["Click a line to write. Enter adds a line. New tasks offer # Project?.",
 keys: [["T", "Journal"], ["Enter", "New line"], ["Tab", "Indent"], ["Shift+Tab", "Outdent"]],
 legend: [[".todayhead h1", "The day you are on."],
 [".h-hist", "Back and forward through what you opened."],
-[".todayhead #btnTheme", "Light or dark."],
+["?.viewmenu .themebtn", "Light or dark. Pick which under Settings › Styles."],
 ["?.viewmenu", "View: what you change now and then."],
 [".todayhead .focusbtn", "Focus: only the area you write in. Leave focus, top right, or Esc, brings the rest back. Help stays bottom right."],
 ["#sideHistory", "History: everything that happened, newest first."],
@@ -21751,7 +21756,12 @@ if (made.when.length) offerKeepWords(made.when, made.path);
 if (!startsWithVerb(made.block.title) && !gtdQuiet())
 notify("Start with a verb you could film: Call, Draft, Buy.", "warn");
 }
-const focusCapture = () => { tourMarkSeen("capture"); document.body.classList.add("capping"); const i = $("#cap"); i.focus(); i.select(); };
+const focusCapture = () => {
+tourMarkSeen("capture");
+const row = $("#content .addrow input");
+if (row && row.getClientRects().length) { row.focus(); row.select(); return; }
+document.body.classList.add("capping"); const i = $("#cap"); i.focus(); i.select();
+};
 const MAIL_HEAD = {
 from:    /^(?:from|von|fra|från|de|van)\s*:\s*(.+)$/i,
 sent:    /^(?:sent|date|gesendet|datum|sendt|skickat|dato|envoyé|verzonden)\s*:\s*(.+)$/i,
@@ -38978,6 +38988,7 @@ const longDay = capitalise(pd.toLocaleDateString(undefined, {weekday: "long", mo
 year: pd.getFullYear() === new Date().getFullYear() ? undefined : "numeric"}));
 const closeMenu = e => e.currentTarget.closest("details")?.removeAttribute("open");
 const viewItems = [
+el("button", {class: "textbtn themebtn", onclick: () => toggleTheme()}, "Light or dark"),
 !who && !trkOn ? el("button", {class: "textbtn", onclick: () => { PREF.set("today.tab", "facts"); render(); }}, "Track this day") : null,
 people.length ? fselect("Whose day page", who, [["", "Your page"], ...people.map(n => [n, firstNameOf(n) + "'s page"])],
 v => go("today", {todayWho: v || null})) : null,
@@ -49736,20 +49747,19 @@ function journalPaper(place = true) {
 const top = $("header.top"), cap = top && top.querySelector(".capture");
 if (!cap) return;
 if (!JOURNAL_PAPER_TOOLS) {
-const now = $(".hnow"), hb = $("#hereBar"), ab = $("#areaBar"), sb = $("#spacesBtn"), sp = $("#spop"), theme = $("#btnTheme");
-if (!now || !hb || !ab || !sb || !sp || !theme) return;
-JOURNAL_PAPER_TOOLS = {now, hb, ab, sb, sp, theme};
+const now = $(".hnow"), hb = $("#hereBar"), ab = $("#areaBar"), sb = $("#spacesBtn"), sp = $("#spop");
+if (!now || !hb || !ab || !sb || !sp) return;
+JOURNAL_PAPER_TOOLS = {now, hb, ab, sb, sp};
 addEventListener("resize", () => journalHeadClear($("#content .todayhead:not(.weekhead)")));
 }
-const {now, hb, ab, sb, sp, theme} = JOURNAL_PAPER_TOOLS;
+const {now, hb, ab, sb, sp} = JOURNAL_PAPER_TOOLS;
 const head = place && $("#content .todayhead:not(.weekhead) > .vhead-r");
 const on = !!head && matchMedia("(min-width:641px)").matches;
 if (place) document.body.classList.toggle("paper", on);
-if (on) { head.prepend(now, ab, sb, sp, hb); head.append(theme); }
-else if (sb.parentNode !== top || ab.parentNode !== top || hb.parentNode !== top || !sp.isConnected || !now.isConnected || theme.parentNode !== top) {
+if (on) head.prepend(now, ab, sb, sp, hb);
+else if (sb.parentNode !== top || ab.parentNode !== top || hb.parentNode !== top || !sp.isConnected || !now.isConnected) {
 cap.after(now);
 top.append(ab, sb, sp, hb);
-$("#btnSearch").after(theme);
 }
 if (head) journalHeadClear(head.parentNode);
 }
@@ -58062,7 +58072,6 @@ $("#hideSide").onclick   = () => isNarrow() ? document.body.classList.remove("na
 $("#burger").onclick     = () => toggleSidebar();
 $("#btnBack").onclick    = () => navGo(-1);
 $("#btnFwd").onclick     = () => navGo(1);
-$("#btnTheme").onclick   = () => toggleTheme();
 $("#btnHelp").onclick    = () => setHelp(!helpOpen());
 $("#spacesBtn").onclick  = e => { e.stopPropagation(); $("#spop").hidden ? openSpacesMenu() : closeSpacesMenu(); };
 document.addEventListener("mousedown", e => {

@@ -272,7 +272,8 @@ var GTD_TEST = (() => {
     const {f, d} = await phoneBar(390, "now, until 20:30", "pc");
     try {
       const head = d.querySelector("header.top").getBoundingClientRect();
-      const cap = d.querySelector(".capture").getBoundingClientRect();
+      // #494 the field at the top is Search or go to; capture is N, in place.
+      const cap = d.querySelector(".searchgo").getBoundingClientRect();
       const meet = d.querySelector("#nextMeet"), mr = meet.getBoundingClientRect();
       const w = meet.querySelector(".w"), wr = w.getBoundingClientRect();
       ok(cap.width >= 110, "the capture field is " + Math.round(cap.width) + "px wide");
@@ -289,7 +290,7 @@ var GTD_TEST = (() => {
       const {f, d} = await phoneBar(w, "at 12:00", "home");
       try {
         const sp = d.querySelector("#spacesBtn").getBoundingClientRect(), mt = d.querySelector("#nextMeet").getBoundingClientRect();
-        const cap = d.querySelector(".capture").getBoundingClientRect();
+        const cap = d.querySelector(".searchgo").getBoundingClientRect();
         ok(sp.top < mt.bottom && sp.bottom > mt.top, w + "px: the area button is on the meeting's row");
         ok(sp.left >= d.querySelector("#btnContext").getBoundingClientRect().right, w + "px: after the @context");
         ok(mt.top >= cap.bottom, w + "px: under the capture field");
@@ -4388,6 +4389,27 @@ var GTD_TEST = (() => {
       go("next", {ctxFilter: null});
     }
   });
+  test("#494 the top bar is Back, Forward, Search or go to, and Help; N adds where you are", async () => {
+    const bar = $("header.top"), seen = n => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== "hidden";
+    try {
+      go("next", {ctxFilter: null}); await settle();
+      const s = $("#btnSearch");
+      ok(seen(s) && /Search or go to/.test(s.textContent), "one wide Search or go to");
+      ok(s.getBoundingClientRect().width > 200, "wide, not an icon: " + Math.round(s.getBoundingClientRect().width));
+      ok(!seen(bar.querySelector(".capture")), "no capture field in the bar");
+      ok(!$("#btnTheme"), "Light or dark is not in the bar: set once, under View and Settings");
+      // N where there is an add row: the caret goes there.
+      focusCapture(); await settle();
+      ok(document.activeElement === content().querySelector(".addrow input"), "N goes to the add row of the view");
+      document.activeElement.blur();
+      // N where there is none: the quick capture to today, still from anywhere.
+      go("people"); await settle();
+      focusCapture(); await settle();
+      ok(document.activeElement === $("#cap") && seen(bar.querySelector(".capture")), "N elsewhere opens the capture to today");
+      $("#cap").blur(); await settle();
+      ok(!seen(bar.querySelector(".capture")), "and it goes again after");
+    } finally { go("next"); await settle(); }
+  });
   test("setBlockState to DONE, and undo puts it back", () => {
     const path = scratchProject("state", [["TODO", "Finish the thing"]]);
     const b = getPage(path).blocks[0];
@@ -6672,7 +6694,7 @@ var GTD_TEST = (() => {
     } finally { closeModal(); go("today"); }
   });
   test("#175 the line menu stops above a phone's keyboard and scrolls there", async () => {
-    const path = scratchProject("fly keyboard", [["TODO", "Scroll the menu"]]);
+    const path = scratchProject("fly keyboard", [["TODO", "Scroll the menu"], ...Array.from({length: 30}, (_, i) => ["", "Filler line " + i])]);
     const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
     // A phone with its keyboard up: the window keeps its height, the visible part halves.
     const kb = {offsetTop: 0, offsetLeft: 0, width: innerWidth, height: Math.round(innerHeight / 2),
@@ -6685,6 +6707,8 @@ var GTD_TEST = (() => {
       focusBlock(b.id);
       await frame();
       const txt = document.querySelector('.blk[data-id="' + b.id + '"] .txt');
+      // Setup: the line in the top half, whatever stands above it on the page (an add row since #494).
+      txt.scrollIntoView({block: "start"}); await frame();
       ok(txt.getBoundingClientRect().bottom < kb.height - 100, "the line is not above the keyboard");
       flySummon(txt);
       await frame();
@@ -9861,12 +9885,10 @@ var GTD_TEST = (() => {
     const words = [...menu.querySelectorAll("button")].map(b => b.textContent).join(" | ");
     // #323 Focus stands in the top right corner; History is by the saved line, Help under the Timer.
     for (const w of ["Focus", "History", "Help"]) ok(!words.includes(w), w + " is not in View: " + words);
-    // #445 Light or dark stands at the far right on a wide screen, Focus just before it.
+    // #445 Focus top right. #494 Light or dark is set once: under View, not in a heading or bar.
     const r = head.querySelector(":scope > .vhead-r");
-    const theme = r.lastElementChild?.id === "btnTheme";
-    const right = theme ? r.lastElementChild.previousElementSibling : r.lastElementChild;
-    ok(right && right.classList.contains("focusbtn"), "Focus is the last thing in the heading, top right, before Light or dark");
-    eq(theme, document.body.classList.contains("paper"), "Light or dark is at the far right exactly when the Journal is paper");
+    ok(r.lastElementChild && r.lastElementChild.classList.contains("focusbtn"), "Focus is the last thing in the heading, top right");
+    ok(menu.querySelector(".themebtn"), "Light or dark is under View (#494)");
   });
   test("#395 on a wide screen the Journal has no top bar; what it held moves, not goes", async () => {
     const bar = () => document.querySelector("header.top"), seen = n => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== "hidden";
@@ -9884,8 +9906,6 @@ var GTD_TEST = (() => {
       const head = content().querySelector(".todayhead");
       ok(head.contains($("#spacesBtn")) && seen($("#spacesBtn")), "the areas stand in the day's heading");
       ok(head.contains($(".hnow")), "what is on now too");
-      // #445 Light or dark was lost with the bar.
-      ok(head.contains($("#btnTheme")) && seen($("#btnTheme")), "Light or dark stands in the day's heading (#445)");
       // #473 the day's name stands on the line of Back and Forward, beside them, not below.
       const mid = r => (r.top + r.bottom) / 2, h1 = head.querySelector("h1").getBoundingClientRect();
       ok(Math.abs(mid(h1) - mid($("#btnBack").getBoundingClientRect())) <= 4,
@@ -9916,7 +9936,7 @@ var GTD_TEST = (() => {
       go("next"); await settle();
       ok(seen(bar()), "Next keeps its bar");
       ok(bar().contains($("#spacesBtn")) && bar().contains($(".hnow")), "with the areas and what is on now back in it");
-      ok(bar().contains($("#btnBack")) && bar().contains($("#btnTheme")), "Back, Forward and Light or dark back in it too (#445)");
+      ok(bar().contains($("#btnBack")) && bar().contains($("#btnFwd")), "Back and Forward in it too");
       ok(!seen($("#sideSearch")), "and one Search, in the bar");
     } finally { setSidebarHidden(false); go("today"); await settle(); }
   });

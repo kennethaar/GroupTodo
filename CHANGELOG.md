@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.1.0 - 2026-11-24
+
+- The top bar: it is Back, Forward, one wide Search or go to, and Help.
+  The capture field left the bar: N adds where you are, in the add row of
+  the list in view, and opens the capture field to today anywhere else.
+  Light or dark is set once, so it moved under View on the Journal (and
+  Settings › Styles picks which). (#494)
+
 ## 2.0.0 - 2026-11-24
 
 - Next › List: add where you are. Next, a context, a project's page and

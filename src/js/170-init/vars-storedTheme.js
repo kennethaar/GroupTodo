@@ -22,7 +22,6 @@ $("#hideSide").onclick   = () => isNarrow() ? document.body.classList.remove("na
 $("#burger").onclick     = () => toggleSidebar();
 $("#btnBack").onclick    = () => navGo(-1);
 $("#btnFwd").onclick     = () => navGo(1);
-$("#btnTheme").onclick   = () => toggleTheme();
 $("#btnHelp").onclick    = () => setHelp(!helpOpen());
 $("#spacesBtn").onclick  = e => { e.stopPropagation(); $("#spop").hidden ? openSpacesMenu() : closeSpacesMenu(); };
 document.addEventListener("mousedown", e => {

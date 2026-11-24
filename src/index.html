@@ -78,8 +78,9 @@
         <button class="nextmeet" id="nextMeet" hidden></button>
         <button class="ctxnow" id="btnContext" hidden></button>
       </div>
-      <button class="tbtn" id="btnSearch" title="Search (/)" aria-label="Search">&#8981;</button>
-      <button class="tbtn" id="btnTheme" title="Light or dark (pick which under Settings &gt; Styles)" aria-label="Light or dark">&#9680;</button>
+      <!-- #494 one wide way to find or open anything. Capture is N: the add row
+           of the list in view, or the capture field above, only while used. -->
+      <button class="searchgo" id="btnSearch" title="Search or go to (/)" aria-label="Search or go to"><span class="sgicon" aria-hidden="true">&#8981;</span><span class="sgph">Search or go to…</span><kbd>/</kbd></button>
       <button class="tbtn sendbtn" id="btnSend" hidden aria-label="Send the vault file">&#8679;</button>
       <button class="help-btn" id="btnHelp" title="Help (?)">?<span class="long"> Help</span></button>
       <div class="areabar" id="areaBar" role="group" aria-label="Areas shown" hidden></div>

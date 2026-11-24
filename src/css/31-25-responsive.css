@@ -10,7 +10,7 @@
   body.nav-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:65}
   header.top{padding:10px 14px;gap:6px}
   header.top .burger{display:grid}
-  .h-hist,.capture kbd,.capture .where,.help-btn .long,#btnTheme,.spacesbtn .lab{display:none}
+  .h-hist,.capture kbd,.capture .where,.searchgo kbd,.help-btn .long,.spacesbtn .lab{display:none}
   .spop{right:14px}
   #content{padding:0 14px 96px}
   /* No room beside it on a phone: the docked page takes the screen until ✕. */

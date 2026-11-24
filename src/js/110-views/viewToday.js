@@ -185,6 +185,8 @@ function viewToday() {
      top right, History by the saved line, Help under the Timer (#323). */
   const closeMenu = e => e.currentTarget.closest("details")?.removeAttribute("open");
   const viewItems = [
+    // Set once, so not in the bar (#494): pick which light and dark under Settings › Styles.
+    el("button", {class: "textbtn themebtn", onclick: () => toggleTheme()}, "Light or dark"),
     !who && !trkOn ? el("button", {class: "textbtn", onclick: () => { PREF.set("today.tab", "facts"); render(); }}, "Track this day") : null,
     people.length ? fselect("Whose day page", who, [["", "Your page"], ...people.map(n => [n, firstNameOf(n) + "'s page"])],
       v => go("today", {todayWho: v || null})) : null,
