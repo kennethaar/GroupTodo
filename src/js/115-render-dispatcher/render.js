@@ -37,6 +37,7 @@ function render() {
   if (mig) c.prepend(mig);
   if (left) c.prepend(left);
   document.body.classList.toggle("solview", node.classList.contains("solwrap"));
+  document.body.classList.toggle("v-review", state.view === "review");   // rows show their quiet facts (#494)
   journalPaper();
   hereDraw();                // who else is here, and on this page (#408)
   if (state.view !== "review") SIDE_FOLLOW = false;

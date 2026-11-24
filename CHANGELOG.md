@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 2.2.0 - 2026-11-24
+
+- Next › List: a row reads tick, context, then the words. A context written
+  at the end of the line leads as a chip, or is the header above, and is not
+  said twice; one in the middle of a sentence stays where it was typed.
+  The second line shows only for an exception (late, due today, unread, a
+  tidy-up). The project, a later date and who has it wait on the row, shown
+  when you point at it or focus it, and always in the weekly review. (#494)
+
 ## 2.1.0 - 2026-11-24
 
 - The top bar: it is Back, Forward, one wide Search or go to, and Help.

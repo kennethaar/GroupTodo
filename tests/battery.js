@@ -4353,7 +4353,7 @@ var GTD_TEST = (() => {
       await add("Ring the tyre shop @phone tomorrow");
       const a = onToday("Ring the tyre shop");
       ok(a, "Next adds to today's page");
-      has(a.title, "[[c/phone]]", "the capture reading: @ is a context");
+      has(a.title.toLowerCase(), "[[c/phone]]", "the capture reading: @ is a context");
       ok(document.activeElement === row() && row().value === "", "the caret stays in the row for the next one");
       // Next at a context: the task takes that context.
       go("next", {ctxFilter: ctx}); await settle();
@@ -4409,6 +4409,28 @@ var GTD_TEST = (() => {
       $("#cap").blur(); await settle();
       ok(!seen(bar.querySelector(".capture")), "and it goes again after");
     } finally { go("next"); await settle(); }
+  });
+  test("#494 a row reads tick · context · title; the project and dates show only for an exception", async () => {
+    const path = scratchProject("rows", [["TODO", "Call Bob about the tiles [[c/phone]]"], ["TODO", "Buy grout [[c/errands]]"]]);
+    const [b1, b2] = getPage(path).blocks;
+    setDue(b1, shiftISO(T(), 5)); setDue(b2, shiftISO(T(), -2)); touch(path); clearMemo();
+    let card = null;
+    try {
+      go("next", {ctxFilter: null}); await settle();
+      const row = t => [...content().querySelectorAll(".task")].find(r => r.textContent.includes(t));
+      const r1 = row("Call Bob about the tiles"), r2 = row("Buy grout");
+      ok(!/@phone/.test(r1.querySelector(".t-title").textContent), "under its context's header the context is not said again");
+      ok(!r1.querySelector(".t-meta"), "nothing unusual: no second line");
+      ok(r1.querySelector(".t-quiet .chip.proj"), "the project waits on the row");
+      eq(getComputedStyle(r1.querySelector(".t-quiet")).opacity, "0", "until you point at it or focus it");
+      ok(r2.querySelector(".t-meta .chip.late"), "late is said, in its own line");
+      // A list not grouped by context: the context comes first, then the words.
+      card = taskCard(nextActions().filter(a => a.path === path));
+      content().append(card);
+      const t = [...card.querySelectorAll(".task")].find(x => x.textContent.includes("Call Bob")).querySelector(".t-title");
+      ok(t.firstElementChild && t.firstElementChild.matches(".chip.ctx"), "the context chip leads the title");
+      eq(t.textContent.replace(t.firstElementChild.textContent, "").trim(), "Call Bob about the tiles", "verb first, the context not said twice");
+    } finally { if (card) card.remove(); removePage(path); clearMemo(); }
   });
   test("setBlockState to DONE, and undo puts it back", () => {
     const path = scratchProject("state", [["TODO", "Finish the thing"]]);
@@ -12076,8 +12098,9 @@ var GTD_TEST = (() => {
       const {f, d} = await phoneJournal(width), at = " at " + width + "px";
       const shown = n => n && d.defaultView.getComputedStyle(n).display !== "none" && n.getBoundingClientRect().width > 0;
       try {
-        const row = [...d.querySelectorAll(".task")].find(r => r.querySelector(".t-title .wikilink.ctx") && r.querySelector(".duepill"));
-        ok(row, "a row with a context and a day" + at);
+        // #494 a context at the end of the line is the header above; a day shows when it is late or today.
+        const row = [...d.querySelectorAll(".task")].find(r => r.querySelector(".t-meta .duepill"));
+        ok(row, "a row with a day" + at);
         const tick = row.querySelector(".tick"), tr = tick.getBoundingClientRect();
         ok(Math.abs(tr.width - tr.height) < 1 && tr.width <= 24, "the tick is a round button" + at + ": " + tr.width + "x" + tr.height);
         ok(!shown(row.querySelector(".t-menu")), "no ⋯" + at);
