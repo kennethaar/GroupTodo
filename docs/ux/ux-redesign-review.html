@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroupToDo · UX redesign review</title>
+<style>
+/* Tokens copied from src/css/02-00-tokens.css (Paper and Ink). */
+:root{
+  --bg:#f6f6f3; --bg2:#ffffff; --bg3:#f0efea; --bg4:#e6e5df;
+  --fg:#1d1d1b; --fg2:#4d4d48; --fg3:#6b6b66;
+  --border:#e4e3de; --border2:#d3d2cc;
+  --accent:#2a64cc; --accent2:#2559b8; --accent-fg:#ffffff; --accent-soft:#e7effc;
+  --todo:#2f6fde; --doing:#8b5cd6; --wait:#a8710f; --done:#2e8a57;
+  --late:#c4402f; --ok:#2e8a57; --warn:#a8710f;
+  --late-soft:#fbeae7; --wait-soft:#fbf1dc; --ok-soft:#e3f3ea;
+  --ctx:#187365; --proj:#c25b1e; --zet:#8b5cd6;
+  --radius:12px; --radius-sm:8px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --shadow:0 8px 30px rgba(0,0,0,.08);
+  color-scheme:light;
+}
+:root[data-theme="ink"]{
+  --bg:#161615; --bg2:#1f1f1d; --bg3:#272725; --bg4:#31312e;
+  --fg:#ecebe6; --fg2:#c3c2bc; --fg3:#9a9993;
+  --border:#33332f; --border2:#45453f;
+  --accent:#6c9cf0; --accent2:#8bb0f4; --accent-fg:#0d1626; --accent-soft:#1f2b40;
+  --todo:#6c9cf0; --doing:#c792ea; --wait:#e0aa45; --done:#5fc08a;
+  --late:#ec7a68; --ok:#5fc08a; --warn:#e0aa45;
+  --late-soft:#3a201c; --wait-soft:#3a2f18; --ok-soft:#1b3326;
+  --ctx:#5ecfc0; --proj:#ff9f6b; --zet:#c792ea;
+  --shadow:0 8px 30px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg3);color:var(--fg);font:14px/1.5 var(--sans)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font:12px var(--mono);background:var(--bg3);padding:0 4px;border-radius:4px}
+kbd{font:11px var(--mono);border:1px solid var(--border);border-radius:4px;padding:0 5px;color:var(--fg3)}
+
+/* ---------- review chrome ---------- */
+.rv-top{position:sticky;top:0;z-index:50;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
+.rv-brand{font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rv-brand small{font-weight:400;color:var(--fg3)}
+.stepper{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.stepper button{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;color:var(--fg2);font-size:13px}
+.stepper button:hover{background:var(--bg3)}
+.stepper button[aria-current="step"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.stepper .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+  border:1px solid var(--border2);flex:none}
+.stepper .done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.stepper .done .n::after{content:"✓"}
+.stepper .done .n span{display:none}
+.rv-tools{display:flex;gap:6px}
+.btn{border:1px solid var(--border2);background:var(--bg2);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--fg)}
+.btn:hover{background:var(--bg3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.primary:hover{background:var(--accent2)}
+
+.stage{max-width:1500px;margin:0 auto;padding:18px 20px 60px}
+.area-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 14px}
+.area-head h1{font-size:22px;margin:0;letter-spacing:-.2px}
+.area-head p{margin:0;color:var(--fg2)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+@media (max-width:1150px){.grid{grid-template-columns:1fr}}
+
+.mockbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.vtabs{display:flex;border:1px solid var(--border2);border-radius:10px;overflow:hidden;background:var(--bg2)}
+.vtabs button{padding:7px 14px;font-size:13px;color:var(--fg2);border-right:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.vtabs button:last-child{border-right:0}
+.vtabs button:hover{background:var(--bg3)}
+.vtabs button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.star{font-size:10px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.mat{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg3)}
+.mat .seg{display:flex;border:1px solid var(--border2);border-radius:999px;overflow:hidden;background:var(--bg2)}
+.mat .seg button{padding:4px 11px;font-size:12px;color:var(--fg2)}
+.mat .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg2);font-weight:600}
+.combine{font-size:12px;color:var(--fg3);display:flex;gap:6px;align-items:center;margin-left:auto}
+.hintline{font-size:12px;color:var(--fg3);margin:8px 2px 0}
+
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;
+  position:sticky;top:70px;max-height:calc(100vh - 86px);overflow:auto}
+.panel h2{font-size:17px;margin:0 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel .sum{color:var(--fg2);margin:6px 0 10px}
+.panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--fg3);margin:14px 0 4px}
+.panel ul{margin:0;padding-left:18px}
+.panel li{margin:3px 0}
+.meta-row{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:6px}
+.pillx{border-radius:999px;padding:1px 9px;background:var(--bg3);color:var(--fg2)}
+.pillx.cost-Low{background:var(--ok-soft);color:var(--ok)}
+.pillx.cost-Medium{background:var(--wait-soft);color:var(--warn)}
+.pillx.cost-High{background:var(--late-soft);color:var(--late)}
+.risk{font-size:13px;background:var(--wait-soft);border-radius:8px;padding:7px 10px;margin-top:10px;color:var(--fg)}
+.recwhy{font-size:13px;background:var(--ok-soft);border-radius:8px;padding:7px 10px;margin-top:10px}
+details.find{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
+details.find summary{cursor:pointer;font-weight:600;font-size:13px}
+details.find li{font-size:13px;color:var(--fg2)}
+.decide{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.decide fieldset{border:0;padding:0;margin:0;display:grid;gap:4px}
+.decide legend{font-weight:700;margin-bottom:6px}
+.decide label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;border:1px solid var(--border);font-size:13px;cursor:pointer}
+.decide label:hover{background:var(--bg3)}
+.decide label.on{border-color:var(--accent);background:var(--accent-soft)}
+.decide input[type=radio]{accent-color:var(--accent)}
+.decide textarea{width:100%;min-height:70px;margin-top:8px;border:1px solid var(--border2);border-radius:8px;padding:8px;background:var(--bg);resize:vertical}
+.pnav{display:flex;justify-content:space-between;margin-top:12px}
+
+/* ---------- the app mockup (classes follow src/css) ---------- */
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);height:680px;border:1px solid var(--border2);border-radius:14px;
+  overflow:hidden;background:var(--bg);box-shadow:var(--shadow);position:relative;font-size:14px;color:var(--fg)}
+.app.noside{grid-template-columns:minmax(0,1fr)}
+.m-side{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px 10px 10px;overflow:auto;min-height:0}
+.m-brand{display:flex;align-items:flex-start;gap:8px;padding:2px 6px 0;margin-bottom:10px}
+.m-brand .logo{width:24px;height:24px;border-radius:6px;background:var(--fg);color:var(--bg2);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:2px}
+.m-brand b{display:block;font-size:14px}
+.m-brand small{display:block;color:var(--fg3);font-size:11px}
+.m-brand .me{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--doing);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;flex:none}
+.m-search{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);background:var(--bg);border-radius:10px;padding:5px 10px;color:var(--fg3);font-size:13px;margin:0 2px 10px}
+.nav{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow-y:auto}
+.nav > *{flex:none}
+.nav > .nav-grow{flex:1}
+.nav-sep{height:1px;background:var(--border);margin:8px 6px}
+.nav-grow{flex:1;min-height:12px}
+.nav-head{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3);padding:10px 10px 3px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:8px;color:var(--fg);font-size:14px;text-align:left;position:relative}
+.nav-item:hover{background:var(--bg3)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item .ic{width:18px;text-align:center;flex:none;opacity:.8;display:inline-grid;place-items:center}
+.nav-item .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-item .cnt{font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg3)}
+.nav-item .cnt.hot{color:var(--bg2);background:var(--late);border-radius:10px;padding:0 6px}
+.nav-item .cnt.q{opacity:0;transition:opacity .12s}
+.nav-item:hover .cnt.q,.nav-item:focus-visible .cnt.q{opacity:1}
+.nav-item .chev{color:var(--fg3);font-size:13px}
+.nav-item.small{font-size:13px;padding:5px 10px;color:var(--fg2)}
+.nav-item.sub{padding-left:30px;font-size:13px}
+.nav-item.new::after{content:"";position:absolute;left:4px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--accent)}
+.nav-item.exc{color:var(--late);font-weight:600}
+.nav-item.exc .ic{opacity:1}
+.nav-item.dim{opacity:.4}
+.navsay{margin:2px 6px 6px 30px;padding:6px 9px;border-radius:8px;font-size:12px;line-height:1.4;background:var(--bg3);color:var(--fg2)}
+.navsay button{color:var(--accent);font-size:12px;margin-right:8px}
+.ic svg,.svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.m-foot{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.syncrow{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--fg3);padding:4px 8px;white-space:nowrap}
+.syncrow span:first-child{overflow:hidden;text-overflow:ellipsis}
+.syncrow .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px}
+.warnrow{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font-size:12px;border-radius:8px;padding:7px 10px;background:var(--wait-soft);color:var(--fg)}
+.warnrow b{color:var(--warn)}
+.warnrow u{color:var(--accent);text-decoration:none;font-weight:600}
+.gearonly{display:flex;justify-content:space-between;align-items:center;color:var(--fg3);font-size:12px;padding:4px 8px}
+
+.m-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.m-top{display:flex;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--border);background:var(--bg2);flex:none}
+.m-top.ghost{background:none;border-bottom-color:transparent}
+.tbtn{border:1px solid var(--border);background:var(--bg2);border-radius:8px;width:32px;height:32px;flex:none;display:grid;place-items:center;color:var(--fg2)}
+.tbtn:hover{background:var(--bg3);color:var(--fg)}
+.tbtn.off{opacity:.35}
+.capture{flex:1;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:6px 12px;min-width:0;color:var(--fg3);font-size:13px;white-space:nowrap;overflow:hidden}
+.capture span.ph{flex:1;overflow:hidden;text-overflow:ellipsis}
+.help-btn{border:1px solid var(--border);background:var(--bg2);border-radius:8px;padding:0 10px;height:32px;font-size:13px;font-weight:600;color:var(--fg2);flex:none}
+.spacesbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--bg2);border-radius:8px;height:32px;padding:0 10px;font-size:13px;flex:none}
+.sq{width:18px;height:18px;border-radius:5px;color:#fff;font-size:10px;display:grid;place-items:center;font-weight:700;background:var(--accent)}
+.m-work{flex:1;display:flex;min-height:0}
+.m-content{flex:1;min-width:0;overflow:auto;padding:0 26px 60px}
+.wrap{max-width:720px;margin:0 auto}
+.m-pane{width:300px;flex:none;border-left:1px solid var(--border);background:var(--bg2);overflow:auto;padding:14px 16px}
+
+.vhead{display:flex;align-items:center;gap:10px;margin:20px 0 12px;flex-wrap:wrap}
+.vhead h1{font-size:22px;margin:0;letter-spacing:-.2px}
+.vhead .sub{color:var(--fg3);font-size:13px}
+.push{margin-left:auto}
+.hbtn{border:1px solid var(--border);background:var(--bg2);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--fg2)}
+.hbtn.link{border:0;background:none;color:var(--accent)}
+.vseg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg2)}
+.vseg button{padding:4px 11px;font-size:13px;color:var(--fg3);white-space:nowrap}
+.vseg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.filt{border:1px solid var(--border);background:var(--bg2);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--fg3);width:240px;margin-bottom:12px}
+.fchip{border:1px solid var(--border);background:var(--bg2);border-radius:14px;padding:2px 11px;font-size:13px;color:var(--fg3)}
+.fchip.on{background:var(--fg);border-color:var(--fg);color:var(--bg2)}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.grp{padding:8px 12px 4px;font-size:12.5px;font-weight:700;color:var(--ctx);border-bottom:1px solid var(--border);background:var(--bg2)}
+.grp small{color:var(--fg3);font-weight:400;margin-left:4px}
+.task{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);position:relative}
+.task:last-child{border-bottom:0}
+.task:hover{background:color-mix(in srgb,var(--bg3) 60%,transparent)}
+.circ{width:18px;height:18px;border-radius:50%;border:2px solid var(--todo);flex:none;margin-top:2px}
+.circ.doing{border-color:var(--doing);background:radial-gradient(var(--doing) 38%,transparent 42%)}
+.task.done .circ{background:var(--done);border-color:var(--done)}
+.task.done .tt{text-decoration:line-through;color:var(--fg3)}
+.tt{flex:1;min-width:0}
+.tt .meta{font-size:12px;color:var(--fg3);margin-top:1px}
+.wl{color:var(--accent)}
+.ctxw{color:var(--ctx)}
+.late{color:var(--late)}
+.dtoday{color:var(--warn)}
+.chip{display:inline-flex;align-items:center;border-radius:999px;font-size:11.5px;padding:0 8px;line-height:19px;white-space:nowrap;flex:none}
+.chip.ctx{background:color-mix(in srgb,var(--ctx) 13%,transparent);color:var(--ctx);font-weight:600;margin-top:1px}
+.chip.lt{background:var(--late-soft);color:var(--late);font-weight:600}
+.chip.wt{background:var(--wait-soft);color:var(--warn);font-weight:600}
+.chip.q{background:var(--bg3);color:var(--fg3)}
+.qmeta{font-size:12px;color:var(--fg3);opacity:0;transition:opacity .12s;white-space:nowrap;margin-top:2px}
+.task:hover .qmeta,.task:focus-within .qmeta{opacity:1}
+.ttl{text-align:left;flex:1;min-width:0}
+.ttl:hover{color:var(--accent)}
+.statepill{font:600 9.5px var(--sans);letter-spacing:.5px;color:var(--todo);background:var(--accent-soft);border-radius:4px;padding:2px 6px;flex:none;margin-top:2px}
+.projcap{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3);white-space:nowrap}
+.jrow{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--border);font-size:13.5px}
+.jrow .tt{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.dots{color:var(--fg3);flex:none}
+.duebar{display:flex;align-items:center;gap:18px;padding:10px 0 6px;border-top:1px solid var(--border);font-size:13px;flex-wrap:wrap}
+.duebar .dt{color:var(--fg2)}
+.duebar .dt.on{color:var(--late);font-weight:600}
+.duebar small{color:var(--fg3)}
+.jsec{display:flex;align-items:center;gap:8px;margin:26px 0 6px;font-size:12px;color:var(--fg3)}
+.jsec b{font-size:15px;color:var(--fg)}
+.spdot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.bul{display:flex;gap:10px;padding:4px 0 4px 16px;align-items:baseline}
+.bul::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--fg3);flex:none;transform:translateY(-2px)}
+.bul.l2{padding-left:40px}
+.bul.l3{padding-left:64px}
+.capnew{color:var(--fg3);font-style:italic;font-size:13px;padding:8px 18px}
+.linkrefs{margin-top:26px;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3)}
+.section{margin:20px 0 0}
+.section>h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:0 2px;font-size:12px;font-weight:650;letter-spacing:.7px;text-transform:uppercase;color:var(--fg3)}
+.section>h3 .n{background:var(--bg3);border-radius:20px;padding:0 7px;font-size:11px;color:var(--fg2)}
+.foldline{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg3);margin:20px 2px 0;display:block}
+.addrow{display:flex;align-items:center;gap:10px;padding:10px 12px;color:var(--accent);border-bottom:1px solid var(--border);width:100%;text-align:left;font-size:14px}
+.addrow:hover{background:var(--accent-soft)}
+.addrow .ph{color:var(--fg3)}
+.addrow.typing{color:var(--fg)}
+.needs{border:1px solid color-mix(in srgb,var(--late) 35%,var(--border));background:color-mix(in srgb,var(--late-soft) 55%,var(--bg2));border-radius:var(--radius);padding:4px 0;margin-bottom:6px}
+.needs h3{margin:6px 14px 4px;font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:var(--late)}
+.nrow{display:flex;align-items:center;gap:10px;padding:7px 14px;font-size:13.5px}
+.nrow .why{font-size:12px;font-weight:600;min-width:112px}
+.nrow .act{margin-left:auto}
+.calm{color:var(--fg3);font-size:13px;padding:6px 2px}
+.focus1{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-top:10px}
+.focus1 .lab{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--fg3)}
+.focus1 .big{font-size:22px;font-weight:650;margin:6px 0 4px;display:flex;align-items:center;gap:12px}
+.focus1 .big .circ{width:24px;height:24px}
+.focus1 .whyp{color:var(--fg3);font-size:13px}
+.sentence{margin:14px 2px;font-size:14px;color:var(--fg2)}
+.sentence b{color:var(--late)}
+
+.pcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.pcard h4{margin:0 0 2px;font-size:15px}
+.pcard .st{font-size:12.5px;color:var(--fg2);display:flex;gap:6px;align-items:center}
+.pbar{height:5px;border-radius:3px;background:var(--bg4);width:200px;margin:6px 0;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok)}
+.pcard .ln{font-size:12.5px;color:var(--fg2);display:flex;gap:6px;align-items:center;margin:2px 0}
+.ava{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:9px;font-weight:700;color:#fff;margin-right:-4px;border:2px solid var(--bg2)}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.prow:last-child{border-bottom:0}
+.prow .nm{flex:1;font-weight:600}
+.prow .nx{font-size:12.5px;color:var(--fg2);font-weight:400}
+.prow .frac{font-size:12px;color:var(--fg3);font-variant-numeric:tabular-nums}
+
+.page h1{font-size:24px;margin:18px 0 4px;display:flex;align-items:center;gap:10px}
+.props{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--fg2);margin:4px 0 14px}
+.props span{background:var(--bg3);border-radius:6px;padding:1px 8px}
+.outcome{font-size:13.5px;color:var(--fg2);margin:0 0 10px}
+.outcome b{color:var(--fg)}
+.linetools{display:flex;gap:2px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:2px;width:max-content;box-shadow:var(--shadow);margin:2px 0 2px 40px;font-size:12px}
+.linetools button{padding:3px 8px;border-radius:6px;color:var(--fg2)}
+.linetools button:hover{background:var(--bg3)}
+.oline{display:flex;gap:8px;align-items:center;padding:4px 0}
+.oline.l2{padding-left:26px}
+.oline.l3{padding-left:52px}
+.oline .circ{width:15px;height:15px;margin-top:0}
+.oline.focus{background:var(--accent-soft);border-radius:6px}
+.slidebreak{color:var(--fg3);font:12px var(--mono);padding:2px 0 2px 26px}
+.hint{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border-radius:10px;padding:9px 12px;font-size:13px;margin:8px 0}
+.hint b{color:var(--accent)}
+.hint .acts{margin-left:auto;display:flex;gap:10px;white-space:nowrap}
+.hint .acts button{color:var(--accent);font-weight:600;font-size:12.5px}
+.coach{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:16px 0}
+.coach h4{margin:0 0 8px;font-size:13px}
+.cstep{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}
+.cstep .cb{width:16px;height:16px;border:2px solid var(--border2);border-radius:4px;flex:none}
+.cstep small{color:var(--fg3)}
+.cstep .btn{margin-left:auto;padding:3px 10px;font-size:12px}
+.toolkit{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.lvl{border:1px solid var(--border);background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:12.5px}
+.lvl b{display:block;font-size:13.5px}
+.lvl.on{border-color:var(--ok);background:var(--ok-soft)}
+.lvl .btn{margin-top:6px;padding:2px 9px;font-size:12px}
+.lvl small{color:var(--fg3)}
+.switchx{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--fg2)}
+.switchx .track{width:30px;height:17px;border-radius:9px;background:var(--bg4);position:relative}
+.switchx .track::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
+.switchx.on .track{background:var(--accent)}
+.switchx.on .track::after{left:15px}
+.detail h2{font-size:17px;margin:0 0 12px}
+.detail .fld{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.detail .fld span:first-child{color:var(--fg3)}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg2);border-radius:10px;padding:9px 14px;font-size:13px;box-shadow:var(--shadow);white-space:nowrap;z-index:9}
+.cmdbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,90%);background:var(--bg2);border:1px solid var(--border2);border-radius:12px;box-shadow:var(--shadow);padding:10px 14px;display:flex;align-items:center;gap:10px;color:var(--fg3);font-size:13.5px;z-index:8}
+.cmdbar .ph{flex:1}
+.palette{position:absolute;inset:0;background:color-mix(in srgb,var(--fg) 25%,transparent);display:grid;place-items:start center;padding-top:70px;z-index:10}
+.palette .box{width:min(460px,90%);background:var(--bg2);border:1px solid var(--border2);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.palette input{width:100%;border:0;border-bottom:1px solid var(--border);padding:12px 16px;background:none;outline:none}
+.palette .pi{display:flex;gap:10px;align-items:center;padding:7px 16px;font-size:13.5px;width:100%;text-align:left}
+.palette .pi:hover,.palette .pi.sel{background:var(--accent-soft)}
+.palette .pi small{margin-left:auto;color:var(--fg3)}
+.modal{position:absolute;inset:0;background:color-mix(in srgb,var(--fg) 30%,transparent);display:grid;place-items:center;z-index:10}
+.modal .box{width:min(520px,92%);background:var(--bg2);border-radius:16px;box-shadow:var(--shadow);padding:20px 22px}
+.modal h2{margin:0 0 4px;font-size:18px}
+.modal p{color:var(--fg2);margin:4px 0 12px}
+.modal .steps{font-size:12px;color:var(--fg3);margin-bottom:6px}
+.choice{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left}
+.choice:hover{border-color:var(--accent);background:var(--accent-soft)}
+.choice small{display:block;color:var(--fg3)}
+.maptbl{width:100%;border-collapse:collapse;font-size:13px}
+.maptbl td{padding:6px 4px;border-bottom:1px solid var(--border)}
+.maptbl td:first-child{font-weight:600}
+.maptbl select{border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 6px;font-size:12.5px}
+.mfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.welcome{max-width:460px;margin:60px auto 0;text-align:center}
+.welcome h2{font-size:22px;margin:0 0 4px}
+.welcome p{color:var(--fg2)}
+.gloss{font-size:12.5px;color:var(--fg3);margin-top:14px;line-height:1.7}
+.upcard{display:flex;gap:12px;align-items:center;background:var(--bg2);border:1px dashed var(--border2);border-radius:12px;padding:10px 14px;margin-top:24px;font-size:13px;color:var(--fg2)}
+.upcard .btn{margin-left:auto}
+.gen-row{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}
+.gen-row:last-child{border-bottom:0}
+.gen-row small{color:var(--fg3);margin-left:auto}
+.avb{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;flex:none}
+
+/* ---------- review & export ---------- */
+.sumtbl{width:100%;border-collapse:collapse;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.sumtbl th,.sumtbl td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;font-size:13.5px}
+.sumtbl th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--fg3);background:var(--bg3)}
+.sumtbl select{border:1px solid var(--border2);border-radius:6px;background:var(--bg);padding:3px 6px}
+.undec{color:var(--late);font-weight:600}
+.export{margin-top:18px;display:grid;gap:8px}
+.export textarea{width:100%;min-height:360px;font:12.5px/1.5 var(--mono);border:1px solid var(--border2);border-radius:10px;padding:12px;background:var(--bg2)}
+.export .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copied{color:var(--ok);font-weight:600;font-size:13px}
+.intro{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;color:var(--fg2);font-size:13.5px}
+</style>
+</head>
+<body>
+<header class="rv-top">
+  <div class="rv-brand">GroupToDo · UX redesign review <small>Don't Make Me Think · progressive disclosure · management by exception</small></div>
+  <nav class="stepper" id="stepper" aria-label="Review steps"></nav>
+  <div class="rv-tools">
+    <button class="btn" id="themeBtn" title="Show the mockups in Paper or Ink">◐ Ink</button>
+  </div>
+</header>
+<main class="stage" id="stage"></main>
+
+<script>
+"use strict";
+/* ============================================================
+   Data: icons, sample content
+   ============================================================ */
+const ICONS = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  hourglass:'<path d="M6 3h12M6 21h12M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  org:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',
+  page:'<path d="M6 2h9l5 5v15H6zM14 2v6h6"/>',
+  horizons:'<path d="M2 18h20M5 18a7 7 0 0 1 14 0M12 4v3"/>',
+  checklist:'<path d="M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  star:'<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  alert:'<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  repeat:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  trend:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  present:'<path d="M3 4h18v12H3zM12 16v4M8 20h8"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', fwd:'<path d="M9 5l7 7-7 7"/>',
+  home:'<path d="M3 11l9-8 9 8M5 10v11h14V10"/>',
+  more:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+};
+const svg = k => `<svg class="svg" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ""}</svg>`;
+
+/* Generic sample content: no real people, firms or places. */
+const TASKS = [
+  {id:"t1", t:"Call [[Bob]] about the tiles", ctx:"phone", proj:"Kitchen renovation", due:"Due yesterday", late:1, today:1},
+  {id:"t2", t:"Draft the homepage copy", ctx:"computer", proj:"Website redesign", due:"Due today", today:1},
+  {id:"t3", t:"Send the Q3 numbers to [[Mia]]", ctx:"email", proj:"Quarterly report", due:"Due today", today:1},
+  {id:"t4", t:"Book the venue for the team offsite", ctx:"phone", proj:"Team offsite", due:"Due Fri"},
+  {id:"t7", t:"Outline the launch slides", ctx:"computer", proj:"Website redesign", doing:1},
+  {id:"t5", t:"Buy paint", ctx:"errands", proj:"Kitchen renovation"},
+  {id:"t6", t:"Pick up the dry cleaning", ctx:"errands"},
+];
+const DAY1 = [
+  {id:"d1", t:"Buy milk", today:1},
+  {id:"d2", t:"Pay the electricity bill", due:"Due today", today:1},
+  {id:"d3", t:"Call the dentist", today:1},
+  {id:"d4", t:"Book a haircut"},
+];
+const WAITS = [
+  {who:"Anna", t:"Revised quote", days:9, over:1, proj:"Kitchen renovation"},
+  {who:"Mia", t:"Venue shortlist", days:2, proj:"Team offsite"},
+];
+const PROJECTS = [
+  {nm:"Kitchen renovation", open:5, done:2, late:1, nx:"Call Bob about the tiles", out:"Kitchen ready for the family dinner", av:[["BO","#c25b1e"],["AN","#8b5cd6"]]},
+  {nm:"Website redesign", open:3, done:1, nx:"Draft the homepage copy", out:"New site live with the spring range", av:[["MI","#2e8a57"]]},
+  {nm:"Quarterly report", open:2, done:3, stale:"Not reviewed for 3 weeks", nx:"Send the Q3 numbers to Mia", out:"Q3 report sent to the board", av:[]},
+  {nm:"Team offsite", open:2, done:0, nx:"Book the venue for the team offsite", out:"Two days away with the whole team", av:[["MI","#2e8a57"]], due:"Due Fri 4 Dec"},
+];
+const TODO_LISTS = [["Groceries",12],["Home",8],["Work",19],["Holiday plans",5],["Book club",2]];
+
+const fmt = s => s.replace(/\[\[([^\]]+)\]\]/g, '<span class="wl">$1</span>');
+const plain = s => s.replace(/\[\[([^\]]+)\]\]/g, "$1");
+
+/* ============================================================
+   The review content: areas, findings, versions
+   ============================================================ */
+const VKEYS = ["cur", "v1", "v2", "v3"];
+const VNAME = {cur:"Current", v1:"Version 1 · Minimal", v2:"Version 2 · Balanced", v3:"Version 3 · Radical"};
+const VSHORT = {cur:"Current", v1:"V1 Minimal", v2:"V2 Balanced", v3:"V3 Radical"};
+
+const AREAS = [
+{
+  id:"menu", title:"Left-hand menu", q:"Can someone coming from Microsoft To Do name every item in the sidebar on day one?",
+  mat:true, defView:"today", rec:"v2",
+  recWhy:"V2 looks like To Do on day one (Today, Next, Lists) but loses nothing for power users. Every place still appears as soon as it has something in it, and says why it appeared. It builds on the <code>when:</code> rule the sidebar already has (P8).",
+  findings:[
+    "On day one the sidebar shows 11 places plus Search, History, the saved line and Timer. To Do shows 5. (<code>NAV_ITEMS</code>, src/js/90-view-state/vars-noteTodoTouched.js:47)",
+    "Every item has a count: 18, 15, 10, 11, 11, 66. Only Journal's red 3 needs you, and the other numbers drown it out (management by exception).",
+    "Journal, Next, Horizons and Routines are words a To Do user has to learn before they dare click. To Do says My Day, Planned, Tasks (Krug: obvious beats clever).",
+    "Only 5 items wait until they are needed (<code>when:</code> on Chat, Chores, Trackers, Book, Weekly review). People, Organisations, Horizons, Pages and Routines show from minute one, often empty.",
+    "Search appears twice (sidebar on the Journal, top bar elsewhere). Timer is in the sidebar and also floats bottom right (#399).",
+    "“browser only – no files” is a real risk to the user's data, shown as quiet grey footer text: an exception dressed as routine.",
+  ],
+  versions:{
+    cur:{sum:"Journal, Next, Waiting for, Chat, Projects, People, Organisations; then Horizons, Pages, Routines; the saved line, History and Settings at the foot. Five items appear only once their data exists.",
+      why:["Complete: every GTD list is one click away.","The order follows the GTD workflow the README teaches."],
+      cons:["11 or more items and 6 counts on the first screen.","Jargon labels before any task exists."]},
+    v1:{sum:"Same places, same names. Counts show only when something is late; other counts show on hover or focus. Organisations moves into People. Horizons, Routines, History and the tools that appear later go under one More fold. The saved line becomes a warning until a folder is chosen.",
+      why:["Management by exception: the one red badge is the only number you see.","“Get rid of half the words”: 11 rows become 7, with no renames and nothing to relearn.","Low risk: <code>navOrder</code> and <code>sidebar.md</code> keep working; More is only a fold."],
+      changes:["Render only <code>.cnt.hot</code> counts by default; show the others on <code>:hover</code> and <code>:focus-visible</code>, and in Review mode on touch.","People gets an Organisations reading (<code>SUBS.people</code>); <code>orgs</code> leaves the default order (can still be added in sidebar.md).","A More fold item holding horizons, routines, history, chores, trackers and book; open state in PREF.","Browser-only storage: the sync row becomes a warning row “Only in this browser · Choose folder”.","On a computer, Timer only floats (#399); drop its sidebar row."],
+      cost:"Low", risk:"Power users need one more click for Horizons and Routines."},
+    v2:{sum:"Shaped like To Do: Today and Next at the top, then your Lists. Every other place gets its row the first time it has something in it, with a one-line note on why it appeared. The rest wait under More.",
+      why:["Recognition over learning: “Today” and “Lists” are what a To Do user already looks for.","Progressive disclosure through the existing <code>when:</code> rule, extended to every item, so nothing is a mode.","Management by exception: Weekly review and the late badge appear only when due.","Each new row says why it is there (“appeared because you are waiting on Anna”): no mystery meat."],
+      changes:["Sidebar label Journal → “Today” (the day page keeps its date title); update help and LANG together (P10).","A Lists group: active projects and area lists as rows, “+ New list” last (uses <code>newProjectPrompt</code>).","Give every NAV_ITEMS entry a <code>when:</code>: waiting (anything waiting), projects (2+ projects), people (any person page), pages (any page of your own), horizons (an area with a goal). Once shown, an item stays (P19).","On first appearance, show a <code>.navsay</code> note with the reason and Got it / Hide.","More fold: Organisations, Pages, Horizons, Routines, Trackers, Book, History.","Counts as in V1: hot only, others on hover or focus."],
+      cost:"Medium", risk:"“Today” and “Journal” must be renamed everywhere at once (P10). Existing users lose nothing: anything with data already shows."},
+    v3:{sum:"Three places: Today, Next, Lists. A “Needs you” row appears at the top only while something is late, overdue or due for review. Everything else opens from one Everything launcher (/ or Ctrl+K), or from pins.",
+      why:["Maximum simplicity: a shorter sidebar than To Do's.","Pure management by exception: one row gathers every exception, then leaves (P19).","Power users pin what they use; the launcher replaces a long menu."],
+      changes:["Sidebar = Needs you (when any) · Today · Next · Lists · pins · Everything.","New Needs you view: late tasks, overdue waiting-fors, stale projects, review due.","An Everything palette lists every place, page and command, with type-ahead (P6).","Settings moves into Everything, plus the gear at the foot."],
+      cost:"High", risk:"Places out of sight are out of mind: People, Pages and Projects lose their always-visible row. Hard on existing power users."},
+  },
+},
+{
+  id:"home", title:"Default view & management by exception", q:"Does the first screen show what needs you, and nothing else?",
+  mat:true, defView:"today", rec:"v2",
+  recWhy:"V2 gathers every exception from every list into one band that is absent on a calm day. Below it sits a To Do-style day list, and the notes stay where people write them. V3 picks for the user, and the CLAUDE.md rule against unexplained urgency makes that hard to do honestly.",
+  findings:[
+    "The Journal head holds Work ▾, View ▾, ▶ Present ▾, Focus and the theme button: five controls before the first task, and Present is a power feature on day one.",
+    "Journal tasks show a “TO DO” pill, a stored state code (P12), while Next shows a round tick for the same task.",
+    "“Due Today &amp; Late · 3 open · 0 done · 1 late” plus Next 7 Days and This week: good exception focus, but late is one number among four.",
+    "Waiting-fors past their follow-up date and stale projects never reach the home screen; you must open Waiting for or Projects to find them.",
+    "“Linked references 44” sits on the screen where you decide what to do: reference material in an execution view.",
+    "The Journal hides the top capture box (<code>body.paper</code>) and offers “+ Click here to capture a new thought…” under the list instead: two ways to add, in two places.",
+  ],
+  versions:{
+    cur:{sum:"The Journal opens on today: a Due today &amp; late strip with three tabs, the day's journal lines, then linked references.",
+      why:["Late items are already on top.","Capture and doing share one page."],
+      cons:["Five head controls, including Present.","Waiting and stale projects stay hidden in other views."]},
+    v1:{sum:"Same Journal. Round ticks replace the TO DO pills; Present and Focus move into View ▾; the area button hides while there is only one area; Linked references fold to one quiet line.",
+      why:["One look for one thing: the same tick in the Journal and in Next.","Fewer focal points in the head: the date, then the work.","No new concepts."],
+      changes:["Journal task rows render <code>.tick</code> like Next; a state word shows only for Doing, Waiting and On hold.","Journal head: Present and Focus into the View menu; hide the area button when there is one area.","Linked references closed by default, count shown only when opened."],
+      cost:"Low", risk:"Waiting-fors and stale projects still never reach the home screen."},
+    v2:{sum:"Today opens with “Needs you” (late tasks, overdue waiting-fors, review due), but only when there is something. Then “+ Add a task” and the day's tasks, then your notes. Coming up folds to one line.",
+      why:["Management by exception: one band gathers every exception from every list, and is absent on a calm day.","Familiar from To Do: add at the top, today's tasks, a round tick.","Notes stay (the Journal is still where you write), but below the tasks you act on.","Each exception has one action (Nudge, Do it, Start review): one clear control per action."],
+      changes:["New <code>needsYou()</code> from the existing GTD scanners: overdue, waiting past follow-up, stale active project, <code>reviewDue()</code>.","Today head: date · ‹ › · View ▾ only.","A “+ Add a task” row at the top of the day list; Enter adds to today with the capture parser.","Journal lines render under a Notes heading; Coming up (next 7 days) folded.","Band items stay until dealt with (P19)."],
+      cost:"Medium", risk:"The band must never repeat the sidebar badge as a second alarm; the badge links to the band."},
+    v3:{sum:"A focus home: the one action to do now, two more under it, and one sentence of exceptions. Everything else (the full list, notes, coming up) sits behind Show all.",
+      why:["Zero decisions on open: the app has already picked.","The strongest exception focus: one sentence instead of a list."],
+      changes:["Pick the top action from urgency (<code>66-urgency</code>) and the current context, and say why it was picked.","The Journal becomes its own place in the sidebar.","Show all expands to the V2 layout."],
+      cost:"Medium", risk:"Picking for the user hides the why; CLAUDE.md forbids unexplained urgency. Notes move a click away from where people capture."},
+  },
+},
+{
+  id:"disc", title:"Progressive disclosure mechanics", q:"How does the app grow from a To Do list into an outliner with slides, without a jarring mode switch?",
+  mat:true, defView:"page", rec:"v2",
+  recWhy:"V2 has no modes. The user's own typing unlocks each tool (<code>@</code>, <code>[[ ]]</code>, a step under a task, <code>---</code>), and each tool arrives with a note on why. It grows the existing <code>when:</code> rule and the Getting started strip instead of adding a parallel system (P8).",
+  findings:[
+    "Only 5 places appear on use (<code>when:</code>). Everything else is visible from day one, including every reading: Next 5, Projects 5 plus Weekly review, Pages 5, Book 7.",
+    "Getting started (<code>coachSteps.js</code>) covers name, folder, first task, Next, a project and the tour. It stops before outlines, pages, people and Present, so the power side is found by accident.",
+    "To make the app simpler you must edit <code>pages/8/sidebar.md</code> and write <code>hide::</code>: a power tool needed to get simplicity.",
+    "New places appear without a word (Chat, Chores, Trackers). P19 covers how an item leaves, not how it arrives.",
+    "▶ Present sits in the Journal head from minute one.",
+  ],
+  versions:{
+    cur:{sum:"Every tool from the start. A few places appear once their data exists, and a Getting started strip covers the first steps.",
+      why:["Nothing is hidden from people who already know the app."],
+      cons:["Day one and year two look the same.","Power is discovered by accident, or not at all."]},
+    v1:{sum:"A Simple / Full switch in Settings. New vaults start in Simple: Journal, Next and Projects in the sidebar, one reading per view, no line tools and no Present. Full is today's app.",
+      why:["The smallest build: one flag hides existing UI.","Easy to explain: turn on Full when you want more."],
+      changes:["PREF <code>ui.level</code> simple | full; <code>body.simple</code> hides <code>.vseg</code>, line tools, Present and small nav items.","Settings › Styles: Simple / Full as a pick list (P3).","Existing vaults default to Full."],
+      cost:"Low", risk:"A mode switch is the jarring jump the brief warns against: 14 tools appear at once, and people who stay in Simple never find Full by use."},
+    v2:{sum:"Reveal by use. What you type unlocks the tool for it: <code>@context</code> brings contexts into Next, <code>[[link]]</code> brings Pages, a step under a task makes it a project, <code>---</code> on a page brings Present. Each tool arrives with a one-line note and can be hidden from that note.",
+      why:["No modes: the app grows exactly as fast as its user.","The trigger is the user's own action, so the new thing is never a mystery.","Grows the existing <code>when:</code> rule and the coach strip (P8).","Power users lose nothing: anything with data already shows."],
+      changes:["A reveal table <code>{feature, condition, note}</code> for sidebar items, view readings (Calendar once a date exists, Board once a list has 10+ items), line tools and Present (page has <code>---</code>).","An arrival note (<code>.navsay</code> / <code>.hint</code>) with Got it and Hide this (Hide writes <code>hide::</code> for them).","Coach strip: later optional steps “Give a task steps”, “Link a page”, “Present a page”.","Settings › Sidebar lists hidden items, so anything can be shown early."],
+      cost:"Medium", risk:"The reveal rules need tests per trigger, and a vault opened on a new device must reveal from its data, not from a stored level."},
+    v3:{sum:"A visible ladder: Lists → Organise (GTD) → Outline → Present. Each level is turned on from a Your toolkit card, with a 30-second tour of what it adds.",
+      why:["The user always knows what exists and what comes next.","Each level is a coherent story with its own help topic and tour."],
+      changes:["A toolkit card on Today and in Settings: four levels with Turn on and Tour.","The level gates the sidebar, readings, line tools and Present.","Tours reuse the tour project and the What's new animations."],
+      cost:"High", risk:"Feels like a game, and levels are still modes. Mixed needs (Lists plus Present, no GTD) do not fit a ladder."},
+  },
+},
+{
+  id:"flow", title:"Tasks, capture & toolbars", q:"Is there one obvious way to add, find and act on a task?",
+  mat:true, defView:"next", rec:"v2",
+  recWhy:"V2 adds the task where you are looking, as To Do does. It gives rows the order CLAUDE.md already asks for (tick · context · title), shows metadata only when it matters, and opens details where To Do users expect them. The N key keeps the quick inbox capture GTD needs.",
+  findings:[
+    "Top bar: Back, Forward, capture, Search, theme, Help and area, seven controls. The theme is a set-once preference in the most valuable strip of the screen.",
+    "The area button (Work ▾) shows even when there is only one area.",
+    "Next's switch reads List · Board · Calendar · List contexts · Sort contexts, plus Filter and sort. “List” and “List contexts” side by side are ambiguous.",
+    "Capture says “Enter adds to today” even while you look at a project or a context, so the task lands somewhere other than where you are.",
+    "Rows put project and due on a second line for every task, routine or not.",
+    "Details open in a task panel from ⋯; To Do users expect a click to open the details on the right.",
+  ],
+  versions:{
+    cur:{sum:"A top bar with capture on every view except the Journal, a 5-reading switch on Next, two-line rows.",
+      why:["Capture is one key (N) from anywhere.","Every reading is one click away."],
+      cons:["Seven top-bar controls.","Where a task lands is not where you are."]},
+    v1:{sum:"The theme leaves the top bar (Settings › Styles, plus a shortcut). The area button hides when there is one area. Next's readings become List · Board · Calendar, with Contexts in a ▾.",
+      why:["Removes the two least-used top-bar controls.","One switch, one meaning: readings only (P15)."],
+      changes:["Hide <code>#btnTheme</code> by default; keep its shortcut and Styles.","Hide <code>#spacesBtn</code> when there is one area.","<code>viewSeg('next')</code>: the contexts readings go into a small menu."],
+      cost:"Low", risk:"Rows and capture stay as they are."},
+    v2:{sum:"Add where you are: every list starts with “+ Add a task”, and the task lands in that list, project or context. The top bar becomes Back, Forward, one wide “Search or go to… /” and Help. Rows read tick · context · title, with project and dates only when they matter. Click a task to see its details on the right.",
+      why:["The To Do convention: add at the top of the list you are looking at, so there is no question where it lands.","The order CLAUDE.md asks for: <code>.tick</code>, <code>.chip.ctx</code>, verb-first title.","Management by exception in the row: late and waiting stand out; routine metadata shows on hover or focus.","One details pane, one place to edit: <code>showTaskDetail</code> already exists.","Power syntax (@, [[ ]], dates) still works in the add row, so nothing is lost."],
+      changes:["<code>addRow(view)</code> at the top of Next, Projects, a project page and a context page; the target is the list in view.","Top bar: drop the capture field; N focuses the add row of the current view (or Today's inbox from anywhere else).","Rows: <code>.tick</code> · <code>.chip.ctx</code> · title; a meta line only for exceptions; project on hover, focus or Review mode.","A click on the title opens <code>showTaskDetail</code> in <code>#pagePane</code>; Escape closes.","Switch: at most 3 readings, the rest under ⋯."],
+      cost:"Medium", risk:"Quick capture to the inbox from anywhere must stay (N), or GTD's collect step suffers."},
+    v3:{sum:"No top bar. One command line at the bottom does everything: type to add, / to search, > to go to a place, ! for commands. Rows are tick and title only; everything else lives in the details pane.",
+      why:["One input to learn; keyboard-first for power users.","The calmest possible screen: just the list."],
+      changes:["A command line replaces <code>header.top</code>.","Prefix grammar: none = add, / = search, > = go, ! = command.","Rows: <code>.tick</code> + title; everything else in the details."],
+      cost:"High", risk:"Hidden grammar makes people think. Touch users lose visible Back, Forward and Help, and the installed app has no browser chrome."},
+  },
+},
+{
+  id:"move", title:"Switching from Microsoft To Do", q:"Can a To Do user bring their lists over and feel at home within five minutes?",
+  mat:false, defView:"today", rec:"v2",
+  recWhy:"V2 gives the first win (my lists are here) before any setup question. It shows what it found and lets the user say what each list means (P5, P7), then lands on the Today/Lists home from Menu V2, which looks like home to a To Do user.",
+  findings:[
+    "There is no way to bring To Do lists in. The importers read Org files (<code>45-org-import</code>) and outliner vaults (#458), not To Do.",
+    "The first words are vault, folder, Journal and Next. None of them is My Day, Important, Planned or Tasks.",
+    "Getting started asks who you are and where the files live before the first task. To Do lets you type a task within two seconds.",
+    "Data starts in “browser only”, while To Do users expect their tasks on every device. That risk is one grey footer line.",
+  ],
+  versions:{
+    cur:{sum:"A Getting started strip on the Journal: Who are you, Where the files live, Add your first task.",
+      why:["Short, and each step can be skipped."],
+      cons:["No import: a To Do user starts from zero.","Setup questions before the first task."]},
+    v1:{sum:"A welcome card offers Start empty, Bring my To Do lists, or Open a folder. One glossary line maps the names: Today = My Day, Next = what you can do now, Projects = lists with a goal.",
+      why:["Speaks the newcomer's language once, then gets out of the way.","Import is a button, not a hunt."],
+      changes:["A welcome card on an empty vault.","An importer: paste a list (one task per line, indented = steps) or a CSV from Outlook Tasks.","Add the glossary line to help topic <code>start</code>."],
+      cost:"Low", risk:"After import, lists land as pages with no say in what each one becomes."},
+    v2:{sum:"“Coming from Microsoft To Do?” Three steps: bring your lists (paste or CSV), check what each one becomes, then land on Today with your lists in the sidebar. Name and folder wait until there is something to save.",
+      why:["Detect, then ask (P5): the app shows what it found and the user says what each list means. Nothing is preselected.","Tasks first, setup later: the first win comes before any question.","Lands on Menu V2 (Today, Next, Lists), so it looks like home.","Never touches their To Do (P7)."],
+      changes:["An import wizard with one main button and Back on every step (P17).","Mapping: list → List / Project / Area (pick); steps → sub-tasks; due → Due; reminder → reminder; Important → ★ (kept as a tag); notes → a note line; completed → done (optional).","Coach strip: Who and Where move after the first import or task. Where becomes a Needs you item if data is still browser-only after day one.","Toast: “Brought in 46 tasks in 5 lists. Your To Do is unchanged.”"],
+      cost:"Medium", risk:"To Do has no export of its own. Its lists sync to Outlook Tasks, which classic Outlook can export as CSV, and pasting a list works everywhere. Check both formats before building."},
+    v3:{sum:"A To Do mode: the app opens with My Day, Important, Planned, Tasks and your lists, worded as in To Do. A quiet card offers GroupToDo mode (projects, contexts, outlines, slides) when you are ready.",
+      why:["Nothing to relearn in the first weeks.","One clear step up when ready."],
+      changes:["An alternative sidebar and label set behind a vault setting.","Smart lists: Important (★), Planned (has a due date).","A switch card with a short tour."],
+      cost:"High", risk:"Two names for every place breaks P10 (one place, one name); help, tests and screenshots double. A mode switch again."},
+  },
+},
+];
+
+/* ============================================================
+   State
+   ============================================================ */
+const KEY = "gtd-ux-review-v1";
+const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+const S = {
+  step: saved.step || 0,
+  ver: saved.ver || {},
+  dec: saved.dec || {},
+  theme: saved.theme || "paper",
+  combine: saved.combine || false,
+  mat: 0, view: null, ticks: {}, folds: {}, dismissed: {}, pane: null, wiz: 0, palette: false, full: false, adding: false,
+};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({step:S.step, ver:S.ver, dec:S.dec, theme:S.theme, combine:S.combine})); } catch {} };
+const area = () => AREAS[S.step];
+const verOf = a => S.ver[a.id] || "cur";
+const pickOf = id => (S.dec[id] || {}).pick || "";
+
+/* ============================================================
+   Sidebars
+   ============================================================ */
+function navCur(mat) {
+  const n = (a, b, c) => [a, b, c][mat];
+  const L = [
+    {id:"today", ic:"sun", label:"Journal", cnt: mat ? 3 : "", hot:true},
+    {id:"next", ic:"bolt", label:"Next", cnt:n(2,18,42), chev:true},
+    {id:"waiting", ic:"hourglass", label:"Waiting for", cnt:n("",15,23), chev:!!mat},
+  ];
+  if (mat >= 1) L.push({id:"chat", ic:"chat", label:"Chat"});
+  L.push({id:"projects", ic:"flag", label:"Projects", cnt:n(1,10,24)});
+  if (mat === 2) L.push({id:"review", ic:"cal", label:"Weekly review", cnt:"•"});
+  L.push({id:"people", ic:"person", label:"People", cnt:n("",11,64)}, {id:"orgs", ic:"org", label:"Organisations", cnt:n("",11,31)});
+  if (mat === 2) L.push({id:"chores", ic:"repeat", label:"Chores"});
+  L.push("sep");
+  if (mat === 2) L.push({id:"book", ic:"pencil", label:"Book"}, {id:"trackers", ic:"trend", label:"Trackers", small:1});
+  L.push({id:"horizons", ic:"horizons", label:"Horizons", small:1}, {id:"pages", ic:"page", label:"Pages", cnt:n(3,66,412)}, {id:"routines", ic:"checklist", label:"Routines", small:1});
+  L.push("grow");
+  return {search:true, items:L, foot:"cur"};
+}
+function navV1(mat) {
+  const L = [
+    {id:"today", ic:"sun", label:"Journal", cnt: mat ? 3 : "", hot:true},
+    {id:"next", ic:"bolt", label:"Next", cnt:[2,18,42][mat], q:1},
+  ];
+  if (mat) L.push({id:"waiting", ic:"hourglass", label:"Waiting for", cnt:[0,15,23][mat], q:1});
+  if (mat) L.push({id:"chat", ic:"chat", label:"Chat"});
+  L.push({id:"projects", ic:"flag", label:"Projects", cnt:[1,10,24][mat], q:1});
+  if (mat === 2) L.push({id:"review", ic:"cal", label:"Weekly review", cnt:"due", hot:true});
+  L.push({id:"people", ic:"person", label:"People", cnt:[0,11,64][mat] || "", q:1});
+  L.push("sep", {id:"pages", ic:"page", label:"Pages", cnt:[3,66,412][mat], q:1});
+  const more = [{id:"horizons", ic:"horizons", label:"Horizons"}, {id:"routines", ic:"checklist", label:"Routines"}, {id:"history", ic:"history", label:"History"}];
+  if (mat === 2) more.push({id:"chores", ic:"repeat", label:"Chores"}, {id:"book", ic:"pencil", label:"Book"}, {id:"trackers", ic:"trend", label:"Trackers"});
+  L.push({fold:"more1", label:"More", kids:more}, "grow");
+  return {search:true, items:L, foot: mat === 2 ? "saved" : "warn"};
+}
+function navV2(mat, opt = {}) {
+  const dots = opt.dots !== false;
+  const lists = opt.lists || (mat === 0 ? [["Groceries",4]] : mat === 1 ? [["Kitchen renovation",5],["Website redesign",3],["Groceries",4]] : [["Kitchen renovation",5],["Website redesign",3],["Quarterly report",2],["Groceries",4]]);
+  const L = [
+    {id:"today", ic:"sun", label:"Today", cnt: mat ? 3 : "", hot:true},
+    {id:"next", ic:"bolt", label:"Next", cnt:[2,18,42][mat], q:1},
+  ];
+  if (mat >= 1) {
+    L.push({id:"waiting", ic:"hourglass", label:"Waiting for", cnt:2, q:1, isNew: dots && mat === 1});
+    if (dots && mat === 1 && !S.dismissed.w) L.push({say:"Appeared because you are waiting on Anna.", key:"w"});
+    L.push({id:"projects", ic:"flag", label:"Projects", cnt:[1,10,24][mat], q:1});
+    if (mat === 2) L.push({id:"review", ic:"cal", label:"Weekly review", cnt:"due", hot:true});
+    L.push({id:"people", ic:"person", label:"People", cnt:[0,11,64][mat], q:1, isNew: dots && mat === 1});
+  }
+  L.push({head:"Lists"});
+  lists.forEach(([nm, c]) => L.push({id:"list:" + nm, ic:"list", label:nm, cnt:c, q:1}));
+  L.push({id:"newlist", ic:"plus", label:"New list", small:1});
+  if (mat === 2) {
+    L.push({fold:"more2", label:"More", isNew: dots, kids:[
+      {id:"orgs", ic:"org", label:"Organisations"}, {id:"pages", ic:"page", label:"Pages"},
+      {id:"horizons", ic:"horizons", label:"Horizons"}, {id:"routines", ic:"checklist", label:"Routines"},
+      {id:"trackers", ic:"trend", label:"Trackers"}, {id:"book", ic:"pencil", label:"Book"}, {id:"history", ic:"history", label:"History"}]});
+  }
+  L.push("grow");
+  return {search: mat > 0, items:L, foot: mat === 2 ? "saved" : "warn"};
+}
+function navV3(mat) {
+  const L = [];
+  if (mat >= 1) L.push({id:"needs", ic:"alert", label:"Needs you", cnt:3, hot:true, exc:1});
+  L.push({id:"today", ic:"sun", label:"Today"});
+  if (mat >= 1) L.push({id:"next", ic:"bolt", label:"Next"});
+  L.push({id:"lists", ic:"list", label:"Lists"});
+  if (mat === 2) L.push("sep", {id:"list:Kitchen renovation", ic:"flag", label:"Kitchen renovation", small:1}, {id:"book", ic:"pencil", label:"Book", small:1});
+  L.push("grow");
+  if (mat >= 1) L.push({id:"everything", ic:"grid", label:"Everything", kbd:"/"});
+  return {search:false, items:L, foot:"gear"};
+}
+function navSimple() {
+  return {search:false, items:[{id:"today", ic:"sun", label:"Journal"}, {id:"next", ic:"bolt", label:"Next"}, {id:"projects", ic:"flag", label:"Projects"}, "grow"], foot:"warn"};
+}
+function navToDo() {
+  const L = [{id:"today", ic:"sun", label:"My Day"}, {id:"important", ic:"star", label:"Important", cnt:4, q:1},
+    {id:"planned", ic:"cal", label:"Planned", cnt:9, q:1}, {id:"tasks", ic:"home", label:"Tasks", cnt:21, q:1}, "sep"];
+  TODO_LISTS.forEach(([nm, c]) => L.push({id:"list:" + nm, ic:"list", label:nm, cnt:c, q:1}));
+  L.push({id:"newlist", ic:"plus", label:"New list", small:1}, "grow");
+  return {search:true, items:L, foot:"warn"};
+}
+function navFor(ver, mat, opt) {
+  return ver === "v1" ? navV1(mat) : ver === "v2" ? navV2(mat, opt) : ver === "v3" ? navV3(mat) : navCur(mat);
+}
+
+function navItemHTML(x) {
+  const act = S.view === x.id ? " active" : "";
+  const cls = "nav-item" + act + (x.small ? " small" : "") + (x.isNew ? " new" : "") + (x.exc ? " exc" : "") + (x.dim ? " dim" : "") + (x.sub ? " sub" : "");
+  let cnt = "";
+  if (x.cnt !== undefined && x.cnt !== "" && x.cnt !== 0) cnt = `<span class="cnt${x.hot ? " hot" : ""}${x.q && !x.hot ? " q" : ""}">${x.cnt}</span>`;
+  const chev = x.chev ? `<span class="chev">›</span>` : "";
+  const kb = x.kbd ? `<kbd>${x.kbd}</kbd>` : "";
+  return `<button class="${cls}" data-go="${x.id}"${x.isNew ? ' title="New here"' : ""}><span class="ic">${svg(x.ic)}</span><span class="lbl">${x.label}</span>${chev}${cnt}${kb}</button>`;
+}
+function sideHTML(nav) {
+  let h = `<div class="m-brand"><span class="logo">G</span><span><b>GroupToDo</b><small>v1.218</small></span><span class="me" aria-label="Your page">ME</span></div>`;
+  if (nav.search) h += `<div class="m-search"><span>Search…</span><kbd>/</kbd></div>`;
+  h += `<nav class="nav" aria-label="Places">`;
+  for (const x of nav.items) {
+    if (x === "sep") h += `<div class="nav-sep"></div>`;
+    else if (x === "grow") h += `<div class="nav-grow"></div>`;
+    else if (x.head) h += `<div class="nav-head">${x.head}</div>`;
+    else if (x.say) h += `<div class="navsay">${x.say}<br><button data-act="dismiss:${x.key}">Got it</button><button data-act="dismiss:${x.key}">Hide this</button></div>`;
+    else if (x.fold) {
+      const open = !!S.folds[x.fold];
+      h += `<button class="nav-item small${x.isNew ? " new" : ""}" data-fold="${x.fold}" aria-expanded="${open}"><span class="ic">${open ? "▾" : "›"}</span><span class="lbl">${x.label}</span><span class="cnt">${x.kids.length}</span></button>`;
+      if (open) h += x.kids.map(k => navItemHTML(Object.assign({}, k, {small:1, sub:1}))).join("");
+    } else h += navItemHTML(x);
+  }
+  h += `</nav><div class="m-foot">`;
+  if (nav.foot === "cur") h += `<div class="syncrow"><span><i class="dot"></i>browser only – no files</span><span>⏱ History</span></div>` + navItemHTML({id:"settings", ic:"gear", label:"Settings", small:1});
+  else if (nav.foot === "warn") h += `<button class="warnrow" data-go="settings"><b>⚠ Only in this browser</b><span>Pick a folder to keep your tasks safe. <u>Choose folder</u></span></button>` + navItemHTML({id:"settings", ic:"gear", label:"Settings", small:1});
+  else if (nav.foot === "saved") h += `<div class="syncrow"><span><i class="dot"></i>Saved</span></div>` + navItemHTML({id:"settings", ic:"gear", label:"Settings", small:1});
+  else if (nav.foot === "gear") h += `<div class="gearonly"><span><i class="dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px"></i>Saved</span><button class="tbtn" data-go="settings" aria-label="Settings" style="width:28px;height:28px">${svg("gear")}</button></div>`;
+  return h + `</div>`;
+}
+
+/* ============================================================
+   Top bars
+   ============================================================ */
+function topCur(view, opt = {}) {
+  if (view === "today" && !opt.always) return `<header class="m-top ghost"><button class="tbtn off" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button></header>`;
+  return `<header class="m-top"><button class="tbtn" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button>
+    <label class="capture">＋ <span class="ph">Add a task. Try: “Call Mia about the VAT @phone tomorrow”</span><kbd>N</kbd></label>
+    <button class="tbtn" aria-label="Search">${svg("search")}</button><button class="tbtn" aria-label="Light or dark">◐</button>
+    <button class="help-btn">? Help</button>${opt.noArea ? "" : `<button class="spacesbtn"><span class="sq">W</span>Work ▾</button>`}</header>`;
+}
+function topV1(view, mat) {
+  return `<header class="m-top"><button class="tbtn" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button>
+    <label class="capture">＋ <span class="ph">Add a task. Try: “Call Mia about the VAT @phone tomorrow”</span><kbd>N</kbd></label>
+    <button class="tbtn" aria-label="Search">${svg("search")}</button><button class="help-btn">? Help</button>
+    ${mat === 2 ? `<button class="spacesbtn"><span class="sq">W</span>Work ▾</button>` : ""}</header>`;
+}
+function topV2(view, mat) {
+  return `<header class="m-top"><button class="tbtn" aria-label="Back">${svg("back")}</button><button class="tbtn off" aria-label="Forward">${svg("fwd")}</button>
+    <label class="capture">${svg("search")} <span class="ph">Search or go to…</span><kbd>/</kbd></label>
+    <button class="help-btn">?</button>${mat === 2 ? `<button class="spacesbtn"><span class="sq">W</span>Work ▾</button>` : ""}</header>`;
+}
+
+/* ============================================================
+   Rows
+   ============================================================ */
+const isDone = id => !!S.ticks[id];
+function rowCur(t) {
+  const meta = [t.proj, t.due ? `<span class="${t.late ? "late" : "dtoday"}">${t.due}</span>` : ""].filter(Boolean).join(" · ");
+  const ctx = t.ctx ? ` <span class="ctxw">@${t.ctx}</span>` : "";
+  return `<div class="task${isDone(t.id) ? " done" : ""}"><button class="circ${t.doing ? " doing" : ""}" data-tick="${t.id}" aria-label="Done"></button>
+    <div class="tt">${fmt(t.t)}${ctx}${meta ? `<div class="meta">${meta}</div>` : ""}</div></div>`;
+}
+function rowV2(t, mat, opt = {}) {
+  const ctx = t.ctx && mat > 0 && !opt.noCtx ? `<span class="chip ctx">@${t.ctx}</span>` : "";
+  const exc = t.late ? `<span class="chip lt">${t.due.replace("Due ", "Late · ")}</span>` : (t.due === "Due today" && opt.showToday ? `<span class="chip q">Today</span>` : "");
+  const q = t.proj ? `<span class="qmeta">${t.proj}${t.due && !t.late ? " · " + t.due : ""}</span>` : "";
+  return `<div class="task${isDone(t.id) ? " done" : ""}"><button class="circ${t.doing ? " doing" : ""}" data-tick="${t.id}" aria-label="Done"></button>
+    ${ctx}<button class="ttl" data-pane="${t.id}">${plain(t.t)}</button>${q}${exc}</div>`;
+}
+function rowV3(t) {
+  return `<div class="task${isDone(t.id) ? " done" : ""}"><button class="circ" data-tick="${t.id}" aria-label="Done"></button><button class="ttl" data-pane="${t.id}">${plain(t.t)}</button>${t.late ? `<span class="chip lt">Late</span>` : ""}</div>`;
+}
+function rowJournal(t) {
+  return `<div class="jrow${isDone(t.id) ? " done" : ""}"><span class="statepill">TO DO</span><div class="tt"><span>${fmt(t.t)}${t.ctx ? ` <span class="ctxw">@${t.ctx}</span>` : ""}</span>${t.proj ? `<span class="projcap">${t.proj}</span>` : ""}</div>${t.late ? `<span class="chip lt">Due yesterday</span>` : ""}<span class="dots">⋯</span></div>`;
+}
+function addRow(where) {
+  if (S.adding) return `<div class="addrow typing">${svg("plus")} <span>Ask Anna for the revised quote @email fri<span style="border-left:2px solid var(--accent);margin-left:1px"></span></span><span class="chip q" style="margin-left:auto">→ ${where}</span></div>`;
+  return `<button class="addrow" data-act="adding">${svg("plus")} <span>Add a task</span><span class="ph" style="margin-left:auto;font-size:12px">lands in ${where}</span></button>`;
+}
+
+/* ============================================================
+   Views
+   ============================================================ */
+function journalCur(mat, opt = {}) {
+  const tasks = mat ? TASKS.filter(t => t.today) : DAY1.filter(t => t.today);
+  const late = mat ? 1 : 0;
+  return `<div class="wrap"><div class="vhead" style="margin-top:14px"><h1>${opt.title || "Tuesday 24 Nov"}</h1><span class="sub">‹ ▦ ›</span><span class="push"></span>
+    ${opt.noArea ? "" : `<button class="hbtn"><span class="sq" style="display:inline-grid;width:14px;height:14px;font-size:8px;vertical-align:-2px">W</span> Work ▾</button>`}<button class="hbtn">View ▾</button>${opt.noPresent ? "" : `<button class="hbtn">▶ Present ▾</button><button class="hbtn link">Focus</button>`}<button class="tbtn" style="width:28px;height:28px">◐</button></div>
+    <div class="duebar"><span class="dt on">▾ Due today &amp; late</span><small>${tasks.length} open · 0 done${late ? ` · <b class="late">1 late</b>` : ""}</small><span class="dt">› Next 7 days <small>2 open</small></span><span class="dt">› This week</span></div>
+    ${opt.ticks ? tasks.map(t => rowCur(Object.assign({}, t, {ctx: mat ? t.ctx : ""}))).join("") : tasks.map(rowJournal).join("")}
+    <div class="jsec"><span class="spdot"></span>WORK <b>Journal</b></div>
+    ${mat ? `<div class="bul"><span class="statepill">TO DO</span> Reply to the parking email <span class="ctxw">@computer</span></div><div class="bul">Lunch with <span class="wl">Mia</span> – she wants the report a week early</div><div class="bul">Idea for <span class="wl">Website redesign</span>: a short video on the front page</div>` : `<div class="bul">Remember to water the plants</div>`}
+    <div class="capnew">+ Click here to capture a new thought…</div>
+    ${opt.foldRefs ? `<div class="linkrefs">› Linked references</div>` : `<div class="linkrefs">› Linked references &nbsp;${mat ? 44 : 2}</div>`}</div>`;
+}
+function todayV2(mat) {
+  const tasks = mat ? TASKS.filter(t => t.today) : DAY1.filter(t => t.today);
+  let band = "";
+  if (mat >= 1) {
+    const rows = [`<div class="nrow"><span class="why late">Late 1 day</span>Call Bob about the tiles<button class="hbtn act" data-tick="t1">Do it</button></div>`,
+      `<div class="nrow"><span class="why" style="color:var(--warn)">Waiting 9 days</span>Anna · Revised quote<button class="hbtn act">Nudge Anna</button></div>`];
+    if (mat === 2) rows.push(`<div class="nrow"><span class="why" style="color:var(--accent)">Review due</span>Weekly review · last done 9 days ago<button class="hbtn act">Start review</button></div>`);
+    band = `<div class="needs"><h3>Needs you · ${rows.length}</h3>${rows.join("")}</div>`;
+  } else band = `<div class="calm">✓ Nothing late or waiting. A calm day.</div>`;
+  return `<div class="wrap"><div class="vhead"><h1>Today</h1><span class="sub">Tue 24 Nov · ‹ ›</span><span class="push"></span><button class="hbtn">View ▾</button></div>
+    ${band}
+    <div class="section"><h3>My day <span class="n">${tasks.length}</span></h3><div class="card">${addRow("Today")}${tasks.map(t => rowV2(t, mat)).join("")}</div></div>
+    <details class="section" style="margin-top:14px"><summary class="foldline">› Coming up · ${mat ? 4 : 1}</summary><div class="card">${(mat ? TASKS.filter(t => !t.today).slice(0, 4) : DAY1.filter(t => !t.today)).map(t => rowV2(t, mat)).join("")}</div></details>
+    <div class="section"><h3>Notes</h3>
+    ${mat ? `<div class="bul">Lunch with <span class="wl">Mia</span> – she wants the report a week early</div><div class="bul">Idea for <span class="wl">Website redesign</span>: a short video on the front page</div>` : `<div class="bul">Remember to water the plants</div>`}
+    <div class="capnew" style="padding-left:16px">Write a note…</div></div></div>`;
+}
+function todayV3(mat) {
+  const top = mat ? TASKS[0] : DAY1[1];
+  const more = mat ? [TASKS[1], TASKS[2]] : [DAY1[0], DAY1[2]];
+  const why = mat ? "Late since yesterday, and you are by the phone (@phone)." : "Due today; the others can wait.";
+  return `<div class="wrap" style="max-width:560px"><div class="vhead"><h1>Now</h1><span class="sub">Tue 24 Nov</span></div>
+    <div class="focus1${isDone(top.id) ? " done" : ""}"><div class="lab">Do this now</div><div class="big"><button class="circ" data-tick="${top.id}" aria-label="Done"></button>${plain(top.t)}</div><div class="whyp">Why this one: ${why}</div></div>
+    <div class="section"><h3>Then</h3><div class="card">${more.map(rowV3).join("")}</div></div>
+    ${mat ? `<p class="sentence"><b>Needs you:</b> 1 late task, Anna's quote is 9 days overdue${mat === 2 ? ", and the weekly review is due" : ""}. <a class="wl" href="#" data-go="needs">See them</a></p>` : `<p class="sentence">Nothing late or waiting.</p>`}
+    <button class="hbtn" style="margin-top:6px">Show all ${mat ? 18 : 4} ▸</button> <button class="hbtn link">Open the journal</button></div>`;
+}
+function journalV1(mat) { return journalCur(mat, {ticks:true, noArea: mat < 2, noPresent:true, foldRefs:true}); }
+
+function nextCur(mat, opt = {}) {
+  const tasks = mat ? TASKS : DAY1;
+  const groups = {};
+  tasks.forEach(t => (groups[t.ctx || "anywhere"] = groups[t.ctx || "anywhere"] || []).push(t));
+  const seg = opt.seg || ["List", "Board", "Calendar", "List contexts", "Sort contexts"];
+  return `<div class="wrap"><div class="vhead"><h1>Next</h1><span class="push"></span>${opt.noFilter ? "" : `<button class="hbtn">Filter ▾</button><span class="sub">↓</span>`}
+    <div class="vseg">${seg.map((s, i) => `<button aria-pressed="${i === 0}">${s}</button>`).join("")}</div></div>
+    <div class="filt">Filter next actions</div>
+    <div class="card">${Object.entries(groups).map(([c, ts]) => `<div class="grp">${c === "anywhere" ? "Anywhere" : "@" + c}<small>${ts.length}</small></div>` + ts.map(rowCur).join("")).join("")}</div></div>`;
+}
+function nextV2(mat) {
+  const tasks = mat ? TASKS : DAY1;
+  const groups = {};
+  tasks.forEach(t => (groups[t.ctx || "anywhere"] = groups[t.ctx || "anywhere"] || []).push(t));
+  const seg = mat === 0 ? "" : `<div class="vseg"><button aria-pressed="true">List</button><button aria-pressed="false">Board</button>${mat === 2 ? `<button aria-pressed="false">Calendar</button>` : ""}<button aria-pressed="false" aria-label="More readings">⋯</button></div>`;
+  const body = mat === 0
+    ? `<div class="card">${addRow("Next")}${tasks.map(t => rowV2(t, mat, {showToday:true})).join("")}</div>`
+    : `<div class="card">${addRow("Next")}${Object.entries(groups).map(([c, ts]) => `<div class="grp">@${c}<small>${ts.length}</small></div>` + ts.map(t => rowV2(t, mat, {noCtx:true})).join("")).join("")}</div>`;
+  return `<div class="wrap"><div class="vhead"><h1>Next</h1><span class="sub">what you can do now</span><span class="push"></span>${seg}</div>${body}</div>`;
+}
+function nextV3(mat) {
+  const tasks = mat ? TASKS : DAY1;
+  return `<div class="wrap"><div class="vhead"><h1>Next</h1></div><div class="card">${tasks.map(rowV3).join("")}</div></div>`;
+}
+function detailPane(id) {
+  const t = TASKS.concat(DAY1).find(x => x.id === id);
+  if (!t) return "";
+  return `<div class="detail"><div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" style="color:var(--fg3);font-size:12px">${t.proj || "Today"}</span><button class="tbtn" data-act="closepane" aria-label="Close" style="width:26px;height:26px">✕</button></div>
+    <h2>${plain(t.t)}</h2>
+    <div class="fld"><span>Status</span><span>To do ▾</span></div>
+    <div class="fld"><span>Context</span><span class="ctxw">${t.ctx ? "@" + t.ctx : "+ Add"}</span></div>
+    <div class="fld"><span>Due</span><span class="${t.late ? "late" : ""}">${t.due ? t.due.replace("Due ", "") : "+ Add"}</span></div>
+    <div class="fld"><span>Starts</span><span style="color:var(--accent)">+ Add</span></div>
+    <div class="fld"><span>Repeats</span><span>Never ▾</span></div>
+    <div class="fld"><span>Project</span><span>${t.proj || "+ Add"}</span></div>
+    <div style="margin-top:12px;font-size:13px;color:var(--fg3)">Notes…</div></div>`;
+}
+
+function projectsCur(mat) {
+  const ps = mat ? PROJECTS : PROJECTS.slice(0, 1).map(p => Object.assign({}, p, {nm:"Tour: get to know GroupToDo", late:0, out:"You know your way around", av:[]}));
+  return `<div class="wrap"><div class="vhead"><h1>Projects</h1><span class="sub">What you have committed to finishing</span><span class="push"></span><button class="hbtn link">+ New project</button>
+    <div class="vseg"><button aria-pressed="true">List</button><button>Board</button><button>Timeline</button><button>Report</button><button>Weekly review</button></div></div>
+    <div class="fbar"><span class="fchip on">Active ${ps.length}</span><span class="fchip">Waiting for 3</span><span class="fchip">Someday/Maybe 4</span><span class="fchip">Completed 2</span><span class="fchip">All 20</span></div>
+    ${ps.map(p => `<div class="pcard"><h4>${p.nm}</h4><div class="st">${p.open} open${p.done ? " · " + p.done + " done" : ""}${p.late ? ` <span class="chip lt">late</span>` : ""}</div>
+      <div class="pbar"><i style="width:${Math.round(100 * p.done / (p.open + p.done))}%"></i></div>
+      <div class="ln">${svg("bolt")} “${p.nx}”</div><div class="ln">✓ ${p.out}</div>${p.due ? `<div class="ln">${svg("cal")} ${p.due}</div>` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span>${p.av.map(([i, c]) => `<span class="ava" style="background:${c}">${i}</span>`).join("")}</span><button class="hbtn">View tasks</button></div></div>`).join("")}</div>`;
+}
+function projectsV2(mat) {
+  return `<div class="wrap"><div class="vhead"><h1>Projects</h1><span class="push"></span><div class="vseg"><button aria-pressed="true">List</button><button>Board</button><button aria-label="More readings">⋯</button></div></div>
+    <div class="card">${addRow("Projects")}${PROJECTS.map(p => `<div class="prow"><span class="nm">${p.nm}<div class="nx">${svg("bolt")} ${p.nx}</div></span>
+      ${p.late ? `<span class="chip lt">1 late</span>` : ""}${p.stale ? `<span class="chip wt">Review: 3 weeks</span>` : ""}<span class="frac">${p.done}/${p.open + p.done}</span></div>`).join("")}</div></div>`;
+}
+function waitingView() {
+  return `<div class="wrap"><div class="vhead"><h1>Waiting for</h1></div><div class="card">${WAITS.map(w => `<div class="gen-row"><span class="avb" style="background:${w.over ? "var(--late)" : "var(--doing)"}">${w.who.slice(0, 2).toUpperCase()}</span><span><b>${w.who}</b> · ${w.t}<div class="sub" style="font-size:12px;color:var(--fg3)">${w.proj}</div></span>${w.over ? `<span class="chip lt" style="margin-left:auto">${w.days} days</span>` : `<small>${w.days} days</small>`}</div>`).join("")}</div></div>`;
+}
+function listsView() {
+  return `<div class="wrap"><div class="vhead"><h1>Lists</h1><span class="push"></span><button class="hbtn link">+ New list</button></div><div class="card">
+    ${[["Kitchen renovation", 5, "Project"], ["Website redesign", 3, "Project"], ["Quarterly report", 2, "Project"], ["Groceries", 4, "List"], ["Home", 6, "Area"]].map(([n, c, k]) => `<button class="gen-row" style="width:100%;text-align:left" data-go="list:${n}">${svg("list")} <b>${n}</b><small>${k} · ${c} open</small></button>`).join("")}</div></div>`;
+}
+function oneList(nm, mat) {
+  const ts = TASKS.filter(t => t.proj === nm);
+  const items = ts.length ? ts : [{id:"g1", t:"Milk"}, {id:"g2", t:"Bread"}, {id:"g3", t:"Coffee"}, {id:"g4", t:"Tomatoes"}];
+  return `<div class="wrap"><div class="vhead"><h1>${nm}</h1></div><div class="card">${addRow(nm)}${items.map(t => rowV2(t, mat)).join("")}</div></div>`;
+}
+function needsView() {
+  return `<div class="wrap"><div class="vhead"><h1>Needs you</h1><span class="sub">Leaves the sidebar when all are dealt with</span></div>
+    <div class="needs"><div class="nrow"><span class="why late">Late 1 day</span>Call Bob about the tiles<button class="hbtn act" data-tick="t1">Do it</button></div>
+    <div class="nrow"><span class="why" style="color:var(--warn)">Waiting 9 days</span>Anna · Revised quote<button class="hbtn act">Nudge Anna</button></div>
+    <div class="nrow"><span class="why" style="color:var(--accent)">Review due</span>Quarterly report not reviewed for 3 weeks<button class="hbtn act">Review</button></div></div></div>`;
+}
+const GEN = {
+  people:["People", "Everyone your notes mention", [["Anna", "Kitchen renovation · 1 waiting"], ["Bob", "Builder · 2 open"], ["Mia", "Website redesign · 1 waiting"]]],
+  orgs:["Organisations", "Firms and teams", [["Tile & Stone Ltd", "Bob"], ["Northwind Print", "2 people"]]],
+  pages:["Pages", "Everything you have written", [["Kitchen renovation", "Project"], ["Meeting notes – kick-off", "Note"], ["Recipe: lentil soup", "Note"]]],
+  horizons:["Horizons", "Purpose, vision, goals, areas", [["Areas of focus", "Work · Home · Health"], ["Goals this year", "3"]]],
+  routines:["Routines", "Checklists and templates", [["Weekly review", "Every Friday"], ["Packing list", "Template"]]],
+  chat:["Chat", "Threads with the people you share with", [["Kitchen renovation", "Anna: photos attached"]]],
+  chores:["Chores", "Repeating tasks, room by room", [["Water the plants", "Every 3 days"]]],
+  book:["Book", "Chapters and scenes", [["Chapter 1", "Draft"]]],
+  trackers:["Trackers", "What you count each day", [["Sleep", "7.2 h avg"]]],
+  review:["Weekly review", "Steps · Clarify · Actions · Projects · Reflect", [["Clarify the inbox", "6 lines"], ["Check each project", "10"]]],
+  settings:["Settings", "Vault & sync, styles, sidebar", [["Vault & sync", "Only in this browser"], ["Styles", "Paper"], ["Sidebar", "7 shown"]]],
+  history:["History", "Everything that happened", [["Ticked: Buy paint", "10:42"]]],
+  important:["Important", "Tasks you starred", [["Renew passport", "★"], ["Call Bob about the tiles", "★"]]],
+  planned:["Planned", "Everything with a date", [["Pay the electricity bill", "Today"], ["Book the venue", "Fri"]]],
+  tasks:["Tasks", "Everything not in a list", [["Book a haircut", ""], ["Call the dentist", ""]]],
+  newlist:["New list", "Name it, then add tasks", []],
+};
+function genericView(id) {
+  const g = GEN[id] || [id, "", []];
+  return `<div class="wrap"><div class="vhead"><h1>${g[0]}</h1><span class="sub">${g[1]}</span></div>${g[2].length ? `<div class="card">${g[2].map(([a, b]) => `<div class="gen-row"><b>${a}</b><small>${b}</small></div>`).join("")}</div>` : `<div class="calm">This place is a stand-in for the review.</div>`}</div>`;
+}
+function palette() {
+  const items = [["sun", "Today", "Place"], ["bolt", "Next", "Place"], ["hourglass", "Waiting for", "Place"], ["flag", "Projects", "Place"], ["person", "People", "Place"], ["org", "Organisations", "Place"], ["page", "Pages", "Place"], ["horizons", "Horizons", "Place"], ["checklist", "Routines", "Place"], ["present", "Present this page", "Command"], ["gear", "Settings", "Place"]];
+  return `<div class="palette" data-act="closepal"><div class="box" data-act="noop"><input placeholder="Go to a place, page or command…" aria-label="Everything">
+    ${items.map(([i, n, k], j) => `<button class="pi${j === 0 ? " sel" : ""}" data-go="${{"Today":"today","Next":"next","Waiting for":"waiting","Projects":"projects","People":"people","Organisations":"orgs","Pages":"pages","Horizons":"horizons","Routines":"routines","Settings":"settings"}[n] || "today"}">${svg(i)} ${n}<small>${k}</small></button>`).join("")}</div></div>`;
+}
+/* the shared view switch used by most steps */
+function sharedView(view, mat, style) {
+  if (view === "next") return style === "v2" ? nextV2(mat) : nextCur(mat);
+  if (view === "projects") return style === "v2" ? projectsV2(mat) : projectsCur(mat);
+  if (view === "waiting") return waitingView();
+  if (view === "lists") return listsView();
+  if (view === "needs") return needsView();
+  if (view && view.startsWith("list:")) return oneList(view.slice(5), mat);
+  return genericView(view);
+}
+
+/* ---------- Progressive disclosure: one project page at three stages ---------- */
+function pageDemo(ver, mat) {
+  const full = ver === "cur" || (ver === "v1" && (S.full || mat > 0));
+  const level = ver === "v3" ? mat : ver === "v2" ? mat : (full ? 2 : 0);
+  let h = `<div class="wrap page">`;
+  if (ver === "cur" && mat === 0) h += `<div class="coach"><h4>Getting started</h4><div class="cstep"><span class="cb"></span>Who are you <small>your full name</small><button class="btn">Add name</button></div><div class="cstep"><span class="cb"></span>Where the files live <small>right now they live in this browser only</small><button class="btn">Choose folder</button></div><div class="cstep"><span class="cb"></span>Add your first task <small>type it in the box at the top and press Enter</small></div></div>`;
+  if (ver === "v1") h += `<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="switchx${full ? " on" : ""}" data-act="full"><span class="track"></span> ${full ? "Full" : "Simple"} — Settings › Styles</button></div>`;
+  if (ver === "v1" && full && mat === 0) h += `<div class="hint">⚠ <span>Full turned on: <b>14 tools</b> appeared at once: line tools, Present, 5 readings per view, Horizons, Routines, Pages…</span></div>`;
+  if (ver === "v3") {
+    const L = [["Lists", "Tick things off"], ["Organise", "Next, Waiting, Projects, People"], ["Outline", "Steps, pages, links"], ["Present", "Slides from any page"]];
+    const on = mat === 0 ? 1 : mat === 1 ? 2 : 4;
+    h += `<div class="toolkit">${L.map(([n, d], i) => `<div class="lvl${i < on ? " on" : ""}"><b>${i + 1}. ${n}</b><small>${d}</small><br>${i < on ? "✓ On" : i === on ? `<button class="btn" data-act="mat+">Turn on</button> <button class="btn">Tour</button>` : `<small>Later</small>`}</div>`).join("")}</div>`;
+  }
+  const title = level >= 1 ? "Kitchen renovation" : "Kitchen";
+  const presentBtn = (level >= 2 || full) && !(ver === "v3" && mat < 2) ? `<button class="hbtn" style="margin-left:auto;font-size:13px">▶ Present</button>` : "";
+  h += `<h1>${title}${presentBtn}</h1>`;
+  if (full) h += `<div class="props"><span>status:: active</span><span>area:: Home</span><span>review:: weekly</span><span>⋯</span></div>`;
+  if (level >= 1) h += `<p class="outcome"><b>Done when:</b> Kitchen ready for the family dinner</p>`;
+  if (ver === "v2" && mat === 1 && !S.dismissed.proj) h += `<div class="hint">✦ <span><b>This list is now a project</b> because “Pick the tiles” has steps. Projects keep a “done when” line and show up in Next.</span><span class="acts"><button data-act="dismiss:proj">Got it</button><button data-act="dismiss:proj">Hide this</button></span></div>`;
+  if (ver === "v2" && mat === 2 && !S.dismissed.pres) h += `<div class="hint">▶ <span><b>Present is here</b> because this page has <code>---</code> slide breaks. Press ▶ to show it as slides.</span><span class="acts"><button data-act="dismiss:pres">Got it</button><button data-act="dismiss:pres">Hide this</button></span></div>`;
+  const ctx = c => level >= 1 || full ? ` <span class="chip ctx">@${c}</span>` : "";
+  const due = d => level >= 1 || full ? ` <span class="chip ${d === "late" ? "lt" : "q"}">${d === "late" ? "Late · yesterday" : d}</span>` : "";
+  h += `<div class="card" style="padding:8px 12px">`;
+  if (level === 0 && !full) {
+    h += ["Pick the tiles", "Buy paint", "Call Bob about the tiles", "Measure the worktop"].map((t, i) => `<div class="oline"><button class="circ" data-tick="k${i}"></button>${t}</div>`).join("");
+    h += `<div class="oline" style="color:var(--accent)">${svg("plus")} Add a task</div>`;
+  } else {
+    h += `<div class="oline"><button class="circ" data-tick="k0"></button>Pick the tiles${level >= 1 || full ? ` <span class="sub" style="font-size:12px;color:var(--fg3)">1/3</span>` : ""}</div>`;
+    h += `<div class="oline l2"><button class="circ" data-tick="k01"></button>Get three samples${ctx("errands")}</div>`;
+    h += `<div class="oline l2 ${level >= 2 || full ? "focus" : ""}"><button class="circ" data-tick="k02"></button>Ask <span class="wl">Anna</span> which she likes${level >= 2 || full ? "" : ""}</div>`;
+    if (level >= 2 || full) h += `<div class="linetools"><button><b>B</b></button><button>[[ ]]</button><button>@</button><button>📅</button><button>↹</button><button>Slide layout</button><button>⋯</button></div>`;
+    h += `<div class="oline"><button class="circ" data-tick="k1"></button>Call <span class="wl">Bob</span> about the tiles${ctx("phone")}${due("late")}</div>`;
+    h += `<div class="oline"><button class="circ" data-tick="k2"></button>Buy paint${ctx("errands")}</div>`;
+    if (level >= 2 || full) h += `<div class="slidebreak">---</div><div class="oline">Budget <span class="sub" style="font-size:12px;color:var(--fg3)">table · 4 rows</span></div><div class="oline l2">Tiles 1 200 · Paint 300 · Worktop 2 100</div>`;
+    h += `<div class="oline" style="color:var(--accent)">${svg("plus")} Add a task</div>`;
+  }
+  h += `</div>`;
+  if (full) h += `<div class="linkrefs">› Linked references 7 · › Unlinked 3</div>`;
+  return h + `</div>`;
+}
+
+/* ---------- Switching from To Do ---------- */
+function moveContent(ver) {
+  if (ver === "cur") return `<div class="wrap"><div class="vhead" style="margin-top:14px"><h1>Tuesday 24 Nov</h1><span class="push"></span><button class="hbtn">View ▾</button><button class="hbtn">▶ Present ▾</button><button class="hbtn link">Focus</button></div>
+    <div class="coach"><h4>Getting started</h4><div class="cstep"><span class="cb"></span>Who are you <small>your full name</small><button class="btn">Add name</button></div><div class="cstep"><span class="cb"></span>Where the files live <small>right now they live in this browser only</small><button class="btn">Choose folder</button></div><div class="cstep"><span class="cb"></span>Add your first task <small>type it in the box at the top and press Enter</small></div></div>
+    <div class="jsec"><span class="spdot"></span>WORK <b>Journal</b></div><div class="capnew">+ Click here to capture a new thought…</div></div>`;
+  if (ver === "v1") return `<div class="welcome"><h2>Welcome to GroupToDo</h2><p>A to-do list that grows into a full system when you want it to.</p>
+    <button class="choice" data-act="toast:Pasted 3 lists, 31 tasks">${svg("list")}<span><b>Bring my To Do lists</b><small>Paste a list, or a CSV from Outlook Tasks</small></span></button>
+    <button class="choice">${svg("plus")}<span><b>Start empty</b><small>Type your first task and press Enter</small></span></button>
+    <button class="choice">${svg("page")}<span><b>Open a folder</b><small>Your tasks as plain files you own</small></span></button>
+    <div class="gloss"><b>Today</b> = My Day · <b>Next</b> = what you can do now · <b>Projects</b> = lists with a goal · <b>Waiting for</b> = what others owe you</div></div>`;
+  if (ver === "v2") {
+    if (S.wiz >= 3) return todayV2(0).replace("Remember to water the plants", "Imported from To Do: 46 tasks in 5 lists");
+    return `<div class="wrap" style="opacity:.35">${journalCur(0)}</div>`;
+  }
+  /* v3: To Do mode */
+  return `<div class="wrap"><div class="vhead"><h1>My Day</h1><span class="sub">Tuesday 24 November</span></div>
+    <div class="card">${addRow("My Day")}${DAY1.map(t => rowV3(t)).join("")}</div>
+    <div class="upcard">✦ <span>Want projects, contexts, outlines and slides? <b>GroupToDo mode</b> adds them; your lists stay as they are.</span><button class="btn">Show me</button></div></div>`;
+}
+function moveWizard() {
+  if (S.wiz === 0) return `<div class="modal"><div class="box"><div class="steps">Step 1 of 3</div><h2>Coming from Microsoft To Do?</h2><p>Bring your lists along. Nothing changes in To Do.</p>
+    <button class="choice" data-act="wiz+">${svg("list")}<span><b>Paste a list</b><small>Copy the tasks from a To Do list and paste them here</small></span></button>
+    <button class="choice" data-act="wiz+">${svg("page")}<span><b>Choose a CSV file</b><small>Exported from Outlook Tasks, where To Do lists also appear</small></span></button>
+    <div class="mfoot"><button class="hbtn link" data-act="wiz:3">Skip – start empty</button><span></span></div></div></div>`;
+  if (S.wiz === 1) return `<div class="modal"><div class="box"><div class="steps">Step 2 of 3</div><h2>Here is what we found</h2><p>Say what each list should become. You can change it later.</p>
+    <table class="maptbl">${TODO_LISTS.map(([n, c]) => `<tr><td>${n}</td><td>${c} tasks</td><td><select aria-label="${n} becomes"><option>${n === "Work" ? "Area" : n === "Holiday plans" ? "Project" : "List"}</option><option>List</option><option>Project</option><option>Area</option></select></td></tr>`).join("")}
+    <tr><td>Steps</td><td>14</td><td>sub-tasks</td></tr><tr><td>Important ★</td><td>4</td><td><select aria-label="Important becomes"><option>★ Priority tag</option><option>Leave out</option></select></td></tr><tr><td>Completed</td><td>120</td><td><select aria-label="Completed tasks"><option>Leave out</option><option>Bring as done</option></select></td></tr></table>
+    <div class="mfoot"><button class="hbtn" data-act="wiz-">◂ Back</button><button class="btn primary" data-act="wiz+">Bring in 46 tasks</button></div></div></div>`;
+  if (S.wiz === 2) return `<div class="modal"><div class="box"><div class="steps">Step 3 of 3</div><h2>Keep them safe?</h2><p>Your tasks live in this browser for now. Pick a folder (OneDrive, Dropbox…) to have them on every device. You can do this later.</p>
+    <button class="choice" data-act="wiz+">${svg("page")}<span><b>Choose a folder</b><small>Plain files you own</small></span></button>
+    <div class="mfoot"><button class="hbtn" data-act="wiz-">◂ Back</button><button class="btn primary" data-act="wiz+">Later – show my lists</button></div></div></div>`;
+  return "";
+}
+
+/* ============================================================
+   The mockup: sidebar + top + content for the current area/version
+   ============================================================ */
+function mockHTML() {
+  const a = area(), ver = verOf(a), mat = a.mat ? S.mat : 0;
+  if (!S.view) S.view = a.defView;
+  const menuPick = S.combine ? (pickOf("menu") || "cur") : "cur";
+  const menuSide = S.combine && menuPick !== "cur" ? navFor(menuPick, mat) : navCur(mat);
+  let nav, top, content, pane = "", over = "";
+
+  if (a.id === "menu") {
+    nav = navFor(ver, mat);
+    top = ver === "v3" ? topCur(S.view === "today" ? "today" : S.view, {noArea: true}) : topCur(S.view);
+    content = S.view === "today" ? journalCur(mat, ver === "v2" || ver === "v3" ? {title: "Today · Tue 24 Nov"} : {}) : sharedView(S.view, mat, "cur");
+    if (S.palette) over = palette();
+  } else if (a.id === "home") {
+    nav = menuSide;
+    if (S.view === "today") {
+      content = ver === "v1" ? journalV1(mat) : ver === "v2" ? todayV2(mat) : ver === "v3" ? todayV3(mat) : journalCur(mat);
+      top = ver === "cur" || ver === "v1" ? topCur("today") : topCur("x", {noArea: mat < 2});
+    } else { top = topCur(S.view); content = sharedView(S.view, mat, "cur"); }
+  } else if (a.id === "disc") {
+    nav = ver === "v1" ? (S.full || mat > 0 ? navCur(mat) : navSimple()) : ver === "v2" ? navV2(mat) : ver === "v3" ? navV2(mat, {dots:false}) : navCur(mat);
+    if (S.view === "page" || S.view === "today" || (S.view || "").startsWith("list:")) { content = pageDemo(ver, mat); top = ver === "cur" || (ver === "v1" && (S.full || mat > 0)) ? topCur("x") : topV2("x", mat); }
+    else { content = sharedView(S.view, mat, ver === "v2" || ver === "v3" ? "v2" : "cur"); top = topCur(S.view); }
+  } else if (a.id === "flow") {
+    nav = menuSide;
+    const v = S.view;
+    if (ver === "cur") { top = topCur(v); content = v === "today" ? journalCur(mat) : sharedView(v, mat, "cur"); }
+    else if (ver === "v1") { top = topV1(v, mat); content = v === "next" ? nextCur(mat, {seg:["List", "Board", "Calendar", "Contexts ▾"]}) : v === "today" ? journalCur(mat, {noArea: mat < 2}) : sharedView(v, mat, "cur"); }
+    else if (ver === "v2") { top = topV2(v, mat); content = v === "next" ? nextV2(mat) : v === "today" ? todayV2(mat) : sharedView(v, mat, "v2"); if (S.pane) pane = detailPane(S.pane); }
+    else { top = ""; content = v === "next" ? nextV3(mat) : v === "today" ? todayV3(mat) : sharedView(v, mat, "v2"); if (S.pane) pane = detailPane(S.pane);
+      over = `<div class="cmdbar">${svg("plus")}<span class="ph">Type to add · <kbd>/</kbd> search · <kbd>&gt;</kbd> go to · <kbd>!</kbd> command</span><kbd>Ctrl K</kbd></div>`; }
+  } else { /* move */
+    if (ver === "v3") nav = navToDo();
+    else if (ver === "v2" && S.wiz >= 3) nav = navV2(0, {dots:false, lists: TODO_LISTS});
+    else nav = ver === "v1" ? navV1(0) : navCur(0);
+    top = ver === "v2" && S.wiz >= 3 ? topV2("x", 0) : topCur("today");
+    content = S.view === "today" || S.view === "page" ? moveContent(ver) : sharedView(S.view, 0, ver === "cur" || ver === "v1" ? "cur" : "v2");
+    if (ver === "v2" && S.wiz < 3) over = moveWizard();
+    if (ver === "v2" && S.wiz === 3 && !S.dismissed.imp) over = `<div class="toast">Brought in 46 tasks in 5 lists. Your To Do is unchanged.</div>`;
+  }
+  if (S.toast) over += `<div class="toast">${S.toast}</div>`;
+  return `<aside class="m-side" aria-label="Mock sidebar">${sideHTML(nav)}</aside>
+    <div class="m-main">${top}<div class="m-work"><div class="m-content">${content}</div>${pane ? `<aside class="m-pane">${pane}</aside>` : ""}</div></div>${over}`;
+}
+
+/* ============================================================
+   Page rendering
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const STEP_LABELS = AREAS.map(a => a.title).concat("Review & export");
+
+function renderStepper() {
+  $("#stepper").innerHTML = STEP_LABELS.map((l, i) => {
+    const done = i < AREAS.length && pickOf(AREAS[i].id);
+    return `<button data-step="${i}" class="${done ? "done" : ""}"${S.step === i ? ' aria-current="step"' : ""}><span class="n"><span>${i + 1}</span></span>${l}</button>`;
+  }).join("");
+}
+function versionPanel(a) {
+  const ver = verOf(a), v = a.versions[ver];
+  const rec = a.rec === ver;
+  let h = `<h2>${VNAME[ver]}${rec ? ` <span class="star">★ Recommended</span>` : ""}</h2><p class="sum">${v.sum}</p>`;
+  if (v.cost) h += `<div class="meta-row"><span class="pillx cost-${v.cost.split(/[–-]/)[0]}">Build cost: ${v.cost}</span></div>`;
+  h += `<h3>${ver === "cur" ? "What works" : "Why (Krug / UX)"}</h3><ul>${v.why.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  if (v.cons) h += `<h3>What hurts</h3><ul>${v.cons.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  if (v.changes) h += `<h3>What changes</h3><ul>${v.changes.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  if (v.risk) h += `<div class="risk"><b>Risk:</b> ${v.risk}</div>`;
+  if (rec) h += `<div class="recwhy"><b>Why this is recommended:</b> ${a.recWhy}</div>`;
+  else h += `<div class="recwhy" style="background:var(--bg3)"><b>Recommended: ${VSHORT[a.rec]}.</b> ${a.recWhy}</div>`;
+  h += `<details class="find"${S.step === 0 && !pickOf(a.id) ? " open" : ""}><summary>What the audit found (${a.findings.length})</summary><ul>${a.findings.map(f => `<li>${f}</li>`).join("")}</ul></details>`;
+  const d = S.dec[a.id] || {};
+  const opts = [["keep", "Keep current"], ["v1", "Version 1 · Minimal"], ["v2", "Version 2 · Balanced"], ["v3", "Version 3 · Radical"]];
+  h += `<div class="decide"><fieldset><legend>Your pick for ${a.title}</legend>${opts.map(([k, l]) => `<label class="${d.pick === k ? "on" : ""}"><input type="radio" name="pick" value="${k}"${d.pick === k ? " checked" : ""}> ${l}${k === a.rec ? ' <span class="star">★</span>' : ""}</label>`).join("")}</fieldset>
+    <textarea id="notes" placeholder="Notes and tweaks for this area (optional)">${(d.notes || "").replace(/</g, "&lt;")}</textarea></div>
+    <div class="pnav"><button class="btn" data-step="${Math.max(0, S.step - 1)}"${S.step === 0 ? " disabled" : ""}>◂ Back</button><button class="btn primary" data-step="${S.step + 1}">${S.step === AREAS.length - 1 ? "Review & export ▸" : "Next area ▸"}</button></div>`;
+  return h;
+}
+function renderArea() {
+  const a = area(), ver = verOf(a);
+  const matBar = a.mat ? `<div class="mat"><span>User maturity</span><div class="seg" role="group" aria-label="User maturity">${["Day 1: To Do", "Intermediate", "Power: outliner + slides"].map((l, i) => `<button data-mat="${i}" aria-pressed="${S.mat === i}">${l}</button>`).join("")}</div></div>` : "";
+  const comb = a.id !== "menu" && a.id !== "disc" ? `<label class="combine"><input type="checkbox" id="combine"${S.combine ? " checked" : ""}> Show my menu pick in the sidebar</label>` : "";
+  const hints = {
+    menu: "Click sidebar items to move around. In V1 and V2 open More; in V3 at Intermediate or Power, try Everything. Counts in V1 and V2 show on hover.",
+    home: "Tick tasks, change maturity to see the Needs you band grow, and open Coming up.",
+    disc: "The same project page at three stages. Move the maturity switch to see what each version reveals, and how.",
+    flow: "In V2, click “Add a task” and click a task title to open its details on the right.",
+    move: "In V2, walk the three-step import; in V1, try “Bring my To Do lists”.",
+  };
+  $("#stage").innerHTML = `<div class="area-head"><h1>${S.step + 1}. ${a.title}</h1><p>${a.q}</p></div>
+    <div class="grid"><section>
+      <div class="mockbar"><div class="vtabs" role="group" aria-label="Version">${VKEYS.map(k => `<button data-ver="${k}" aria-pressed="${ver === k}">${VSHORT[k]}${a.rec === k ? ' <span class="star">★ Rec</span>' : ""}</button>`).join("")}</div>${matBar}${comb}</div>
+      <div class="app" id="mock">${mockHTML()}</div>
+      <p class="hintline">${hints[a.id]} ← → switch versions.</p>
+    </section><aside class="panel" id="panel">${versionPanel(a)}</aside></div>`;
+}
+function refreshMock() { const m = $("#mock"); if (m) m.innerHTML = mockHTML(); }
+
+/* ---------- Review & export ---------- */
+const strip = s => s.replace(/<code>(.*?)<\/code>/g, "`$1`").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ");
+function buildSpec() {
+  const date = new Date().toISOString().slice(0, 10);
+  let md = `# GroupToDo UX redesign: implementation spec\n\nDecided ${date} in docs/ux/ux-redesign-review.html.\n\n`;
+  md += `Goal: a calm Microsoft To Do replacement on day one that grows into a power outliner with presentations, through progressive disclosure and management by exception.\n\n`;
+  md += `Follow CLAUDE.md for every change: one issue each (show title and body first), test first, help topic + LANG catalog, What's new animation for new GUI, version bump + CHANGELOG. The mockups here count as the approved mockups for the chosen versions; mockups for wording not shown here are still needed. Read docs/ux/principles.md and add any new rule (e.g. "a place arrives with its reason").\n\n`;
+  const chosen = [], undecided = [];
+  AREAS.forEach((a, i) => {
+    const d = S.dec[a.id] || {};
+    md += `## ${i + 1}. ${a.title}\n\n`;
+    if (!d.pick) { md += `**Not decided.** Recommended: ${VNAME[a.rec]}.\n\n`; undecided.push(a.title); }
+    else if (d.pick === "keep") { md += `**Chosen: keep current.** No change.\n\n`; }
+    else {
+      const v = a.versions[d.pick];
+      md += `**Chosen: ${VNAME[d.pick]}**${d.pick === a.rec ? " (recommended)" : ` (recommended was ${VSHORT[a.rec]})`}\n\n${strip(v.sum)}\n\n`;
+      md += `Implement:\n${v.changes.map(c => "- " + strip(c)).join("\n")}\n\n`;
+      if (v.risk) md += `Watch out: ${strip(v.risk)}\n\n`;
+      md += `Build cost: ${v.cost}\n\n`;
+      chosen.push(`${a.title}: ${VSHORT[d.pick]}`);
+    }
+    if (d.notes && d.notes.trim()) md += `My notes:\n${d.notes.trim().split("\n").map(l => "> " + l).join("\n")}\n\n`;
+    const rejected = VKEYS.filter(k => k !== "cur" && k !== d.pick).map(k => VSHORT[k]);
+    if (d.pick) md += `Rejected: ${(d.pick === "keep" ? rejected : ["Current"].concat(rejected)).join(", ")}\n\n`;
+    md += `Findings this answers:\n${a.findings.map(f => "- " + strip(f)).join("\n")}\n\n`;
+  });
+  md += `## Suggested order\n\n`;
+  const order = ["flow", "home", "menu", "disc", "move"].filter(id => { const p = pickOf(id); return p && p !== "keep"; });
+  md += order.length ? order.map((id, i) => `${i + 1}. ${AREAS.find(a => a.id === id).title}`).join("\n") + `\n\nRows and capture first (smallest, used everywhere), then the home screen, then the menu, then the reveal rules that depend on it, then the import that lands on it.\n` : `Nothing chosen yet.\n`;
+  if (undecided.length) md += `\n## Still open\n\n${undecided.map(u => "- " + u).join("\n")}\n`;
+  return md;
+}
+function renderReview() {
+  $("#stage").innerHTML = `<div class="area-head"><h1>${AREAS.length + 1}. Review &amp; export</h1><p>Check your picks, then copy the spec and paste it back into Claude Code.</p></div>
+    <div class="intro">Each pick turns into a list of concrete changes, the risks, the rejected options and the findings it answers. Your notes are quoted as they are. Picks are kept in this browser (localStorage), so you can close the page and come back.</div>
+    <table class="sumtbl"><thead><tr><th>Area</th><th>Your pick</th><th>Recommended</th><th>Notes</th></tr></thead><tbody>
+    ${AREAS.map((a, i) => { const d = S.dec[a.id] || {};
+      return `<tr><td><button class="hbtn link" data-step="${i}" style="padding:0">${i + 1}. ${a.title}</button></td>
+      <td><select data-pickfor="${a.id}" aria-label="Pick for ${a.title}"><option value="">— not decided —</option>${[["keep", "Keep current"], ["v1", "V1 Minimal"], ["v2", "V2 Balanced"], ["v3", "V3 Radical"]].map(([k, l]) => `<option value="${k}"${d.pick === k ? " selected" : ""}>${l}</option>`).join("")}</select>${d.pick ? "" : ' <span class="undec">open</span>'}</td>
+      <td>${VSHORT[a.rec]}</td><td style="color:var(--fg2);max-width:420px">${(d.notes || "").replace(/</g, "&lt;") || "<span style='color:var(--fg3)'>—</span>"}</td></tr>`; }).join("")}
+    </tbody></table>
+    <div class="export"><div class="row"><button class="btn primary" id="copySpec">Copy implementation spec</button><button class="btn" id="dlSpec">Download .md</button><button class="btn" id="takeRec">Fill open areas with the recommended version</button><button class="btn" id="resetAll">Clear all picks</button><span class="copied" id="copied" hidden>Copied ✓</span></div>
+    <textarea id="spec" aria-label="Implementation spec" readonly>${buildSpec().replace(/</g, "&lt;")}</textarea></div>`;
+}
+function render() {
+  document.documentElement.dataset.theme = S.theme === "ink" ? "ink" : "";
+  $("#themeBtn").textContent = S.theme === "ink" ? "◐ Paper" : "◐ Ink";
+  renderStepper();
+  if (S.step >= AREAS.length) renderReview(); else renderArea();
+  save();
+}
+function goStep(i) {
+  S.step = Math.max(0, Math.min(AREAS.length, i));
+  resetMock();
+  render();
+  window.scrollTo({top: 0});
+}
+function resetMock() {
+  S.view = null; S.pane = null; S.palette = false; S.wiz = 0; S.full = false; S.adding = false; S.toast = ""; S.folds = {}; S.dismissed = {};
+}
+
+/* ============================================================
+   Events
+   ============================================================ */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-step],[data-ver],[data-mat],[data-go],[data-tick],[data-fold],[data-act],[data-pane],#themeBtn,#copySpec,#dlSpec,#takeRec,#resetAll");
+  if (!t) return;
+  if (t.id === "themeBtn") { S.theme = S.theme === "ink" ? "paper" : "ink"; render(); return; }
+  if (t.id === "copySpec") { copySpec(); return; }
+  if (t.id === "dlSpec") { const b = new Blob([buildSpec()], {type: "text/markdown"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "grouptodo-ux-spec.md"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); return; }
+  if (t.id === "takeRec") { AREAS.forEach(a => { if (!pickOf(a.id)) S.dec[a.id] = Object.assign({}, S.dec[a.id], {pick: a.rec}); }); render(); return; }
+  if (t.id === "resetAll") { if (confirm("Clear every pick and note?")) { S.dec = {}; render(); } return; }
+  if (t.dataset.step !== undefined) { goStep(+t.dataset.step); return; }
+  if (t.dataset.ver) { S.ver[area().id] = t.dataset.ver; resetMock(); render(); return; }
+  if (t.dataset.mat !== undefined) { S.mat = +t.dataset.mat; S.pane = null; S.full = false; S.dismissed = {}; render(); return; }
+  e.preventDefault();
+  if (t.dataset.go) {
+    const g = t.dataset.go;
+    if (g === "everything") { S.palette = true; }
+    else { S.view = g; S.palette = false; S.pane = null; S.adding = false; }
+    refreshMock(); return;
+  }
+  if (t.dataset.tick) { S.ticks[t.dataset.tick] = !S.ticks[t.dataset.tick]; refreshMock(); return; }
+  if (t.dataset.fold) { S.folds[t.dataset.fold] = !S.folds[t.dataset.fold]; refreshMock(); return; }
+  if (t.dataset.pane) { S.pane = S.pane === t.dataset.pane ? null : t.dataset.pane; refreshMock(); return; }
+  if (t.dataset.act) {
+    const a = t.dataset.act;
+    if (a === "noop") return;
+    if (a.startsWith("dismiss:")) S.dismissed[a.slice(8)] = true;
+    else if (a === "closepal") S.palette = false;
+    else if (a === "closepane") S.pane = null;
+    else if (a === "adding") S.adding = !S.adding;
+    else if (a === "full") S.full = !S.full;
+    else if (a === "mat+") { S.mat = Math.min(2, S.mat + 1); render(); return; }
+    else if (a === "wiz+") S.wiz++;
+    else if (a === "wiz-") S.wiz = Math.max(0, S.wiz - 1);
+    else if (a.startsWith("wiz:")) S.wiz = +a.slice(4);
+    else if (a.startsWith("toast:")) { S.toast = a.slice(6); setTimeout(() => { S.toast = ""; refreshMock(); }, 2200); }
+    refreshMock();
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.name === "pick") {
+    const id = area().id;
+    S.dec[id] = Object.assign({}, S.dec[id], {pick: e.target.value});
+    if (e.target.value !== "keep") S.ver[id] = e.target.value; else S.ver[id] = "cur";
+    render(); return;
+  }
+  if (e.target.id === "combine") { S.combine = e.target.checked; save(); refreshMock(); return; }
+  if (e.target.dataset.pickfor) { const id = e.target.dataset.pickfor; S.dec[id] = Object.assign({}, S.dec[id], {pick: e.target.value}); render(); }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "notes") { const id = area().id; S.dec[id] = Object.assign({}, S.dec[id], {notes: e.target.value}); save(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea,select")) return;
+  if (e.key === "Escape") { if (S.palette || S.pane) { S.palette = false; S.pane = null; refreshMock(); } return; }
+  if (S.step >= AREAS.length) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    const a = area(), i = VKEYS.indexOf(verOf(a));
+    S.ver[a.id] = VKEYS[(i + (e.key === "ArrowRight" ? 1 : 3)) % 4];
+    resetMock(); render();
+  }
+});
+async function copySpec() {
+  const txt = buildSpec();
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch {
+    const ta = $("#spec"); ta.removeAttribute("readonly"); ta.select(); ok = document.execCommand("copy"); ta.setAttribute("readonly", "");
+  }
+  const c = $("#copied"); c.hidden = false; c.textContent = ok ? "Copied ✓" : "Select the text and copy it"; setTimeout(() => (c.hidden = true), 2500);
+}
+render();
+</script>
+</body>
+</html>
