@@ -136,39 +136,4 @@ const NEWS_ANIM = {
     + g chip > pg | Start the talk
     p g
     w 1500`,
-  "1.210.0#488": `
-    cap | Pins on a map, a card about you
-    say | (map) puts the line's picture behind the slide.
-    + pg col
-    + l ln > pg | (map) About me 🗺
-    + c ln > pg | 🖼 Sam Lee · Account manager
-    s c | margin-left:24px
-    + p ln > pg | 📍 Lisbon
-    s p | margin-left:24px
-    w 1500
-    say | A line that starts with 📍 is a pin. Alt+drag puts it in place.
-    + q ln > pg | 📍 Porto
-    s q | margin-left:24px
-    w 900
-    say | Pins in a row: one pin that moves on each click.
-    c p +dim
-    w 1800`,
-  "1.209.0#487": `
-    cap | Place a line just so
-    say | Hold Alt on a slide: what can move gets an edge.
-    + pg col
-    + t ln > pg | About us
-    + a ln > pg | • Founded 1946
-    + r chip > pg | ↺ Reset slide
-    s t | outline:1px dashed currentColor
-    s a | outline:1px dashed currentColor
-    w 1200
-    say | Alt+drag it. It snaps to the middle.
-    p a
-    s a | outline:1px dashed currentColor;margin-left:60px;transition:margin .8s
-    w 1500
-    say | The place is kept. Reset slide takes it off.
-    p r
-    s a | margin-left:0;transition:margin .8s
-    w 1500`,
 };
