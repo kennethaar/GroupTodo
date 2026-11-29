@@ -2,7 +2,7 @@
    thing at a time in its context, two answers N and T, Last: and Undo. Each
    kind keeps its own undos and skipped ones: a actions, p projects, c calendar.
    QK_VIEW[kind] = {take(what), skip(), edit()} is set by the view drawn. */
-const QK = {a: {undos: [], skip: new Set()}, p: {undos: [], skip: new Set(), editing: null}, c: {undos: [], skip: new Set()}};
+const QK = {a: {undos: [], skip: new Set()}, p: {undos: [], skip: new Set(), editing: null}, c: {undos: [], skip: new Set(), typing: null}};
 const QK_VIEW = {};
 /* Before an answer: the pages it may change, as they are, to put back. made: a
    page the answer made, taken away again. */

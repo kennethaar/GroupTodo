@@ -68,3 +68,8 @@
 .pqfield{display:block;width:100%;font:inherit;font-size:16px;padding:7px 9px;border:2px solid var(--accent);border-radius:8px;
   background:var(--bg2);color:var(--fg)}
 .pqthen{margin:0;font-size:13px;color:var(--fg3)}
+/* The calendar, Quick (#534): six weeks in a strip, the one asked about marked. */
+.cqstrip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:2px 0 4px;font-size:12px;text-align:center;color:var(--fg2)}
+.cqstrip>div{padding:4px 0;border-radius:6px;background:var(--bg3)}
+.cqstrip>div.past{color:var(--fg3);background:color-mix(in srgb,var(--bg3) 50%,transparent)}
+.cqstrip>div.on{background:var(--accent);color:#fff;font-weight:600}

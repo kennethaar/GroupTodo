@@ -778,7 +778,7 @@ const HELP = {
     keys: [["g r", "Weekly review"]],
     legend: [["?.rweeks .card > .wkitem", "Open from a past week, or late."],
       ["?.wkwhere", "Where it is written. Click to go there."],
-      ["?.wkseg", "Which week to look at."],
+      ["?.wkseg", "Which week to look at."], ["?.rweeks .clmode", "All answers, or Quick: each meeting of two weeks back, then each week of four ahead."],
       ["?.rweeks .wkcard", "That week's page. Plan in it."],
       ["?.rweeks .wkgrid", "Its days, and what is dated on them."],
       [".rphase > summary", "A part of the review. Click to open it."],

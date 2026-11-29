@@ -13324,6 +13324,64 @@ var GTD_TEST = (() => {
       });
     } finally { PREF.set("clarify.quick", was); PREF.set("clarify.newproj", ""); if (made && V.pages.has(made)) removePage(made); clearMemo(); }
   });
+  test("#534 Calendar Quick: six weeks in a strip; back, each meeting: Nothing or a to do; ahead, each week: anything to prepare", async () => {
+    const was = PREF.get("calendar.quick", "");
+    const now = weekOf(todayISO()), ahead = shiftWeek(now, 1), weekPage = journalPath(ahead), hadWeek = V.pages.has(weekPage);
+    try {
+      PREF.set("calendar.quick", "");
+      await withDays([[3, "- #meeting Budget round with the board\n- A loose thought\n"]], async () => {
+        const d3 = journalPath(shiftISO(T(), -3)), meet = () => getPage(d3).blocks[0];
+        goReviewSection("weeks"); await settle(); await settle();
+        const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
+        ok(mode("Quick") && mode("All answers"), "the calendar has the switch All answers | Quick");
+        mode("Quick").click(); await settle();
+        eq(PREF.get("calendar.quick", ""), "1", "Quick is remembered");
+        let c = content();
+        ok(c.querySelector(".cqquick"), "Quick is shown");
+        eq(c.querySelectorAll(".cqstrip > *").length, 6, "a strip of six weeks: two back, four ahead");
+        eq(c.querySelectorAll(".cqstrip > .on").length, 1, "the week asked about is marked");
+        const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+        const ask = () => content().querySelector(".cqask")?.textContent || "";
+        for (let i = 0; i < 60 && !here().includes("Budget round with the board"); i++) { press(" "); await settle(); }
+        has(here(), "Budget round with the board", "the meeting is not asked");
+        has(ask(), "left to do", "back: is anything left to do");
+        ok(!content().querySelector(".qcout").textContent.includes("A loose thought"), "notes are shown: Clarify had them");
+        has(content().querySelector(".qcnote").textContent, "Nothing"); has(content().querySelector(".qcdo").textContent, "A to do");
+        press("n"); await settle();
+        ok(!here().includes("Budget round"), "Nothing leaves it asked");
+        ok(blockProp(meet(), "reviewed"), "Nothing does not mark the meeting, so it is asked again");
+        press("Backspace"); await settle();
+        has(here(), "Budget round with the board", "Undo deals it again");
+        press("t"); await settle();
+        const field = content().querySelector(".cqfield");
+        ok(field, "A to do asks for its words");
+        field.value = "Send the board the figures";
+        field.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+        const kid = (meet().children || []).find(k => k.title.includes("Send the board the figures"));
+        ok(kid && kid.state === "TODO", "the to do is not under the meeting");
+        has(content().querySelector(".cllast").textContent, "Send the board the figures", "Last: does not say it");
+        for (let i = 0; i < 60 && !/prepare/.test(ask()); i++) { press(" "); await settle(); }
+        has(ask(), "prepare", "ahead: anything to prepare");
+        for (let i = 0; i < 6 && !content().querySelector(".qcout h3").textContent.includes("W" + weekNo(ahead)); i++) { press(" "); await settle(); }
+        has(content().querySelector(".qcout h3").textContent, "W" + weekNo(ahead), "next week is not asked");
+        press("t"); await settle();
+        const f2 = content().querySelector(".cqfield");
+        f2.value = "Book the hall for the open day";
+        f2.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+        const line = () => (getPage(weekPage)?.blocks || []).find(b => b.title.includes("Book the hall for the open day"));
+        ok(line() && line().state === "TODO", "the to do is not on the week's page");
+        press("Backspace"); await settle();
+        ok(!line(), "Undo leaves the to do");
+        mode("All answers").click(); await settle();
+        eq(PREF.get("calendar.quick", ""), "", "All answers is remembered");
+        ok(document.getElementById("rsec-weeks"), "All answers is the calendar on the review page");
+      });
+    } finally {
+      PREF.set("calendar.quick", was);
+      if (!hadWeek && V.pages.has(weekPage)) removePage(weekPage);
+      clearMemo();
+    }
+  });
   test("#365 Clarify says what the last answer did, and Undo that steps back more than one line", async () => {
     await withDays([[3, "- Call the plumber\n- Order tiles\n- Plan the party\n"]], async () => {
       const d3 = journalPath(shiftISO(T(), -3));

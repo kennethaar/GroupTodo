@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.237.0 - 2026-11-29
+
+- Weekly review › Steps: the calendar has All answers | Quick. Quick shows
+  six weeks in a strip, two back and four ahead. Back: each meeting of the
+  last two weeks asks if anything is left to do. Ahead: each week asks if
+  anything needs preparing. N Nothing, or T A to do, typed in. A to do
+  goes under the meeting, or on the week's page. Last: and Undo as in
+  Clarify. (#534)
+
 ## 1.236.0 - 2026-11-29
 
 - Weekly review › Projects: All answers | Quick, as in Clarify. Quick shows

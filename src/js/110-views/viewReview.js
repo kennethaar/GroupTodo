@@ -1,10 +1,12 @@
 function viewReview() {
   // Health is reached from the review's own links, not a tab of its own, so subNow() would turn it away.
-  const sub = state.sub === "health" ? "health" : subNow();
+  // So is the calendar's Quick way (#534), reached from its section and the step.
+  const sub = state.sub === "health" || state.sub === "calendar" ? state.sub : subNow();
   if (sub === "days") return viewDayReview();
   if (sub === "projects") return viewSolitaire();
   if (sub === "actions") return viewActSolitaire();
   if (sub === "reflect") return viewReflect();
+  if (sub === "calendar") return viewQuickCalendar();
   const c = el("div", {class: "wrap"});
   const last = dateIn(getSetting("last_review"));
   const groups = reviewSteps();
