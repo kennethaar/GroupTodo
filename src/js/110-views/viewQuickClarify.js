@@ -7,7 +7,7 @@ function viewQuickClarify(r, head, undo, run = false) {
   const {path, block: b} = r;
   const out = qcOutline(path, b);
   const c = el("div", {class: "wrap clquick"}, head,
-    el("div", {class: "qcbar"}, el("p", {class: "solhow"}, "One line at a time. Something to do, or just a note?"), run ? null : clMode()),
+    run ? null : el("div", {class: "qcbar"}, clMode()),
     out,
     el("div", {class: "qcdock"},
       el("button", {class: "qcbig qcnote", "aria-keyshortcuts": "N ArrowLeft", onclick: () => qcTake("note")},

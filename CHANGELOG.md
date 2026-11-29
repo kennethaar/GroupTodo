@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.233.1 - 2026-11-29
+
+- Weekly review › Clarify: Quick says where the lines come from, such as
+  3 notes from your Journal to clarify, with no line under it. A picture
+  is 3 lines tall, so the line asked about stays in view; click it to see
+  it whole. Last: shows it small, not as its markdown. (#530)
+
 ## 1.233.0 - 2026-11-29
 
 - Getting started: one welcome screen, your name and four ways in. Start

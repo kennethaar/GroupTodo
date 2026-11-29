@@ -5,12 +5,17 @@ function viewDayReview() {
   const deck = run ? clarifyDeck().filter(r => CU_RUN.ids.has(r.block.id)) : clarifyDeck();
   if (run && !deck.length) { cuToSort(); return viewActSolitaire(); }
   const head = run ? cuRunHead("Step 1 of 2: something to do, or a note? " + deck.length + " of " + CU_RUN.total + " left")
-    : vhead("Weekly review", deck.length ? deck.length + (deck.length === 1 ? " line" : " lines") + " to clarify" : "Clarify", viewSeg("review"));
+    : vhead("Weekly review", !deck.length ? "Clarify"
+      // Quick says where the lines come from (#530).
+      : PREF.get("clarify.quick", "") ? deck.length + (deck.length === 1 ? " note" : " notes") + " from your Journal to clarify"
+      : deck.length + (deck.length === 1 ? " line" : " lines") + " to clarify", viewSeg("review"));
   /* What the last answer did, said where you look, with the one way to take
      it back. Pressed again, it goes on to the answer before (#365). */
   const u = CL.undos[CL.undos.length - 1];
   const undo = u ? el("div", {class: "cllast", role: "status"},
-    svgIcon(ICON_CHECK), el("span", {translate: "no"}, " Last: \u201C" + u.title + "\u201D \u2192 " + u.label + " "),
+    svgIcon(ICON_CHECK), u.md ? el("span", {translate: "no", class: "cllastmd",
+      html: " Last: \u201C" + renderInline(bujoText(u.md)) + "\u201D \u2192 " + esc(u.label) + " "})
+      : el("span", {translate: "no"}, " Last: \u201C" + u.title + "\u201D \u2192 " + u.label + " "),
     el("button", {class: "textbtn", title: "Backspace", onclick: clUndo}, "Undo that")) : null;
   if (!deck.length) {
     CL.shown = null;

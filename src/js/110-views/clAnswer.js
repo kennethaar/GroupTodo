@@ -4,7 +4,9 @@ function clAnswer(r, ans) {
   // One line picked in the day page: the answer is for that line.
   if (picks.length) { lineSelClear(); if (picks[0] !== b) { clAnswer({path, block: picks[0], trail: []}, ans); return; } }
   CL.undos.push({path, snap: structuredClone(getPage(path)), dealt: [...clDealt()],
-    title: plainTitle(bujoText(b.title)), label: ans.label});
+    title: plainTitle(bujoText(b.title)), label: ans.label,
+    // A picture is shown small, not as its markdown (#530).
+    md: /!\[[^\]]*\]\(/.test(b.title || "") ? b.title : null});
   if (CL.undos.length > 30) CL.undos.shift();
   CL.skip.delete(clKey(path, b));
   CL.aim = 0;

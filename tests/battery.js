@@ -13156,6 +13156,43 @@ var GTD_TEST = (() => {
       });
     } finally { PREF.set("clarify.quick", was); }
   });
+  test("#530 Clarify Quick: the count says where the notes come from, no line under it; a picture is 3 lines tall, whole on click, small in Last", async () => {
+    const was = PREF.get("clarify.quick", "");
+    const asset = "assets/test-530-whiteboard.png";
+    await V.backend.putAsset(asset, new Blob([new Uint8Array([137, 80, 78, 71])], {type: "image/png"}));
+    try {
+      PREF.set("clarify.quick", "1");
+      await withDays([[3, "- Whiteboard after standup ![](" + asset + ")\n- Renew the lease\n- Ask about the shelves\n"]], async () => {
+        let c = await showClarify();
+        ok(c.querySelector(".clquick"), "Quick is shown");
+        has(c.querySelector(".vhead, h1, header")?.textContent || c.textContent, "3 notes from your Journal to clarify");
+        ok(!c.querySelector(".qcbar .solhow"), "a line under the heading repeats what the answers ask");
+        const img = c.querySelector(".qchere img");
+        ok(img, "no picture on the line");
+        const li = img.closest("li"), lh = parseFloat(getComputedStyle(li).lineHeight);
+        ok(Math.abs(parseFloat(getComputedStyle(img).maxHeight) - 3 * lh) < 2,
+          "not 3 lines tall: " + getComputedStyle(img).maxHeight + " for a line of " + lh + "px");
+        for (let i = 0; i < 20 && !/^blob:/.test(img.src); i++) await settle();
+        img.click(); await settle();
+        ok(document.querySelector(".pictureview"), "a click does not open it full size");
+        ok(!content().querySelector(".qcedit"), "a click on the picture edits the words");
+        closeModal(); await settle();
+        press("n"); await settle();
+        c = content();
+        has(c.textContent, "2 notes from your Journal to clarify");
+        const last = c.querySelector(".cllast");
+        ok(!/!\[|assets\//.test(last.textContent), "Last: shows the picture as markdown: " + last.textContent);
+        const small = last.querySelector("img");
+        ok(small, "Last: has no picture");
+        ok(parseFloat(getComputedStyle(small).maxHeight) <= 24, "Last: the picture is not small: " + getComputedStyle(small).maxHeight);
+        press("n"); await settle(); press("n"); await settle();
+        // The last line: one note, said as one.
+      });
+      await withDays([[2, "- Only one left\n"]], async () => {
+        has((await showClarify()).textContent, "1 note from your Journal to clarify");
+      });
+    } finally { PREF.set("clarify.quick", was); closeModal(); clearMemo(); }
+  });
   test("#365 Clarify says what the last answer did, and Undo that steps back more than one line", async () => {
     await withDays([[3, "- Call the plumber\n- Order tiles\n- Plan the party\n"]], async () => {
       const d3 = journalPath(shiftISO(T(), -3));
