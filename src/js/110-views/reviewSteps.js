@@ -1,7 +1,12 @@
 /* [{title, steps: [{title, note, doors}]}], from the page if there is one. */
 function reviewSteps() {
   const page = ownReviewList() ? getPage(REVIEW_LIST_PATH) : reviewListPage();
-  const step = b => ({title: b.title, note: trim((b.children || []).find(k => trim(k.title))?.title || "")});
+  /* The first line under a step is its note; each line after it is a
+     substep, a checklist ticked on the step (#539). */
+  const step = b => {
+    const [note, ...subs] = (b.children || []).map(k => trim(k.title || "")).filter(Boolean);
+    return {title: b.title, note: note || "", subs};
+  };
   const groups = [];
   for (const b of page.blocks || []) {
     if (!trim(b.title)) continue;
@@ -17,6 +22,7 @@ function reviewSteps() {
     s.doors = [...s.title.matchAll(/\[\[go\/([A-Za-z0-9_-]+)(?:\]\[[^\]]*)?\]\]/g)].map(m => m[1]).filter(id => tourDest(id));
     s.text = trim(s.title.replace(/\s*\[\[go\/[^\]]+(?:\]\[[^\]]*)?\]\]/g, ""));
     s.key = s.text.toLowerCase();
+    s.subs = (s.subs || []).map(t => ({text: t, key: s.key + " › " + t.toLowerCase()}));
     return s;
   };
   for (const g of groups) g.steps.forEach(fill);

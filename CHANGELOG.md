@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.232.0 - 2026-11-29
+
+- Weekly review › Steps: a step can have substeps, a checklist to tick off.
+  The step you are on shows them as boxes; the last box ticks the step.
+  + Add a substep adds one. Papers and Phone messages come with theirs,
+  such as the inbox tray, a notebook and your wallet. (#539)
+
 ## 1.231.2 - 2026-11-29
 
 - What's new: no two animations use the same example, so a new one never

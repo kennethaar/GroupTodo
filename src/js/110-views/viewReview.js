@@ -26,6 +26,7 @@ function viewReview() {
   const stepsCard = steps => el("div", {class: "card"}, ...steps.map(s => {
     const on = ticks.has(s.key), cur = s === now;
     const count = s.doors.map(reviewDoorCount).filter(Boolean).join(" · ");
+    const subsDone = s.subs.filter(x => ticks.has(x.key)).length;
     n++;
     return el("div", {class: "task rstep" + (on ? " done" : "") + (cur ? " now" : ""),
       onclick: () => s.doors.length ? goReviewDoor(s, s.doors[0]) : setReviewTick(s.key, !on)},
@@ -33,9 +34,12 @@ function viewReview() {
         onclick: e => { e.stopPropagation(); setReviewTick(s.key, !on); }}, on ? svgIcon(ICON_CHECK) : String(n)),
       el("div", {class: "t-body", style: "text-align:left"},
         el("div", {class: "t-title", translate: "no", html: renderInline(s.text)}),
-        (cur && s.note) || (count && !on) ? el("div", {class: "t-meta"},
+        (cur && s.note) || (count && !on) || (s.subs.length && !on && !cur) ? el("div", {class: "t-meta"},
           cur && s.note ? el("span", {class: "rnote"}, s.note) : null,
-          count && !on ? el("span", {class: "chip"}, count) : null) : null),
+          count && !on ? el("span", {class: "chip"}, count) : null,
+          // #539: how far its checklist has come, on a step you are not on.
+          s.subs.length && !on && !cur ? el("span", {class: "chip"}, subsDone + " of " + s.subs.length) : null) : null,
+        cur ? reviewSubList(s, ticks) : null),
       ...(cur ? s.doors : []).map(id => el("button", {class: "textbtn", onclick: e => { e.stopPropagation(); goReviewDoor(s, id); }},
         tourLabel(id) + " ›")));
   }));

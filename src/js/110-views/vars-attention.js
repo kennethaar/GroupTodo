@@ -25,8 +25,10 @@ const REVIEW_STEPS = [
     /* Empty your head first, onto today's page; Clarify last, so it sorts
        that and everything the other steps turned up. */
     ["Mind dump [[go/today]]", "Write down all uncaptured thoughts, ideas, and open loops."],
-    ["Papers", "Process all loose physical papers and notes to zero."],
-    ["Phone messages", "Clear voice messages, texts, and communication apps."],
+    // A third item: the step's substeps, a checklist under its note (#539).
+    ["Papers", "Process all loose physical papers and notes to zero.",
+     ["Inbox tray", "Notebook or paper journal", "Wallet and pockets", "Bag", "Desk and car"]],
+    ["Phone messages", "Clear voice messages, texts, and communication apps.", ["Voice messages", "Texts", "Chat apps"]],
     ["Downloads folder", "Organize or delete all downloaded files."],
     ["Clarify: what on your day pages is a to do? [[go/days]]",
      "Each loose line of the last two weeks, one at a time: a to do, a waiting-for, a project, an idea for later, or a note."],

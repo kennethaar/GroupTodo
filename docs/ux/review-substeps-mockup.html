@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly review: substeps, 3 mockups</title>
+<style>
+:root{--bg:#f6f6f3;--bg2:#fff;--bg3:#f0efea;--bg4:#e6e5df;--fg:#1d1d1b;--fg2:#4d4d48;--fg3:#6b6b66;--accent:#2a64cc;--accent-soft:#e7effc;--line:#dcdbd5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+header.top{padding:18px 24px 6px}header.top h1{font-size:20px;margin:0 0 4px}header.top p{margin:0;color:var(--fg2);max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;padding:16px 24px 80px}
+section{background:var(--bg3);border-radius:12px;padding:14px}
+section>h2{font-size:15px;margin:0 0 2px}section>.why{color:var(--fg2);font-size:13px;margin:0 0 12px}
+.phase{font-weight:600;margin:4px 0 8px}.phase .plain{font-weight:400;color:var(--fg3)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rstep{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--bg4);cursor:pointer}
+.rstep:first-child{border-top:0}.rstep.now{background:var(--accent-soft)}
+.rstep.done .t{color:var(--fg3);text-decoration:line-through}
+.rtick{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fg3);background:transparent;font:600 12px system-ui;color:var(--fg2);cursor:pointer}
+.rstep.done .rtick{background:var(--accent);border-color:var(--accent);color:#fff}
+.body{flex:1;min-width:0}.note{color:var(--fg2);font-size:13px}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bg4);color:var(--fg2);margin-left:6px;vertical-align:1px}
+.subs{list-style:none;margin:6px 0 2px;padding:0}
+.subs li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.subs input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.subs li.on span{color:var(--fg3);text-decoration:line-through}
+.textbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;padding:2px 0}
+.btn{border:1px solid var(--line);background:var(--bg2);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.add{display:flex;gap:6px;margin-top:4px}.add input{flex:1;font:inherit;font-size:14px;padding:3px 6px;border:1px solid var(--line);border-radius:6px}
+.deal{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.deal .k{font-size:12px;color:var(--fg3)}.deal .big{font-size:17px;font-weight:600;margin:2px 0 8px}
+.deal .row{display:flex;gap:8px;align-items:center}
+.pop{margin:4px 12px 10px 46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);box-shadow:0 6px 18px #0002}
+.pop h3{font-size:13px;margin:0 0 4px;color:var(--fg2);font-weight:600}
+.page{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:12px}
+.page .h{font-weight:600;margin-bottom:4px}.page ul{margin:0;padding-left:18px}.page ul ul{color:var(--fg2)}
+.cap{font-size:12px;color:var(--fg3);margin:14px 0 4px}
+</style></head><body>
+<header class="top"><h1>Substeps for a weekly review step: 3 ways</h1>
+<p>Papers gets a list to check off: inbox tray, notebook, wallet… All three store substeps the same way: lines indented under the step in the Weekly review page (shown at the bottom). They differ in how you tick them and add them. Click to try. Pick one, or comment on any part.</p></header>
+<div class="grid">
+
+<section id="A"><h2>A. Checklist inside the step (recommended)</h2>
+<p class="why">The step you are on opens its substeps as checkboxes. Ticking the last one ticks the step. Other steps say "0 of 5". Add one right there.</p>
+<div class="phase">Get clear <span class="plain">· 1 of 5 · next: Papers</span></div>
+<div class="card" data-m="A">
+  <div class="rstep done"><button class="rtick">✓</button><div class="body"><div class="t">Mind dump</div></div></div>
+  <div class="rstep now"><button class="rtick">2</button><div class="body"><div class="t">Papers</div>
+    <div class="note">Process all loose physical papers and notes to zero.</div>
+    <ul class="subs"></ul>
+    <button class="textbtn addbtn">+ Add a substep</button>
+  </div></div>
+  <div class="rstep"><button class="rtick">3</button><div class="body"><div class="t">Phone messages <span class="chip">0 of 3</span></div></div></div>
+  <div class="rstep"><button class="rtick">4</button><div class="body"><div class="t">Downloads folder</div></div></div>
+  <div class="rstep"><button class="rtick">5</button><div class="body"><div class="t">Clarify: what on your day pages is a to do?</div></div></div>
+</div>
+</section>
+
+<section id="B"><h2>B. One substep at a time</h2>
+<p class="why">Like the Clarify and Projects decks: the step deals its substeps one by one. Done or Skip. Fewer things on screen; slower when you have little to do. Substeps are added in Edit the steps.</p>
+<div class="phase">Get clear <span class="plain">· 1 of 5 · next: Papers</span></div>
+<div class="card">
+  <div class="rstep done"><button class="rtick">✓</button><div class="body"><div class="t">Mind dump</div></div></div>
+  <div class="rstep now"><button class="rtick">2</button><div class="body"><div class="t">Papers <span class="chip" id="Bc">0 of 5</span></div>
+    <div class="deal" id="Bdeal"><div class="k" id="Bk">1 of 5</div><div class="big" id="Bt"></div>
+      <div class="row"><button class="btn pri" id="Bdone">Done, next</button><button class="textbtn" id="Bskip">Skip for now</button></div></div>
+  </div></div>
+  <div class="rstep"><button class="rtick">3</button><div class="body"><div class="t">Phone messages <span class="chip">0 of 3</span></div></div></div>
+  <div class="rstep"><button class="rtick">4</button><div class="body"><div class="t">Downloads folder</div></div></div>
+</div>
+</section>
+
+<section id="C"><h2>C. Folded behind a count</h2>
+<p class="why">The step stays one line with "2 of 5". Click the count to open the checklist under it; it closes when all are ticked. Quietest list; the substeps are one click away.</p>
+<div class="phase">Get clear <span class="plain">· 1 of 5 · next: Papers</span></div>
+<div class="card">
+  <div class="rstep done"><button class="rtick">✓</button><div class="body"><div class="t">Mind dump</div></div></div>
+  <div class="rstep now"><button class="rtick">2</button><div class="body"><div class="t">Papers <button class="chip" id="Cc" style="border:0;cursor:pointer">0 of 5 ▾</button></div>
+    <div class="note">Process all loose physical papers and notes to zero.</div></div></div>
+  <div class="pop" id="Cpop" hidden><h3>Papers: check each place</h3><ul class="subs"></ul>
+    <div class="add"><input placeholder="Another place" aria-label="Add a substep"><button class="btn">Add</button></div></div>
+  <div class="rstep"><button class="rtick">3</button><div class="body"><div class="t">Phone messages <span class="chip">0 of 3 ▾</span></div></div></div>
+  <div class="rstep"><button class="rtick">4</button><div class="body"><div class="t">Downloads folder</div></div></div>
+</div>
+</section>
+
+</div>
+<section id="store" style="margin:0 24px 80px"><h2>How it is written (same for A, B and C)</h2>
+<p class="why">In Settings › Routines › Weekly review (Edit the steps). The first line under a step is its note, as today. Each line after it is a substep. A list that has none works as before. The built-in list gets these for Papers and Phone messages; your own list gets none until you add them.</p>
+<div class="page"><div class="h">Weekly review</div><ul><li>CLEAR<ul>
+<li>Mind dump [[go/today]]<ul><li>Write down all uncaptured thoughts, ideas, and open loops.</li></ul></li>
+<li>Papers<ul><li>Process all loose physical papers and notes to zero.</li><li>Inbox tray</li><li>Notebook or paper journal</li><li>Wallet and pockets</li><li>Bag</li><li>Desk and car</li></ul></li>
+<li>Phone messages<ul><li>Clear voice messages, texts, and communication apps.</li><li>Voice messages</li><li>Texts</li><li>Chat apps</li></ul></li>
+<li>…</li></ul></li></ul></div>
+</section>
+<script>
+const SUBS=["Inbox tray","Notebook or paper journal","Wallet and pockets","Bag","Desk and car"];
+function checklist(ul,list,onAll,onChange){
+  ul.innerHTML="";
+  list.forEach((t,i)=>{const li=document.createElement("li");const cb=document.createElement("input");cb.type="checkbox";cb.id=ul.closest("section").id+"s"+i;
+    const lb=document.createElement("label");lb.htmlFor=cb.id;const sp=document.createElement("span");sp.textContent=t;lb.append(sp);
+    cb.onchange=()=>{li.classList.toggle("on",cb.checked);const n=ul.querySelectorAll("input:checked").length;onChange&&onChange(n);if(n===list.length)onAll();};
+    li.append(cb,lb);ul.append(li);});
+}
+function tickStep(row){row.classList.add("done");row.classList.remove("now");row.querySelector(".rtick").textContent="✓";
+  const nx=row.nextElementSibling&&row.nextElementSibling.classList.contains("rstep")?row.nextElementSibling:row.nextElementSibling?.nextElementSibling;
+  if(nx)nx.classList.add("now");}
+// A
+(()=>{const s=document.getElementById("A"),row=s.querySelector(".rstep.now"),ul=row.querySelector(".subs"),list=[...SUBS];
+  const draw=()=>checklist(ul,list,()=>setTimeout(()=>tickStep(row),400));draw();
+  s.querySelector(".addbtn").onclick=e=>{e.stopPropagation();const box=document.createElement("div");box.className="add";
+    box.innerHTML='<input placeholder="Another place" aria-label="Add a substep"><button class="btn">Add</button>';
+    e.target.replaceWith(box);const inp=box.querySelector("input");inp.focus();
+    const go=()=>{if(inp.value.trim()){list.push(inp.value.trim());draw();inp.value="";inp.focus();}};
+    box.querySelector("button").onclick=go;inp.onkeydown=k=>{if(k.key==="Enter")go();};};})();
+// B
+(()=>{const s=document.getElementById("B"),row=s.querySelector(".rstep.now");let q=[...SUBS],done=0;
+  const show=()=>{if(!q.length){document.getElementById("Bdeal").remove();tickStep(row);return;}
+    document.getElementById("Bk").textContent=(done+1)+" of "+SUBS.length;document.getElementById("Bt").textContent=q[0];
+    document.getElementById("Bc").textContent=done+" of "+SUBS.length;};
+  document.getElementById("Bdone").onclick=()=>{q.shift();done++;show();};
+  document.getElementById("Bskip").onclick=()=>{q.push(q.shift());show();};show();})();
+// C
+(()=>{const pop=document.getElementById("Cpop"),c=document.getElementById("Cc"),row=pop.previousElementSibling,ul=pop.querySelector(".subs"),list=[...SUBS];
+  const draw=()=>checklist(ul,list,()=>setTimeout(()=>{pop.hidden=true;c.textContent="✓ all "+list.length;tickStep(row);},400),n=>c.textContent=n+" of "+list.length+" ▴");
+  draw();c.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;c.textContent=c.textContent.replace(/[▾▴]/,pop.hidden?"▾":"▴");};
+  const inp=pop.querySelector("input"),add=()=>{if(inp.value.trim()){list.push(inp.value.trim());draw();inp.value="";}};
+  pop.querySelector(".add button").onclick=add;inp.onkeydown=k=>{if(k.key==="Enter")add();};})();
+</script>
+</body></html>

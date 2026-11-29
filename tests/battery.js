@@ -13388,6 +13388,64 @@ var GTD_TEST = (() => {
       ok([...content().querySelectorAll("#rsec-weeks details")].every(d => d.open), "going to a headline opens it");
     } finally { PREF.set("review.open", keep); go("today"); }
   });
+  test("#539 a step's substeps: checkboxes on the step you are on, the last one ticks it, + Add a substep writes the list", async () => {
+    const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
+    const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
+    try {
+      PREF.set("review.ticks", "");
+      PREF.set("review.open", "phase:clear");
+      V.pages.delete(REVIEW_LIST_PATH);
+      clearMemo();
+      const find = t => reviewSteps().flatMap(g => g.steps).find(s => s.text.startsWith(t));
+      const papers = find("Papers");
+      eq(papers.note, "Process all loose physical papers and notes to zero.", "the first line under a step is still its note");
+      eq(papers.subs.map(s => s.text), ["Inbox tray", "Notebook or paper journal", "Wallet and pockets", "Bag", "Desk and car"]);
+      eq(find("Phone messages").subs.length, 3);
+      eq(find("Mind dump").subs, [], "a step with only a note has no substeps");
+      setReviewTick(find("Mind dump").key, true);
+      go("review", {sub: "steps"});
+      await settle();
+      const now = () => content().querySelector(".rstep.now");
+      const boxes = () => [...now().querySelectorAll(".rsubs input[type=checkbox]")];
+      has(now().textContent, "Papers");
+      eq(boxes().length, 5, "the step you are on lists its substeps as checkboxes");
+      eq(content().querySelectorAll(".rsubs").length, 1, "only the step you are on lists them");
+      const phone = [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes("Phone messages"));
+      has(phone.textContent, "0 of 3", "another step says how many of its substeps are done");
+      for (let i = 0; i < 4; i++) { boxes()[i].click(); await settle(); }
+      ok(!reviewTicks().has(papers.key), "the step ticked before its last substep");
+      eq(boxes().filter(b => b.checked).length, 4, "the ticked substeps stay ticked");
+      boxes()[4].click();
+      await settle();
+      ok(reviewTicks().has(papers.key), "the last substep ticks the step");
+      setReviewTick(papers.key + " › desk and car", false);
+      ok(!reviewTicks().has(papers.key), "taking a substep back unticks the step");
+      render();
+      await settle();
+      has(now().textContent, "Papers");
+      const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
+      [...now().querySelectorAll("button")].find(b => /Add a substep/.test(b.textContent)).click();
+      await frame();
+      const field = now().querySelector(".rsubadd input");
+      ok(field && document.activeElement === field, "Add a substep gives a field with the focus");
+      field.value = "Glovebox";
+      field.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      await frame();
+      ok(ownReviewList(), "the list is written out to hold it");
+      eq(find("Papers").subs.map(s => s.text).slice(-1), ["Glovebox"], "the new substep is last");
+      eq(find("Papers").note, papers.note, "the note stays the note");
+      ok(document.activeElement === now().querySelector(".rsubadd input"), "the field stays, with the focus, for the next one");
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+      await settle();
+      ok(!now().querySelector(".rsubadd"), "Esc closes the field");
+    } finally {
+      PREF.set("review.ticks", keep);
+      PREF.set("review.open", opened);
+      if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH);
+      clearMemo();
+      go("today");
+    }
+  });
   test("#537 a review step's door keeps the step in sight: where you are, Done next step, and the way back", async () => {
     const keep = PREF.get("review.ticks", "");
     try {

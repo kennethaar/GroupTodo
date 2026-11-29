@@ -30,7 +30,15 @@ li.newsnow > strong, .helpnews li.newsnow { text-decoration: underline; text-dec
 .newsplay .n-ln::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--fg3); flex: none; margin: 0 4px; }
 .newsplay .n-ln.n-task::before { width: 11px; height: 11px; border-radius: 3px; background: none; border: 1.5px solid var(--fg3); margin: 0 1px;
   font-size: 9px; line-height: 11px; text-align: center; color: var(--accent-fg); }
-.newsplay .n-ln.n-done::before { content: "✓"; background: var(--done); border-color: var(--done); }
+.newsplay .n-ln.n-done::before { content: ""; width: 12px; height: 12px; margin: 0 1px; border-radius: 0; background-color: var(--done);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3l2.6 2.6 5.4-5.8' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3l2.6 2.6 5.4-5.8' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; }
+/* A checkbox line (#539): an empty box, ticked inside the box when done. */
+.newsplay .n-ln.n-box::before { -webkit-mask: none; mask: none; width: 12px; height: 12px; margin: 0 1px; border-radius: 3px; background: none;
+  border: 1.5px solid var(--fg3); }
+/* The tick is drawn, not a ✓ character, so the done line's strike-through does not cross it. */
+.newsplay .n-ln.n-box.n-done::before { content: ""; -webkit-mask: none; mask: none; border-color: var(--accent);
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; }
 .newsplay .n-ln.n-done { color: var(--fg3); text-decoration: line-through; }
 .newsplay .n-ln.n-fold::before, .newsplay .n-ln.n-open::before { content: "▸"; width: auto; height: auto; background: none;
   color: var(--fg3); font-size: 10px; margin: 0 2px; }

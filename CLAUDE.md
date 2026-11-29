@@ -291,7 +291,7 @@ Newest areas, look here first for regressions: Present (`src/js/91-present/`):
 camera (`slideCam*`, #485), Alt+drag (`slideArr*`, #487), map slides (#488),
 waiting screen (`slideWait*`, #486), charts (#482), Copy for AI › Slides
 (`slideAi*`, #483), refs/embeds (#470), presenter window (#489, v1.223.0).
-Also: review step strip (`reviewStrip*`, `goReviewDoor`, #537), What's new waits for Play
+Also: review substeps (`reviewSubList`, `addReviewSub`, #539), review step strip (`reviewStrip*`, `goReviewDoor`, #537), What's new waits for Play
 (#537), Continue where you left off (`lastPlace*`, #492), pasted updates
 (`pastedUpdate`, #373), importer on first start (#458).
 

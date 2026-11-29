@@ -3,6 +3,63 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.232.0#539": `
+    cap | Weekly review: a checklist inside a step
+    say | Some steps cover several places. Papers means the tray, your notebook, your wallet.
+    # Examples here (glovebox, tray, wallet…) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once.
+    + pg col
+    + b ln > pg | 2  Papers
+    + sl col > pg
+    + s1 ln box > sl | Inbox tray
+    + s2 ln box > sl | Notebook or paper journal
+    + s3 ln box > sl | Wallet and pockets
+    s sl | margin-left:22px
+    + ad btn > pg | + Add a substep
+    s ad | margin-left:22px;align-self:flex-start
+    + c ln > pg | 3  Phone messages
+    + cc chip > c | 0 of 3
+    w 1500
+    o o s1+s2+s3 right
+    w 1500
+    o o s1+s2+s3 right | The step you are on shows its checklist
+    w 4200
+    - o
+    say | Tick each place as you clear it.
+    p s1
+    c s1 +done
+    w 900
+    p s2
+    c s2 +done
+    w 1200
+    say | A place missing? Add it. It is there next week too.
+    o o ad right
+    w 1500
+    o o ad right | A new line on this step's list
+    w 3900
+    p ad
+    - o
+    - c
+    + s4 ln box > sl
+    ty s4 | Glovebox
+    w 900
+    say | The last box ticks the step itself.
+    - ad
+    p s3
+    c s3 +done
+    w 700
+    p s4
+    c s4 +done
+    w 500
+    c b +done
+    + c2 ln > pg | 3  Phone messages
+    + cc2 chip > c2 | 0 of 3
+    w 1200
+    o o c2 right
+    w 1500
+    o o c2 right | Next up, with how far its list has come
+    w 4500
+    - o`,
   "1.231.0#537": `
     cap | Weekly review: the step you are on stays on screen
     say | The weekly review is a list of steps. Some steps open another page to do the work.
