@@ -270,15 +270,4 @@ const NEWS_ANIM = {
     p c
     ty c | , ours and Havbris
     w 1500`,
-  "1.227.0#521": `
-    cap | Your areas, right in Settings
-    say | Settings › Area shows a card per area. No dialogs to open first.
-    + pg col
-    + h ln > pg | Area
-    + a chip > pg | ● Area A   ·   Type: Personal ▾   ·   Change folder · Rename
-    + b chip > pg | ● Area B   ·   Type: Work ▾   ·   Change folder · Rename
-    w 1500
-    say | Each card sets its own area's type.
-    p b
-    w 1500`,
 };

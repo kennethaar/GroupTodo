@@ -2230,6 +2230,7 @@ js/110-views/clSkip.js
 js/110-views/clMode.js
 js/110-views/qcEdit.js
 js/110-views/qcOutline.js
+js/110-views/qcProjectUp.js
 js/110-views/qcTake.js
 js/110-views/viewQuickClarify.js
 js/110-views/viewDayReview.js

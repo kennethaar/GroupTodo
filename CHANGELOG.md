@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.234.0 - 2026-11-29
+
+- Weekly review › Clarify: in Quick, two to-dos under the same line make
+  that line a project, with them as its actions. Last: says so, and Undo
+  takes it back. Review projects asks about the new project. (#531)
+
 ## 1.233.1 - 2026-11-29
 
 - Weekly review › Clarify: Quick says where the lines come from, such as

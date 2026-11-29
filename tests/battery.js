@@ -13193,6 +13193,41 @@ var GTD_TEST = (() => {
       });
     } finally { PREF.set("clarify.quick", was); closeModal(); clearMemo(); }
   });
+  test("#531 Clarify Quick: a second to do under the same line makes that line a project; Last: says so and Undo takes it back", async () => {
+    const was = PREF.get("clarify.quick", "");
+    let made = null;
+    try {
+      PREF.set("clarify.quick", "1");
+      await withDays([[3, "- Garden fence\n  - Measure the posts\n  - Order larch boards\n- Loose remark\n"]], async () => {
+        const d3 = journalPath(shiftISO(T(), -3)), head = getPage(d3).blocks[0];
+        const here = () => trim(content().querySelector(".qchere").textContent);
+        const name = "Garden fence";
+        made = join(DIRS.active, slugify(name) + ".md");
+        let c = await showClarify();
+        ok(c.querySelector(".qcnote") && c.querySelector(".qcdo"), "the two answers stay");
+        eq(c.querySelectorAll(".qcdock button").length, 2, "no third answer: the layout stays the same");
+        eq(here(), name);
+        press("n"); await settle();
+        press("t"); await settle();
+        eq(head.children[0].state, "TODO");
+        ok(!V.pages.has(made), "one to do under a line makes no project");
+        eq(here(), "Order larch boards");
+        press("t"); await settle();
+        ok(V.pages.has(made), "the second to do under the same line makes it a project");
+        ok(linksIn(head.title).some(l => l === pageRef(made)), "the line links to the project: " + head.title);
+        eq(head.children.map(k => k.state).join(","), "TODO,TODO", "the to-dos stay under it, as its actions");
+        has(content().querySelector(".cllast").textContent, "project", "Last: does not say it became a project");
+        ok(JSON.parse(PREF.get("clarify.newproj", "[]")).includes(made), "not marked to be asked first in Review projects");
+        press("Backspace"); await settle();
+        ok(!V.pages.has(made), "Undo leaves the project behind");
+        const back = getPage(d3).blocks[0];   // Undo puts the page back as it was: new blocks
+        eq(back.title, name, "Undo leaves the link on the line");
+        ok(!back.children[1].state, "Undo leaves the to do");
+        ok(!JSON.parse(PREF.get("clarify.newproj", "[]")).includes(made), "Undo leaves it marked");
+        eq(here(), "Order larch boards", "the line is asked again");
+      });
+    } finally { PREF.set("clarify.quick", was); PREF.set("clarify.newproj", ""); if (made && V.pages.has(made)) removePage(made); clearMemo(); }
+  });
   test("#365 Clarify says what the last answer did, and Undo that steps back more than one line", async () => {
     await withDays([[3, "- Call the plumber\n- Order tiles\n- Plan the party\n"]], async () => {
       const d3 = journalPath(shiftISO(T(), -3));
