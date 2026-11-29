@@ -5,6 +5,11 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.232.1 - 2026-11-29
+
+- Weekly review › Steps: Downloads folder comes with substeps too: the
+  computer, the desktop, the phone and screenshots. (#539)
+
 ## 1.232.0 - 2026-11-29
 
 - Weekly review › Steps: a step can have substeps, a checklist to tick off.

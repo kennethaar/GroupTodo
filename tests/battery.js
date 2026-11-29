@@ -13401,6 +13401,9 @@ var GTD_TEST = (() => {
       eq(papers.note, "Process all loose physical papers and notes to zero.", "the first line under a step is still its note");
       eq(papers.subs.map(s => s.text), ["Inbox tray", "Notebook or paper journal", "Wallet and pockets", "Bag", "Desk and car"]);
       eq(find("Phone messages").subs.length, 3);
+      // Every built-in step done outside the app (no door) has a checklist of its own.
+      for (const s of reviewSteps().flatMap(g => g.steps).filter(s => !s.doors.length))
+        ok(s.subs.length >= 2, s.text + " has no substeps");
       eq(find("Mind dump").subs, [], "a step with only a note has no substeps");
       setReviewTick(find("Mind dump").key, true);
       go("review", {sub: "steps"});

@@ -20,9 +20,9 @@ const NEWS_ANIM = {
     + c ln > pg | 3  Phone messages
     + cc chip > c | 0 of 3
     w 1500
-    o o s1+s2+s3 right
+    o o b+s1+s2+s3 right
     w 1500
-    o o s1+s2+s3 right | The step you are on shows its checklist
+    o o b+s1+s2+s3 right | The step you are on shows its checklist
     w 4200
     - o
     say | Tick each place as you clear it.
@@ -296,20 +296,5 @@ const NEWS_ANIM = {
     + s ln > pg | Search: wrangle
     + n chip > pg | ＋ Add “Wrangle” as a verb
     p n
-    w 1800`,
-  "1.225.0#518": `
-    cap | Clarify on a numpad
-    say | Clarify numbers its answers like a numpad, as Review actions does.
-    + pg col
-    + t ln > pg | 7 To do   ·   8 Someday   ·   9 Done already
-    + m ln > pg | 4 Waiting   ·   5 Meeting with Team A   ·   6 A note
-    + u ln > pg | 1 Project   ·   2 Idea   ·   3 Note for a responsibility
-    w 1500
-    say | 5 is the line. 5 again skips it.
-    s m | font-weight:700
-    w 1500
-    say | Notes from a meeting? 0 leaves the line and every line under it as notes.
-    + z chip > pg | 0 Leave it and the 12 under it as notes
-    p z
     w 1800`
 };
