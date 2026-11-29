@@ -114,3 +114,5 @@ li.newsnow > strong, .helpnews li.newsnow { text-decoration: underline; text-dec
 .newsend { display: flex; gap: 8px; justify-content: flex-end; margin: 8px 0 2px; }
 .newsend[hidden] { display: none; }
 .newsend .newsgo { max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Before Play (#537): the stage holds only its button, in the middle. */
+.newsplay > .newsstart { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; min-height: 44px; padding: 0 22px; font-size: 15px; }

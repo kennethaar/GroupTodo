@@ -28,7 +28,7 @@ function newsStage(entries, listBox) {
       pause.title = pause.getAttribute("aria-label");
     }}, "⏸");
   // After a round: the choice, under the picture, where the eye already is.
-  const again = el("button", {type: "button", class: "btn ghost", onclick: () => show(at)}, "↻ Play again");
+  const again = el("button", {type: "button", class: "btn ghost", onclick: () => show(at, true)}, "↻ Play again");
   const next = el("button", {type: "button", class: "btn primary newsgo", onclick: () => show(at + 1)});
   const end = el("div", {class: "newsend", hidden: true}, again, list.length > 1 ? next : null);
   const stage = el("div", {class: "newsstage", role: "group", "aria-label": "What's new, shown"},
@@ -39,7 +39,10 @@ function newsStage(entries, listBox) {
       el("button", {type: "button", class: "newsnext", "aria-label": "Next", onclick: () => show(at + 1)}, "›"),
       still ? null : pause));
   let at = 0, run = 0;
-  const show = i => {
+  /* It waits for Play (#537): the headline and its intro are read first, and
+     nothing moves until somebody asks. Play again, and reduced motion, start
+     at once. */
+  const show = (i, go = false) => {
     at = (i + list.length) % list.length;
     const x = list[at];
     const named = text => {
@@ -55,10 +58,14 @@ function newsStage(entries, listBox) {
     const me = ++run;
     end.hidden = true;
     next.textContent = "Next: " + list[(at + 1) % list.length].it.lead.replace(/\.$/, "") + " ›";
-    newsPlay(play, steps, {still, onCap: t => { if (run === me) named(t); },
+    const start = () => newsPlay(play, steps, {still, onCap: t => { if (run === me) named(t); },
       onSay: t => { if (run === me) step.textContent = t; }})
       .then(() => { if (run === me && play.isConnected) end.hidden = false; })
       .catch(e => { if (e !== "stop") console.error(e); });
+    if (go || still) return void start();
+    play._nRun = (play._nRun || 0) + 1;   // stops the one playing, if any
+    play.textContent = "";
+    play.append(el("button", {type: "button", class: "btn primary newsstart", onclick: start}, "▶ Play"));
   };
   show(0);
   return stage;

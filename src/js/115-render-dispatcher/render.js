@@ -36,6 +36,9 @@ function render() {
   const mig = !linkWait && migrateCard();
   if (mig) c.prepend(mig);
   if (left) c.prepend(left);
+  // A weekly review step you came out for, on top of everything (reviewStrip).
+  const step = !linkWait && reviewStrip();
+  if (step) c.prepend(step);
   document.body.classList.toggle("solview", node.classList.contains("solwrap"));
   journalPaper();
   hereDraw();                // who else is here, and on this page (#408)

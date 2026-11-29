@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.231.0 - 2026-11-29
+
+- Weekly review › Steps: a step's button no longer leaves the review behind.
+  The view it opens, such as Contexts, Waiting for or the Journal, has a
+  strip on top: which step it is (7 of 14), the step's other places to go,
+  ‹ Review, and Done, next step, which ticks the step and opens the next
+  one. (#537)
+- What's new: an animation waits for ▶ Play, so you can read what it is
+  about first. (#537)
+
 ## 1.230.1 - 2026-11-27
 
 - What's new: + who on a waiting-for that names nobody gets its own

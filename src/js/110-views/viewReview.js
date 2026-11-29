@@ -28,7 +28,7 @@ function viewReview() {
     const count = s.doors.map(reviewDoorCount).filter(Boolean).join(" · ");
     n++;
     return el("div", {class: "task rstep" + (on ? " done" : "") + (cur ? " now" : ""),
-      onclick: () => s.doors.length ? goTour(s.doors[0]) : setReviewTick(s.key, !on)},
+      onclick: () => s.doors.length ? goReviewDoor(s, s.doors[0]) : setReviewTick(s.key, !on)},
       el("button", {class: "rtick", role: "checkbox", "aria-checked": String(on), "aria-label": "Done: " + s.text,
         onclick: e => { e.stopPropagation(); setReviewTick(s.key, !on); }}, on ? svgIcon(ICON_CHECK) : String(n)),
       el("div", {class: "t-body", style: "text-align:left"},
@@ -36,7 +36,7 @@ function viewReview() {
         (cur && s.note) || (count && !on) ? el("div", {class: "t-meta"},
           cur && s.note ? el("span", {class: "rnote"}, s.note) : null,
           count && !on ? el("span", {class: "chip"}, count) : null) : null),
-      ...(cur ? s.doors : []).map(id => el("button", {class: "textbtn", onclick: e => { e.stopPropagation(); goTour(id); }},
+      ...(cur ? s.doors : []).map(id => el("button", {class: "textbtn", onclick: e => { e.stopPropagation(); goReviewDoor(s, id); }},
         tourLabel(id) + " ›")));
   }));
   // How far the steps have come and, where you are, the next one: said on the folded line.
@@ -98,6 +98,7 @@ function viewReview() {
   c.append(el("div", {style: "display:flex;gap:8px;margin-top:18px;align-items:center;flex-wrap:wrap"},
     el("button", {class: "btn primary", onclick: () => {
       setSetting("last_review", todayStamp());
+      REVIEW_STEP = null;
       notify("Weekly review logged for " + humanDate(todayISO()) + ".");
       // #450 nothing calls for it now: Weekly review leaves the sidebar, and says so.
       const leaves = navItems().some(it => it && it.id === "review") && !reviewInNav();

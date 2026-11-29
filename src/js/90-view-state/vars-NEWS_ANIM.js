@@ -3,6 +3,80 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.231.0#537": `
+    cap | Weekly review: the step you are on stays on screen
+    say | The weekly review is a list of steps. Some steps open another page to do the work.
+    # The stage waits for Play, so the headline and this intro are read first.
+    # Each callout: the part first, to read it (1.5 s), then its words
+    # (1.5 s + 0.3 s a word).
+    + pg col
+    + h h > pg | Weekly review
+    + a ln done > pg | 4  Downloads folder
+    + b ln > pg | 5  Mind dump
+    + bn quiet > pg | Write down everything on your mind.
+    + r row > pg
+    + bb btn > r | Journal ›
+    w 1500
+    o o b+bn right
+    w 1500
+    o o b+bn right | You are on step 5 of 14
+    w 3600
+    o o bb right
+    w 1500
+    o o bb right | Opens the Journal, where you write
+    w 3600
+    p bb
+    - o
+    - h
+    - a
+    - b
+    - bn
+    - r
+    say | Until now, that button took you away from the review. Now the step stays on top while you work.
+    + s card > pg
+    s s | background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 25%,transparent)
+    + sk quiet > s | Weekly review · 5 of 14
+    + st > s | Mind dump
+    + sr row > s
+    + sb btn > sr | ‹ Review
+    + sd btn pri > sr | Done, next step
+    + h2 h > pg | Journal
+    + j1 ln > pg | Call the dentist
+    w 1500
+    o o st+sk right
+    w 1500
+    o o st+sk right | The step you are on, and how far you have come
+    w 4800
+    - o
+    say | Do the step here, as always.
+    + j2 ln > pg
+    ty j2 | Book the car service
+    w 800
+    o o j2 right
+    w 1500
+    o o j2 right | Write down what is on your mind
+    w 3600
+    say | Done, next step ticks step 5 and opens step 6.
+    o o sd below
+    w 1500
+    o o sd below | Ticks this step and opens the next
+    w 4200
+    p sd
+    - o
+    t sk | Weekly review · 6 of 14
+    t st | Next actions: still yours, a verb, a context, a home
+    t h2 | Review actions
+    - j1
+    - j2
+    + c3 ln > pg | Call the plumber
+    w 2500
+    say | ‹ Review takes you back to the list of steps.
+    w 1200
+    o o sb below
+    w 1500
+    o o sb below | Back to the list, any time
+    w 4200
+    - o`,
   "1.230.0#516": `
     cap | Catch up with an AI: a short review after
     say | Apply puts the AI's new lines on today's page.

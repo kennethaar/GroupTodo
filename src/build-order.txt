@@ -55,6 +55,7 @@ css/49-last-place-492.css
 css/50-migrate-458.css
 css/51-slides-window-515.css
 css/52-quick-clarify-523.css
+css/53-review-strip.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -2029,6 +2030,7 @@ js/105-outliner/vars-calStorageKeeps.js
 js/105-outliner/openCalendars.js
 js/105-outliner/flyKey.js
 js/110-views/vars-VIEW_BACK.js
+js/110-views/vars-REVIEW_STEP.js
 js/110-views/vhead.js
 js/110-views/vars-newBtn.js
 js/110-views/textFilter.js
@@ -2277,6 +2279,9 @@ js/110-views/setReflectPick.js
 js/110-views/viewReflect.js
 js/110-views/vars-REVIEW_PHASES.js
 js/110-views/reviewFold.js
+js/110-views/goReviewDoor.js
+js/110-views/reviewStripStep.js
+js/110-views/reviewStrip.js
 js/110-views/viewReview.js
 js/110-views/celebrateReview.js
 js/110-views/vars-SOL.js

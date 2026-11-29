@@ -8,7 +8,8 @@ function vhead(title, sub, ...right) {
   right = right.filter(Boolean);
   /* A view opened from another has its way back as a quiet link above the
      title, on a line of its own (P15, #318). */
-  const from = VIEW_BACK[state.view];
+  // Under the review strip its ‹ Review is the way back (reviewStrip).
+  const from = reviewStripStep() ? null : VIEW_BACK[state.view];
   return el("div", {class: "vhead"},
     from ? el("div", {class: "vback"},
       el("button", {class: "textbtn", onclick: () => go(from[0])}, "‹ " + from[1])) : null,

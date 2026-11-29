@@ -89,6 +89,14 @@ motion). *Why:* an item that vanishes while you use it, and moves the ones
 below, makes the sidebar hard to predict. *Apply:* any sidebar item, badge or
 banner shown on a condition. *Source:* #450 follow-up.
 
+**P23. A routine walked through other views keeps its place in sight.**
+A view opened from a step of the weekly review carries a strip on top: which
+step it is, its other places to go, a way back, and one main button, Done,
+next step. The strip stands in for the view's own `‹ Place` link. *Why:* a
+step's button opened Contexts or Waiting for and the review was gone, with
+no way back and nothing to tick. *Apply:* any routine or checklist whose
+steps open other views. *Source:* #537.
+
 ## Phone
 
 **P16. On a phone the words get the width.** A row's title wraps over
@@ -148,7 +156,8 @@ catch-up line set as a to-do could not become a note, and the AI's words
 mixed with yours with no sign of who wrote them. *Apply:* any feature that
 pastes or imports text an AI wrote. *Source:* #516 follow-up.
 
-**P22. Show how, at the user's pace.** An animation plays once and stops
+**P22. Show how, at the user's pace.** An animation waits for Play, so
+its headline and intro are read first (#537). It plays once and stops
 with Play again and Next; it never turns on by itself. A callout spotlights
 one part at a time: the part first, to read it, then its words, with the
 rest faded, and it moves straight on to the next part. The first time a new

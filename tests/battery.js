@@ -192,6 +192,13 @@ var GTD_TEST = (() => {
          "what it shows is not above it");
       eq(step(), "First the intro", "the intro does not come first");
       eq(m.querySelector("li.newsnow strong").textContent, "It shines.", "the item shown is marked in the list");
+      // It waits for Play, so the headline and intro are read first (#537).
+      const playBtn = () => st.querySelector(".newsplay .newsstart");
+      ok(playBtn(), "no Play button: it starts by itself");
+      await new Promise(r => setTimeout(r, 400));
+      eq(step(), "First the intro", "it moved before Play");
+      ok(!/It shines/.test(st.querySelector(".newsplay").textContent), "it drew before Play");
+      playBtn().click();
       await until(() => step() === "Then it shines");
       eq(step(), "Then it shines", "the step line does not follow the animation");
       has(st.querySelector(".newsplay").textContent, "It shines", "it plays");
@@ -209,6 +216,7 @@ var GTD_TEST = (() => {
       await until(end);
       endBtn(/^Next/).click();
       has(head(), "It also does", "Next turns to it, named by its news when it says nothing itself");
+      ok(playBtn(), "Next waits for Play too");
       eq(m.querySelector("li.newsnow strong").textContent, "It also does.");
       st.querySelector(".newsprev").click();
       has(head(), "A thing that shines", "‹ goes back");
@@ -13361,6 +13369,46 @@ var GTD_TEST = (() => {
       await new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
       ok([...content().querySelectorAll("#rsec-weeks details")].every(d => d.open), "going to a headline opens it");
     } finally { PREF.set("review.open", keep); go("today"); }
+  });
+  test("#537 a review step's door keeps the step in sight: where you are, Done next step, and the way back", async () => {
+    const keep = PREF.get("review.ticks", "");
+    try {
+      PREF.set("review.ticks", "");
+      const all = reviewSteps().flatMap(g => g.steps);
+      const i = all.findIndex(s => s.doors[0] === "context" && s.doors.includes("waiting"));
+      ok(i >= 0, "the built-in list has a step with Contexts and Waiting for");
+      const s = all[i];
+      go("review", {sub: "steps"});
+      await settle();
+      ok(!content().querySelector(".rstrip"), "a strip on the review itself");
+      [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes(s.text)).click();
+      await settle();
+      eq(state.view, "contexts", "the step's first door");
+      const strip = () => content().querySelector(".rstrip");
+      ok(strip(), "no strip after a review door");
+      has(strip().textContent, (i + 1) + " of " + all.length, "the strip says which step");
+      has(strip().textContent, s.text, "the strip names the step");
+      ok(!content().querySelector(".vback"), "a second way back beside the strip");
+      const btn = t => [...strip().querySelectorAll("button")].find(b => b.textContent.includes(t));
+      ok(btn("Waiting for"), "the step's other door");
+      ok(!btn("Contexts"), "a door to where you already are");
+      btn("Waiting for").click();
+      await settle();
+      eq(state.view, "waiting");
+      ok(btn("Contexts"), "the strip stays through the step's other door");
+      btn("Done, next step").click();
+      await settle();
+      ok(reviewTicks().has(s.key), "Done did not tick the step");
+      const next = all.slice(i + 1).find(x => !reviewTicks().has(x.key));
+      has(strip()?.textContent || "", next.text, "the strip moved to the next step");
+      btn("Review").click();
+      await settle();
+      eq([state.view, subNow()], ["review", "steps"]);
+      ok(!strip(), "a strip on the review itself");
+      go("contexts");
+      await settle();
+      ok(!strip(), "the strip came back without a review door");
+    } finally { PREF.set("review.ticks", keep); go("today"); }
   });
 
   /* ============================================================
