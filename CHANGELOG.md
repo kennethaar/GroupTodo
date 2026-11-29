@@ -5,6 +5,11 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.231.2 - 2026-11-29
+
+- What's new: no two animations use the same example, so a new one never
+  looks like one you have already seen. (#471)
+
 ## 1.231.1 - 2026-11-29
 
 - Weekly review › Steps: Get clear starts with Mind dump and ends with

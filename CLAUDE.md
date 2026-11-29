@@ -147,6 +147,13 @@ file, and every HTML mockup, with `node docs/ux/mockup-serve.mjs <file>`:
 the user comments on any part, and the comments land in
 `<file>.comments.json` for you to read.
 
+No two of the 30 animations may share an example: before writing one, read
+every script in `vars-NEWS_ANIM.js` and pick lines, people, projects, places
+and words none of them uses. A reused example makes a new thing look like
+one already seen, so the user skips it. When the app's own labels or steps
+change, fix the animations that show them. Test #471 checks example words
+(lines and typed text, 5+ letters, GTD terms exempt).
+
 If a topic marked `shot: 1` changes visually, update its screenshot:
 
     node tests/screenshots.mjs <id>

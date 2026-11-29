@@ -174,6 +174,20 @@ var GTD_TEST = (() => {
       ok(s.filter(x => x[0] === "say").length >= 2, k + " is not told step by step (say)");
       ok(op("say") >= 0 && op("say") < op("+"), k + " has no intro before it starts");
     }
+    /* #471 follow-up: no two of the 30 share an example word (in a line or a typed
+       text), so a new one never looks like one seen before. The app's own
+       words (GTD terms, review steps) may repeat. */
+    const appWords = new Set(["project", "projects", "someday", "waiting", "meeting", "notes", "action", "actions", "review", "inbox"]);
+    const seen = new Map();
+    for (const k of keys) {
+      const own = new Set();
+      for (const s of newsSteps(NEWS_ANIM[k])) {
+        const words = s[0] === "+" && /\bln\b/.test(s[2]) ? s[3] : s[0] === "ty" ? s[2] : "";
+        if (!words || REVIEW_STEPS.some(([, st]) => st.some(([t]) => words.includes(t.split(" [[")[0])))) continue;
+        for (const w of words.toLowerCase().match(/\p{L}{5,}/gu) || []) if (!appWords.has(w)) own.add(w);
+      }
+      for (const ex of own) { ok(!seen.has(ex), k + " repeats an example word from " + seen.get(ex) + ": " + ex); seen.set(ex, k); }
+    }
     eq(newsSteps("+ m menu > a | Add wait | link\nk Alt+T\nk"), [["+", "m", "menu", "Add wait | link", "a"], ["k", "Alt+T"], ["k", null]],
       "a script line reads as one step, words after the first | kept whole");
     // Two short made-up ones, so the turn to the next comes soon.
