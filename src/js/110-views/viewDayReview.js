@@ -7,7 +7,7 @@ function viewDayReview() {
   const head = run ? cuRunHead("Step 1 of 2: something to do, or a note? " + deck.length + " of " + CU_RUN.total + " left")
     : vhead("Weekly review", !deck.length ? "Clarify"
       // Quick says where the lines come from (#530).
-      : PREF.get("clarify.quick", "") ? deck.length + (deck.length === 1 ? " note" : " notes") + " from your Journal to clarify"
+      : simpleOn("clarify.quick") ? deck.length + (deck.length === 1 ? " note" : " notes") + " from your Journal to clarify"
       : deck.length + (deck.length === 1 ? " line" : " lines") + " to clarify", viewSeg("review"));
   /* What the last answer did, said where you look, with the one way to take
      it back. Pressed again, it goes on to the answer before (#365). */
@@ -28,7 +28,7 @@ function viewDayReview() {
       el("button", {class: "btn primary", onclick: () => go("review", {sub: "actions"})}, "On to the next actions ›"), undo));
     return c;
   }
-  if (run || PREF.get("clarify.quick", "")) return viewQuickClarify(deck[0], head, undo, run);
+  if (run || simpleOn("clarify.quick")) return viewQuickClarify(deck[0], head, undo, run);
   const r = deck[0], {path, block: b} = r;
   /* The day around the line, beside the card, the line at the middle of it
      and the rest to scroll through, so a note reads in its context (#376).

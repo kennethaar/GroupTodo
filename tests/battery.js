@@ -13201,6 +13201,49 @@ var GTD_TEST = (() => {
       } finally { lineSelClear(); closeModal(); closeSidePage(); if (made) removePage(made); }
     });
   });
+  test("#523 Simple is where review steps start; All answers stays if pressed; an old device on All answers by default is told once", async () => {
+    const keys = [...SIMPLE_PREFS, ...SIMPLE_PREFS.map(p => "simple.note." + p), "simple.default", "onboarded"];
+    const was = keys.map(k => [k, localStorage.getItem("gtd.pref." + k)]);
+    const unset = k => localStorage.removeItem("gtd.pref." + k);
+    try {
+      keys.forEach(unset);
+      PREF.set("onboarded", T());
+      simpleDefault();
+      for (const p of SIMPLE_PREFS) ok(simpleOn(p), p + " starts in Simple");
+      await withDays([[2, "- Call the plumber\n"]], async () => {
+        await showClarify();
+        ok(content().querySelector(".clquick"), "Clarify opens in Simple");
+        const note = content().querySelector(".simplenote");
+        ok(note, "an old device is told Simple is the start now");
+        has(note.textContent, "All answers");
+        note.querySelector("button").click(); await settle();
+        ok(!content().querySelector(".simplenote"), "the note goes with \u2715");
+        await showClarify();
+        ok(!content().querySelector(".simplenote"), "and stays gone");
+        const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
+        mode("All answers").click(); await settle();
+        ok(content().querySelector(".clans"), "All answers when pressed");
+        await showClarify();
+        ok(content().querySelector(".clans"), "and remembered");
+      });
+      PREF.set("simple.note.clarify.quick", "");
+      PREF.set("clarify.quick", "");
+      simpleDefault();
+      eq(PREF.get("simple.note.actions.quick", ""), "1", "the other steps still have their note");
+      keys.forEach(unset);
+      PREF.set("clarify.quick", "");
+      PREF.set("onboarded", T());
+      simpleDefault();
+      eq(PREF.get("simple.note.clarify.quick", ""), "", "somebody who pressed All answers is not told");
+      ok(!simpleOn("clarify.quick"), "and keeps it");
+      keys.forEach(unset);
+      simpleDefault();
+      ok(SIMPLE_PREFS.every(p => PREF.get("simple.note." + p, "") === ""), "a new device is told nothing");
+    } finally {
+      for (const [k, v] of was) v === null ? unset(k) : localStorage.setItem("gtd.pref." + k, v);
+      closeModal(); clearMemo();
+    }
+  });
   test("#523 Clarify Quick asks only to do or note, shows the line in its day's outline, and edits it in place", async () => {
     const was = PREF.get("clarify.quick", "");
     try {
@@ -17654,6 +17697,9 @@ var GTD_TEST = (() => {
   const TEST_CAP = 10000;
   async function run(only = "") {
     const results = [];
+    /* Most tests were written when All answers came first. They run as somebody
+       who pressed it; the #523 start test sets up its own device (v1.238.0). */
+    for (const p of SIMPLE_PREFS) if (PREF.get(p) === null) PREF.set(p, "");
     for (const t of tests) {
       if (only && !t.name.toLowerCase().includes(only.toLowerCase())) continue;
       if (!only && SLOW.some(s => t.name.startsWith(s))) { results.push({name: t.name, ok: true, skipped: true}); continue; }

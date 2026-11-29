@@ -73,3 +73,8 @@
 .cqstrip>div{padding:4px 0;border-radius:6px;background:var(--bg3)}
 .cqstrip>div.past{color:var(--fg3);background:color-mix(in srgb,var(--bg3) 50%,transparent)}
 .cqstrip>div.on{background:var(--accent);color:#fff;font-weight:600}
+/* Simple became the start (v1.238.0): said once, beside the switch. */
+.simplenote{display:flex;align-items:center;gap:8px;flex-basis:100%;max-width:560px;margin:0 0 10px;padding:6px 6px 6px 12px;
+  font-size:13px;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:10px}
+.simplenote span{flex:1}
+.solside .simplenote{margin:0}

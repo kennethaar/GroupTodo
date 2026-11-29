@@ -800,7 +800,7 @@ const HELP = {
       ["Not now? Someday/maybe, or an idea to explore.", "?.clgroups [data-k=\"8\"]"],
       ["Nothing to do? Done, a note, or a note for a responsibility.","?.clgroups [data-k=\"9\"]"],
       ["Each answer says what it writes, and its key.", "?.clhow"],
-      ["Simple asks only: to do, or a note? Two to-dos under one line make it a project.", "?.clmode"]],
+      ["Simple, where it starts, asks only: to do, or a note? Two to-dos under one line make it a project.", "?.clmode"]],
     keys: [["1–9", "Aim at an answer, laid out like a numpad"], ["5", "The line; again skips it"], ["0", "All under it as notes"],
       ["Enter", "Take it"], ["Backspace", "Undo the last answer"],
       ["T or →, N or ←", "Simple: to do, or a note"], ["Space", "Simple: skip the line"], ["E", "Simple: edit the line"]],

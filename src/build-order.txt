@@ -2227,6 +2227,9 @@ js/110-views/clAnswer.js
 js/110-views/clUndo.js
 js/110-views/clPaint.js
 js/110-views/clSkip.js
+js/110-views/vars-SIMPLE_PREFS.js
+js/110-views/simpleOn.js
+js/110-views/simpleDefault.js
 js/110-views/clMode.js
 js/110-views/qcEdit.js
 js/110-views/qcOutline.js

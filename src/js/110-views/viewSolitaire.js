@@ -1,7 +1,7 @@
 function viewSolitaire() {
   solUse("p");
   const c = el("div", {class: "wrap wide"});
-  if (PREF.get("projects.quick", "") && !CU_RUN) return viewQuickProjects();
+  if (simpleOn("projects.quick") && !CU_RUN) return viewQuickProjects();
   c.append(vhead("Review projects", null, viewSeg("review")));
   /* The deck is dealt again whenever the areas on show change, or while it is
      empty because they were still opening. Cards already reviewed this session

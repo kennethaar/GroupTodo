@@ -6,6 +6,7 @@
   installFileHandler();
   installAutoSync();
   await initSpaces();
+  simpleDefault();                   // before any review step is drawn
   t = loadMark("storage and areas ready", t);
 
   const shown = storedVisible();
