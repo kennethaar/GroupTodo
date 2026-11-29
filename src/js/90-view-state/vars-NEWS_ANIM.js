@@ -12,10 +12,10 @@ const NEWS_ANIM = {
     + pg col
     + h h > pg | Weekly review
     + a ln done > pg | 4  Downloads folder
-    + b ln > pg | 5  Mind dump
-    + bn quiet > pg | Write down everything on your mind.
+    + b ln > pg | 5  Clarify: what on your day pages is a to do?
+    + bn quiet > pg | Each loose line, one at a time.
     + r row > pg
-    + bb btn > r | Journal ›
+    + bb btn > r | Clarify day pages ›
     w 1500
     o o b+bn right
     w 1500
@@ -23,7 +23,7 @@ const NEWS_ANIM = {
     w 3600
     o o bb right
     w 1500
-    o o bb right | Opens the Journal, where you write
+    o o bb right | Opens Clarify, where you sort the lines
     w 3600
     p bb
     - o
@@ -36,12 +36,12 @@ const NEWS_ANIM = {
     + s card > pg
     s s | background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 25%,transparent)
     + sk quiet > s | Weekly review · 5 of 14
-    + st > s | Mind dump
+    + st > s | Clarify: what on your day pages is a to do?
     + sr row > s
     + sb btn > sr | ‹ Review
     + sd btn pri > sr | Done, next step
-    + h2 h > pg | Journal
-    + j1 ln > pg | Call the dentist
+    + h2 h > pg | Clarify
+    + j1 ln lit > pg | Call the dentist
     w 1500
     o o st+sk right
     w 1500
@@ -49,13 +49,12 @@ const NEWS_ANIM = {
     w 4800
     - o
     say | Do the step here, as always.
-    + j2 ln > pg
-    ty j2 | Book the car service
-    w 800
-    o o j2 right
+    o o j1 right
     w 1500
-    o o j2 right | Write down what is on your mind
+    o o j1 right | Sort each line
     w 3600
+    c j1 -lit +task
+    w 1200
     say | Done, next step ticks step 5 and opens step 6.
     o o sd below
     w 1500
@@ -67,7 +66,6 @@ const NEWS_ANIM = {
     t st | Next actions: still yours, a verb, a context, a home
     t h2 | Review actions
     - j1
-    - j2
     + c3 ln > pg | Call the plumber
     w 2500
     say | ‹ Review takes you back to the list of steps.
@@ -277,21 +275,5 @@ const NEWS_ANIM = {
     say | Each change has its GTD choice: Next, Do now, Delegate, Someday or Skip.
     + a chip > pg | Apply 2 changes
     p a
-    w 1500`,
-  "1.223.0#515": `
-    cap | Slides in a window of their own
-    say | ▶ Present opens the slides beside the page.
-    + pg col
-    + l ln > pg | Our plan
-    + a ln > pg | • First step
-    w 1200
-    say | Change a line on the page: the slide shows it.
-    s a | font-weight:700
-    + b ln > pg | • First step, done by Friday
-    c a +dim
-    w 1500
-    say | F or ⛶ makes the slides full screen.
-    + f chip > pg | ⛶ Full screen (F)
-    p f
     w 1500`
 };

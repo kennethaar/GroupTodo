@@ -22,12 +22,14 @@ const REFLECT_STEP = ["Reflect: toward and away from your intentions [[go/reflec
    then the higher horizons. */
 const REVIEW_STEPS = [
   ["CLEAR", [
+    /* Empty your head first, onto today's page; Clarify last, so it sorts
+       that and everything the other steps turned up. */
+    ["Mind dump [[go/today]]", "Write down all uncaptured thoughts, ideas, and open loops."],
     ["Papers", "Process all loose physical papers and notes to zero."],
-    ["Clarify: what on your day pages is a to do? [[go/days]]",
-     "Each loose line of the last two weeks, one at a time: a to do, a waiting-for, a project, an idea for later, or a note."],
     ["Phone messages", "Clear voice messages, texts, and communication apps."],
     ["Downloads folder", "Organize or delete all downloaded files."],
-    ["Mind dump [[go/today]]", "Write down all uncaptured thoughts, ideas, and open loops."],
+    ["Clarify: what on your day pages is a to do? [[go/days]]",
+     "Each loose line of the last two weeks, one at a time: a to do, a waiting-for, a project, an idea for later, or a note."],
   ]],
   ["CURRENT", [
     ["Next actions: still yours, a verb, a context, a home [[go/actions]]",

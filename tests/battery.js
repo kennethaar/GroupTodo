@@ -13327,6 +13327,10 @@ var GTD_TEST = (() => {
       clearMemo();
       ok(!ownReviewList(), "the old starter list is read as somebody's own");
       eq(reviewSteps().map(g => g.title), ["CLEAR", "CURRENT", "CREATIVE"]);
+      // #538: empty your head first, onto the day page; Clarify last, so it sorts that too.
+      const clear = reviewSteps()[0].steps.map(s => s.text);
+      ok(/^Mind dump/.test(clear[0]), "Get clear starts with the mind dump: " + clear[0]);
+      ok(/^Clarify/.test(clear[clear.length - 1]), "Get clear ends with Clarify: " + clear[clear.length - 1]);
       go("review", {sub: "steps"});
       await settle();
       eq([...content().querySelectorAll(".rphase > summary")].map(s => s.firstChild.textContent), ["Get clear", "Get current", "Get creative"]);

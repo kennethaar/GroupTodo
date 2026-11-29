@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.231.1 - 2026-11-29
+
+- Weekly review › Steps: Get clear starts with Mind dump and ends with
+  Clarify, so Clarify sorts what you wrote down and what the other steps
+  turned up. A list you have edited stays as you wrote it. (#538)
+
 ## 1.231.0 - 2026-11-29
 
 - Weekly review › Steps: a step's button no longer leaves the review behind.
