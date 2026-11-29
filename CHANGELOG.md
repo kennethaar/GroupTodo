@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.237.2 - 2026-11-29
+
+- What's new: the Quick ways of Review actions, Review projects and the
+  calendar each get an animation. The Getting started help picture is
+  taken again. (#471)
+
 ## 1.237.1 - 2026-11-29
 
 - What's new: Getting started gets its own animation: the list at the foot

@@ -3,6 +3,248 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.237.0#534": `
+    cap | Calendar, Quick: two weeks back, four ahead
+    say | The calendar step has a Quick way too: six weeks in a strip, then one meeting at a time.
+    # Examples here (broker, Lisbon…) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
+    + pg col
+    + st row > pg
+    + w1 chip > st | W10
+    + w2 chip acc > st | W11
+    s w2 | background:var(--accent);color:#fff;border-color:var(--accent)
+    + w3 chip > st | W12
+    + w4 chip > st | W13
+    + w5 chip > st | W14
+    + w6 chip > st | W15
+    + h h > pg | Thursday 12 March
+    + m1 ln dim > pg | 09:00 Team stand-up
+    + m2 ln lit > pg | 14:00 Insurance review with the broker
+    + q quiet > pg | Anything left to do from it?
+    + r row > pg
+    + n btn > r | Nothing
+    + t btn pri > r | A to do
+    w 1500
+    o o st below
+    w 1500
+    o o st below | Two weeks back, four ahead. The week asked about is marked
+    w 5100
+    o o m2 right
+    w 1500
+    o o m2 right | Back: each meeting, its notes left out
+    w 4200
+    o o t below
+    w 1500
+    o o t below | Something came out of it? Type the to do
+    w 4200
+    p t
+    - o
+    - q
+    - r
+    + f field > pg
+    ty f | Send the broker the meter photos
+    k Enter
+    w 700
+    k
+    - f
+    + k1 ln task > pg | Send the broker the meter photos
+    s k1 | margin-left:22px
+    w 900
+    o o k1 right
+    w 1500
+    o o k1 right | A to do, under the meeting
+    w 3900
+    - o
+    say | Then ahead: each week asks if anything needs preparing.
+    - m1
+    - m2
+    - k1
+    c w2 -acc
+    s w2 | background:none;color:var(--fg2);border-color:var(--border2)
+    c w3 +acc
+    s w3 | background:var(--accent);color:#fff;border-color:var(--accent)
+    t h | 16 to 22 March
+    + a1 ln > pg | Tue 19:00 Parents' evening
+    + a2 ln > pg | Fri 07:30 Flight to Lisbon
+    + q2 quiet > pg | Anything to prepare for this week?
+    + r2 row > pg
+    + n2 btn > r2 | Nothing
+    + t2 btn pri > r2 | A to do
+    w 1500
+    o o w3+h right
+    w 1500
+    o o w3+h right | The week and what is on it
+    w 3900
+    o o n2 below
+    w 1500
+    o o n2 below | Nothing to get ready? On to the next week
+    w 4200
+    p n2
+    - o
+    c w3 -acc
+    s w3 | background:none;color:var(--fg2);border-color:var(--border2)
+    c w4 +acc
+    s w4 | background:var(--accent);color:#fff;border-color:var(--accent)
+    t h | 23 to 29 March
+    - a1
+    - a2
+    - q2
+    - r2
+    + e quiet > pg | No meetings on the calendar.
+    + q4 quiet > pg | Anything to prepare for this week?
+    + r4 row > pg
+    + n4 btn > r4 | Nothing
+    + t4 btn pri > r4 | A to do
+    w 2500`,
+  "1.236.0#533": `
+    cap | Review projects, Quick: what done looks like, then Someday or Active
+    say | Review projects has a Quick way too: one project at a time, with its page.
+    # Examples here (allotment, compost, seed potatoes…) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
+    + pg col
+    + h h > pg | Allotment plot
+    + nb chip acc > h | New from Clarify
+    s nb | display:inline-block;width:auto;margin-left:8px;vertical-align:2px
+    + l1 ln > pg | Turn the compost
+    + l2 ln > pg | Order seed potatoes
+    + l3 ln > pg | Fix the gate latch
+    + q quiet > pg | What does done look like?
+    + f field > pg
+    w 1500
+    o o h right
+    w 1500
+    o o h right | New projects from Clarify come first
+    w 4200
+    o o l1+l2+l3 right
+    w 1500
+    o o l1+l2+l3 right | Its page, to scroll for the context
+    w 4200
+    o o q+f right
+    w 1500
+    o o q+f right | First: what does done look like?
+    w 4200
+    - o
+    ty f | Beds dug, seeded and watered
+    k Enter
+    w 700
+    k
+    - q
+    - f
+    + o2 quiet > pg | Done when: Beds dug, seeded and watered
+    + r row > pg
+    + n btn > r | Someday
+    + t btn pri > r | Active
+    say | Enter keeps it. Then one question: Someday, or Active?
+    w 1200
+    o o t right
+    w 1500
+    o o t right | Active: on this week
+    w 3900
+    p t
+    - o
+    - h
+    - l1
+    - l2
+    - l3
+    - o2
+    - r
+    say | It is marked reviewed, and the next project comes.
+    + h2 h > pg | Loft insulation
+    + x1 ln > pg | Measure the joists
+    + x2 ln > pg | Hire a skip for the old boards
+    + o3 quiet > pg | Done when: Warm loft, boarded over
+    + r3 row > pg
+    + n3 btn > r3 | Someday
+    + t3 btn pri > r3 | Active
+    + lt quiet > pg | ✓ Last: “Allotment plot” → Active · Undo that
+    w 1200
+    o o o3+r3 right
+    w 1500
+    o o o3+r3 right | It knows what done looks like, so only its status is asked
+    w 5100
+    - x1
+    - x2
+    o o lt right
+    w 1500
+    o o lt right | What the last answer did, and Undo
+    w 4200
+    - o`,
+  "1.235.0#532": `
+    cap | Review actions, Quick: only what is missing
+    say | Review actions has a Quick way: one action at a time, in its page, and only what it lacks is asked.
+    # Examples here (electrician, fuse box, water pipes) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
+    + pg col
+    + h h > pg | Holiday cottage
+    + a ln dim > pg | Drain the water pipes
+    + b ln lit > pg | the electrician about the fuse box
+    + q quiet > pg | Missing: a verb · then a context
+    + r row > pg
+    + n btn > r | Another verb…
+    + t btn pri > r | Ask: “Ask the electrician about the fuse box”
+    w 1500
+    o o b right
+    w 1500
+    o o b right | The action, lit in its page
+    w 3900
+    o o q right
+    w 1500
+    o o q right | Only what it lacks: a verb, then a context
+    w 4500
+    o o t below
+    w 1500
+    o o t below | T: the likeliest, shown as the line will read
+    w 4500
+    p t
+    - o
+    t b | Ask the electrician about the fuse box
+    t q | Missing: a context
+    t n | Another context…
+    t t | @computer
+    w 1500
+    o o n below
+    w 1500
+    o o n below | N: another, from a short list
+    w 3900
+    p n
+    - o
+    + m menu > pg | Another context
+    s m | top:60px;left:40px
+    + m1 item > m | @calls
+    + m2 item > m | @errands
+    + m3 item > m | @home
+    + m4 item quiet > m | New context…
+    w 1200
+    o o m1 right
+    w 1500
+    o o m1 right | The one that fits
+    w 3600
+    p m1
+    - o
+    - m
+    + bc chip ctx > b | @calls
+    - q
+    - r
+    + lt quiet > pg | ✓ Last: “the electrician about the fuse box” → @calls · Undo that
+    c b -lit +dim
+    c a +lit -dim
+    + q3 quiet > pg | Missing: a context
+    say | Both are written on the line. The next action without a context is asked.
+    w 1500
+    o o a+q3 right
+    w 1500
+    o o a+q3 right | It has its verb, so only the context is asked
+    w 4500
+    - o
+    w 300
+    o o lt right
+    w 1500
+    o o lt right | What the last answer did, and Undo
+    w 4500
+    - o`,
   "1.233.0#540": `
     cap | Getting started: learn each page by using it
     say | Getting started sits at the foot of the sidebar: a short list of first jobs.

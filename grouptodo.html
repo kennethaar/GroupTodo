@@ -5028,7 +5028,7 @@ placeholder="Capture… (Enter adds to today)">
 })();
 
 "use strict";
-const APP_VERSION = "1.237.1";
+const APP_VERSION = "1.237.2";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
@@ -20434,7 +20434,7 @@ onclick: () => helpGoShow(id, null)}, "Go there") : null));
 box.append(helpFeedback());
 return box;
 }
-const HELP_NEWS = "## 1.237.1 - 2026-11-29\n\n- What's new: Getting started gets its own animation: the list at the foot\n  of the sidebar, Go, the page's round, a job ticking itself and Lines\n  inside lines. The Clarify Quick and substeps animations point at each\n  button before it is pressed, and Clarify Quick now shows Just a note\n  too. (#471)\n\n## 1.237.0 - 2026-11-29\n\n- Weekly review › Steps: the calendar has All answers | Quick. Quick shows\n  six weeks in a strip, two back and four ahead. Back: each meeting of the\n  last two weeks asks if anything is left to do. Ahead: each week asks if\n  anything needs preparing. N Nothing, or T A to do, typed in. A to do\n  goes under the meeting, or on the week's page. Last: and Undo as in\n  Clarify. (#534)\n\n## 1.236.0 - 2026-11-29\n\n- Weekly review › Projects: All answers | Quick, as in Clarify. Quick shows\n  one project at a time with its page, which scrolls for the context. Type\n  what done looks like and press Enter, then N Someday or T Active. New\n  projects from Clarify come first. Last: and Undo as in Clarify. (#533)\n\n## 1.235.0 - 2026-11-29\n\n- Weekly review › Actions: All answers | Quick at the top, as in Clarify,\n  remembered. Quick shows one action at a time in its page and asks only\n  what is missing: the verb, then the context. T takes the likeliest, shown\n  as the line it makes; N picks another from a short list. Last: and Undo\n  as in Clarify. (#532)\n\n## 1.234.0 - 2026-11-29\n\n- Weekly review › Clarify: in Quick, two to-dos under the same line make\n  that line a project, with them as its actions. Last: says so, and Undo\n  takes it back. Review projects asks about the new project. (#531)\n\n## 1.233.1 - 2026-11-29\n\n- Weekly review › Clarify: Quick says where the lines come from, such as\n  3 notes from your Journal to clarify, with no line under it. A picture\n  is 3 lines tall, so the line asked about stays in view; click it to see\n  it whole. Last: shows it small, not as its markdown. (#530)\n\n## 1.233.0 - 2026-11-29\n\n- Getting started: one welcome screen, your name and four ways in. Start\n  my own list goes straight to the Journal. Getting started, at the foot of\n  the sidebar, has one job per page, and each ticks itself when you do it.\n  Lines inside lines shows the four outline rules, each on its own page. The\n  first time you open a page, Show me round lights its parts one at a time.\n  Bring notes from another app walks you through Get them out, Convert and\n  Open here. The folder is asked after a few lines. The tour project, the\n  getting-started strip and the page tips are gone. (#540)\n\n## 1.232.1 - 2026-11-29\n\n- Weekly review › Steps: Downloads folder comes with substeps too: the\n  computer, the desktop, the phone and screenshots. (#539)\n\n## 1.232.0 - 2026-11-29\n\n- Weekly review › Steps: a step can have substeps, a checklist to tick off.\n  The step you are on shows them as boxes; the last box ticks the step.\n  + Add a substep adds one. Papers and Phone messages come with theirs,\n  such as the inbox tray, a notebook and your wallet. (#539)\n\n## 1.231.2 - 2026-11-29\n\n- What's new: no two animations use the same example, so a new one never\n  looks like one you have already seen. (#471)\n\n## 1.231.1 - 2026-11-29\n\n- Weekly review › Steps: Get clear starts with Mind dump and ends with\n  Clarify, so Clarify sorts what you wrote down and what the other steps\n  turned up. A list you have edited stays as you wrote it. (#538)\n\n## 1.231.0 - 2026-11-29\n\n- Weekly review › Steps: a step's button no longer leaves the review behind.\n  The view it opens, such as Contexts, Waiting for or the Journal, has a\n  strip on top: which step it is (7 of 14), the step's other places to go,\n  ‹ Review, and Done, next step, which ticks the step and opens the next\n  one. (#537)\n- What's new: an animation waits for ▶ Play, so you can read what it is\n  about first. (#537)\n\n## 1.230.1 - 2026-11-27\n\n- What's new: + who on a waiting-for that names nobody gets its own\n  animation. The spotlight moves from the chip to the person picker and on\n  to the line that now names the person. (#529)\n\n## 1.230.0 - 2026-11-27\n\n- Weekly review › Steps: Catch up with an AI puts every new line it finds,\n  a next action, a to-do, a project or news on a project, on today's page\n  under one heading, ✦ Catch-up from AI, each linked to its project. Apply\n  then starts a short review of only those lines: Quick asks to do or note\n  for each, then the to-dos get what they still lack, such as a context, and\n  a summary takes you back. Before, a line from the AI set as a to-do could\n  not be made a note. (#516)\n- What's new: each new thing plays once and stops, with Play again and\n  Next, so you read at your own pace. Callouts point at what each step is\n  about and fade the rest. The first time you use a new thing, a note\n  offers See how it works. (#516)\n\n## 1.229.1 - 2026-11-27\n\n- Weekly review › Projects: once you pick a person or an organisation,\n  That's all is the highlighted box and has the focus, so Enter goes on.\n  Before, it looked like every other box, and a pick seemed to do\n  nothing. (#528)\n\n## 1.229.0 - 2026-11-27\n\n- Waiting for › List: a waiting-for that names nobody shows + who, on its\n  row and in Weeding. It opens the person picker, and the one you pick is\n  named on the line. Such a line is no longer asked for a context. (#527)\n\n## 1.228.2 - 2026-11-27\n\n- Waiting for › List: a line waiting on a named person, or handed to\n  somebody, is no longer missing a context: no \"no context\" chip, no\n  count in the review, no \"+ context\" in Weeding. One waiting on nobody,\n  and your own to-dos, still ask. (#526)\n\n## 1.228.1 - 2026-11-27\n\n- Weekly review › Clarify: the capture bar is back on the review's card\n  screens (Clarify, Actions, Projects, Natural planning). A thought that\n  comes up is captured with Enter and lands on today; the review stays\n  where it was. (#525)\n\n## 1.228.0 - 2026-11-27\n\n- Weekly review › Clarify: a new Quick way, switched at the top (All\n  answers | Quick) and remembered. It shows one loose line at a time, lit\n  up in its day's outline, its parent above it and its lines below, in a\n  box that scrolls. It asks one thing: something to do, or just a note?\n  Press T or → for a to do, N or ← for a note, Space to skip and E or a\n  click to edit the words. A to do is sorted next, in Review actions.\n  (#523)\n\n## 1.227.5 - 2026-11-27\n\n- The top bar: installed on Windows, the Done toast's Backdate, Undo,\n  History and ✕ work again. The toast sat over the bar's drag strip, so a\n  click there moved the window; toasts and dialogs now take their clicks\n  (#398).\n";
+const HELP_NEWS = "## 1.237.2 - 2026-11-29\n\n- What's new: the Quick ways of Review actions, Review projects and the\n  calendar each get an animation. The Getting started help picture is\n  taken again. (#471)\n\n## 1.237.1 - 2026-11-29\n\n- What's new: Getting started gets its own animation: the list at the foot\n  of the sidebar, Go, the page's round, a job ticking itself and Lines\n  inside lines. The Clarify Quick and substeps animations point at each\n  button before it is pressed, and Clarify Quick now shows Just a note\n  too. (#471)\n\n## 1.237.0 - 2026-11-29\n\n- Weekly review › Steps: the calendar has All answers | Quick. Quick shows\n  six weeks in a strip, two back and four ahead. Back: each meeting of the\n  last two weeks asks if anything is left to do. Ahead: each week asks if\n  anything needs preparing. N Nothing, or T A to do, typed in. A to do\n  goes under the meeting, or on the week's page. Last: and Undo as in\n  Clarify. (#534)\n\n## 1.236.0 - 2026-11-29\n\n- Weekly review › Projects: All answers | Quick, as in Clarify. Quick shows\n  one project at a time with its page, which scrolls for the context. Type\n  what done looks like and press Enter, then N Someday or T Active. New\n  projects from Clarify come first. Last: and Undo as in Clarify. (#533)\n\n## 1.235.0 - 2026-11-29\n\n- Weekly review › Actions: All answers | Quick at the top, as in Clarify,\n  remembered. Quick shows one action at a time in its page and asks only\n  what is missing: the verb, then the context. T takes the likeliest, shown\n  as the line it makes; N picks another from a short list. Last: and Undo\n  as in Clarify. (#532)\n\n## 1.234.0 - 2026-11-29\n\n- Weekly review › Clarify: in Quick, two to-dos under the same line make\n  that line a project, with them as its actions. Last: says so, and Undo\n  takes it back. Review projects asks about the new project. (#531)\n\n## 1.233.1 - 2026-11-29\n\n- Weekly review › Clarify: Quick says where the lines come from, such as\n  3 notes from your Journal to clarify, with no line under it. A picture\n  is 3 lines tall, so the line asked about stays in view; click it to see\n  it whole. Last: shows it small, not as its markdown. (#530)\n\n## 1.233.0 - 2026-11-29\n\n- Getting started: one welcome screen, your name and four ways in. Start\n  my own list goes straight to the Journal. Getting started, at the foot of\n  the sidebar, has one job per page, and each ticks itself when you do it.\n  Lines inside lines shows the four outline rules, each on its own page. The\n  first time you open a page, Show me round lights its parts one at a time.\n  Bring notes from another app walks you through Get them out, Convert and\n  Open here. The folder is asked after a few lines. The tour project, the\n  getting-started strip and the page tips are gone. (#540)\n\n## 1.232.1 - 2026-11-29\n\n- Weekly review › Steps: Downloads folder comes with substeps too: the\n  computer, the desktop, the phone and screenshots. (#539)\n\n## 1.232.0 - 2026-11-29\n\n- Weekly review › Steps: a step can have substeps, a checklist to tick off.\n  The step you are on shows them as boxes; the last box ticks the step.\n  + Add a substep adds one. Papers and Phone messages come with theirs,\n  such as the inbox tray, a notebook and your wallet. (#539)\n\n## 1.231.2 - 2026-11-29\n\n- What's new: no two animations use the same example, so a new one never\n  looks like one you have already seen. (#471)\n\n## 1.231.1 - 2026-11-29\n\n- Weekly review › Steps: Get clear starts with Mind dump and ends with\n  Clarify, so Clarify sorts what you wrote down and what the other steps\n  turned up. A list you have edited stays as you wrote it. (#538)\n\n## 1.231.0 - 2026-11-29\n\n- Weekly review › Steps: a step's button no longer leaves the review behind.\n  The view it opens, such as Contexts, Waiting for or the Journal, has a\n  strip on top: which step it is (7 of 14), the step's other places to go,\n  ‹ Review, and Done, next step, which ticks the step and opens the next\n  one. (#537)\n- What's new: an animation waits for ▶ Play, so you can read what it is\n  about first. (#537)\n\n## 1.230.1 - 2026-11-27\n\n- What's new: + who on a waiting-for that names nobody gets its own\n  animation. The spotlight moves from the chip to the person picker and on\n  to the line that now names the person. (#529)\n\n## 1.230.0 - 2026-11-27\n\n- Weekly review › Steps: Catch up with an AI puts every new line it finds,\n  a next action, a to-do, a project or news on a project, on today's page\n  under one heading, ✦ Catch-up from AI, each linked to its project. Apply\n  then starts a short review of only those lines: Quick asks to do or note\n  for each, then the to-dos get what they still lack, such as a context, and\n  a summary takes you back. Before, a line from the AI set as a to-do could\n  not be made a note. (#516)\n- What's new: each new thing plays once and stops, with Play again and\n  Next, so you read at your own pace. Callouts point at what each step is\n  about and fade the rest. The first time you use a new thing, a note\n  offers See how it works. (#516)\n\n## 1.229.1 - 2026-11-27\n\n- Weekly review › Projects: once you pick a person or an organisation,\n  That's all is the highlighted box and has the focus, so Enter goes on.\n  Before, it looked like every other box, and a pick seemed to do\n  nothing. (#528)\n\n## 1.229.0 - 2026-11-27\n\n- Waiting for › List: a waiting-for that names nobody shows + who, on its\n  row and in Weeding. It opens the person picker, and the one you pick is\n  named on the line. Such a line is no longer asked for a context. (#527)\n\n## 1.228.2 - 2026-11-27\n\n- Waiting for › List: a line waiting on a named person, or handed to\n  somebody, is no longer missing a context: no \"no context\" chip, no\n  count in the review, no \"+ context\" in Weeding. One waiting on nobody,\n  and your own to-dos, still ask. (#526)\n\n## 1.228.1 - 2026-11-27\n\n- Weekly review › Clarify: the capture bar is back on the review's card\n  screens (Clarify, Actions, Projects, Natural planning). A thought that\n  comes up is captured with Enter and lands on today; the review stays\n  where it was. (#525)\n\n## 1.228.0 - 2026-11-27\n\n- Weekly review › Clarify: a new Quick way, switched at the top (All\n  answers | Quick) and remembered. It shows one loose line at a time, lit\n  up in its day's outline, its parent above it and its lines below, in a\n  box that scrolls. It asks one thing: something to do, or just a note?\n  Press T or → for a to do, N or ← for a note, Space to skip and E or a\n  click to edit the words. A to do is sorted next, in Review actions.\n  (#523)\n";
 function newsEntries(text) {
 const out = [];
 for (const e of String(text || "").split(/^## /m).slice(1)) {
@@ -20456,6 +20456,248 @@ out.push({version: m[1], date: m[2] || "", items});
 return out;
 }
 const NEWS_ANIM = {
+"1.237.0#534": `
+    cap | Calendar, Quick: two weeks back, four ahead
+    say | The calendar step has a Quick way too: six weeks in a strip, then one meeting at a time.
+    # Examples here (broker, Lisbon…) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
+    + pg col
+    + st row > pg
+    + w1 chip > st | W10
+    + w2 chip acc > st | W11
+    s w2 | background:var(--accent);color:#fff;border-color:var(--accent)
+    + w3 chip > st | W12
+    + w4 chip > st | W13
+    + w5 chip > st | W14
+    + w6 chip > st | W15
+    + h h > pg | Thursday 12 March
+    + m1 ln dim > pg | 09:00 Team stand-up
+    + m2 ln lit > pg | 14:00 Insurance review with the broker
+    + q quiet > pg | Anything left to do from it?
+    + r row > pg
+    + n btn > r | Nothing
+    + t btn pri > r | A to do
+    w 1500
+    o o st below
+    w 1500
+    o o st below | Two weeks back, four ahead. The week asked about is marked
+    w 5100
+    o o m2 right
+    w 1500
+    o o m2 right | Back: each meeting, its notes left out
+    w 4200
+    o o t below
+    w 1500
+    o o t below | Something came out of it? Type the to do
+    w 4200
+    p t
+    - o
+    - q
+    - r
+    + f field > pg
+    ty f | Send the broker the meter photos
+    k Enter
+    w 700
+    k
+    - f
+    + k1 ln task > pg | Send the broker the meter photos
+    s k1 | margin-left:22px
+    w 900
+    o o k1 right
+    w 1500
+    o o k1 right | A to do, under the meeting
+    w 3900
+    - o
+    say | Then ahead: each week asks if anything needs preparing.
+    - m1
+    - m2
+    - k1
+    c w2 -acc
+    s w2 | background:none;color:var(--fg2);border-color:var(--border2)
+    c w3 +acc
+    s w3 | background:var(--accent);color:#fff;border-color:var(--accent)
+    t h | 16 to 22 March
+    + a1 ln > pg | Tue 19:00 Parents' evening
+    + a2 ln > pg | Fri 07:30 Flight to Lisbon
+    + q2 quiet > pg | Anything to prepare for this week?
+    + r2 row > pg
+    + n2 btn > r2 | Nothing
+    + t2 btn pri > r2 | A to do
+    w 1500
+    o o w3+h right
+    w 1500
+    o o w3+h right | The week and what is on it
+    w 3900
+    o o n2 below
+    w 1500
+    o o n2 below | Nothing to get ready? On to the next week
+    w 4200
+    p n2
+    - o
+    c w3 -acc
+    s w3 | background:none;color:var(--fg2);border-color:var(--border2)
+    c w4 +acc
+    s w4 | background:var(--accent);color:#fff;border-color:var(--accent)
+    t h | 23 to 29 March
+    - a1
+    - a2
+    - q2
+    - r2
+    + e quiet > pg | No meetings on the calendar.
+    + q4 quiet > pg | Anything to prepare for this week?
+    + r4 row > pg
+    + n4 btn > r4 | Nothing
+    + t4 btn pri > r4 | A to do
+    w 2500`,
+"1.236.0#533": `
+    cap | Review projects, Quick: what done looks like, then Someday or Active
+    say | Review projects has a Quick way too: one project at a time, with its page.
+    # Examples here (allotment, compost, seed potatoes…) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
+    + pg col
+    + h h > pg | Allotment plot
+    + nb chip acc > h | New from Clarify
+    s nb | display:inline-block;width:auto;margin-left:8px;vertical-align:2px
+    + l1 ln > pg | Turn the compost
+    + l2 ln > pg | Order seed potatoes
+    + l3 ln > pg | Fix the gate latch
+    + q quiet > pg | What does done look like?
+    + f field > pg
+    w 1500
+    o o h right
+    w 1500
+    o o h right | New projects from Clarify come first
+    w 4200
+    o o l1+l2+l3 right
+    w 1500
+    o o l1+l2+l3 right | Its page, to scroll for the context
+    w 4200
+    o o q+f right
+    w 1500
+    o o q+f right | First: what does done look like?
+    w 4200
+    - o
+    ty f | Beds dug, seeded and watered
+    k Enter
+    w 700
+    k
+    - q
+    - f
+    + o2 quiet > pg | Done when: Beds dug, seeded and watered
+    + r row > pg
+    + n btn > r | Someday
+    + t btn pri > r | Active
+    say | Enter keeps it. Then one question: Someday, or Active?
+    w 1200
+    o o t right
+    w 1500
+    o o t right | Active: on this week
+    w 3900
+    p t
+    - o
+    - h
+    - l1
+    - l2
+    - l3
+    - o2
+    - r
+    say | It is marked reviewed, and the next project comes.
+    + h2 h > pg | Loft insulation
+    + x1 ln > pg | Measure the joists
+    + x2 ln > pg | Hire a skip for the old boards
+    + o3 quiet > pg | Done when: Warm loft, boarded over
+    + r3 row > pg
+    + n3 btn > r3 | Someday
+    + t3 btn pri > r3 | Active
+    + lt quiet > pg | ✓ Last: “Allotment plot” → Active · Undo that
+    w 1200
+    o o o3+r3 right
+    w 1500
+    o o o3+r3 right | It knows what done looks like, so only its status is asked
+    w 5100
+    - x1
+    - x2
+    o o lt right
+    w 1500
+    o o lt right | What the last answer did, and Undo
+    w 4200
+    - o`,
+"1.235.0#532": `
+    cap | Review actions, Quick: only what is missing
+    say | Review actions has a Quick way: one action at a time, in its page, and only what it lacks is asked.
+    # Examples here (electrician, fuse box, water pipes) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
+    + pg col
+    + h h > pg | Holiday cottage
+    + a ln dim > pg | Drain the water pipes
+    + b ln lit > pg | the electrician about the fuse box
+    + q quiet > pg | Missing: a verb · then a context
+    + r row > pg
+    + n btn > r | Another verb…
+    + t btn pri > r | Ask: “Ask the electrician about the fuse box”
+    w 1500
+    o o b right
+    w 1500
+    o o b right | The action, lit in its page
+    w 3900
+    o o q right
+    w 1500
+    o o q right | Only what it lacks: a verb, then a context
+    w 4500
+    o o t below
+    w 1500
+    o o t below | T: the likeliest, shown as the line will read
+    w 4500
+    p t
+    - o
+    t b | Ask the electrician about the fuse box
+    t q | Missing: a context
+    t n | Another context…
+    t t | @computer
+    w 1500
+    o o n below
+    w 1500
+    o o n below | N: another, from a short list
+    w 3900
+    p n
+    - o
+    + m menu > pg | Another context
+    s m | top:60px;left:40px
+    + m1 item > m | @calls
+    + m2 item > m | @errands
+    + m3 item > m | @home
+    + m4 item quiet > m | New context…
+    w 1200
+    o o m1 right
+    w 1500
+    o o m1 right | The one that fits
+    w 3600
+    p m1
+    - o
+    - m
+    + bc chip ctx > b | @calls
+    - q
+    - r
+    + lt quiet > pg | ✓ Last: “the electrician about the fuse box” → @calls · Undo that
+    c b -lit +dim
+    c a +lit -dim
+    + q3 quiet > pg | Missing: a context
+    say | Both are written on the line. The next action without a context is asked.
+    w 1500
+    o o a+q3 right
+    w 1500
+    o o a+q3 right | It has its verb, so only the context is asked
+    w 4500
+    - o
+    w 300
+    o o lt right
+    w 1500
+    o o lt right | What the last answer did, and Undo
+    w 4500
+    - o`,
 "1.233.0#540": `
     cap | Getting started: learn each page by using it
     say | Getting started sits at the foot of the sidebar: a short list of first jobs.
