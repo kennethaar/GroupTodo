@@ -3456,6 +3456,52 @@ var GTD_TEST = (() => {
       ok(/^blob:/.test(img.src), "the picture is not loaded: " + img.src);
     } finally { removePage(path); clearMemo(); }
   });
+  test("#532 Review actions Quick: one action in its page, only the missing verb then context; T the suggestion, N another; Last: and Undo", async () => {
+    const was = PREF.get("actions.quick", "");
+    const path = scratchProject("532 lease", [["TODO", "the landlord about the lease"], ["TODO", "Sand the boards"]]);
+    const blk = () => getPage(path).blocks[0];
+    try {
+      PREF.set("actions.quick", "");
+      go("review", {sub: "actions"}); await settle();
+      const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
+      ok(mode("Quick") && mode("All answers"), "Review actions has the switch All answers | Quick");
+      mode("Quick").click(); await settle();
+      eq(PREF.get("actions.quick", ""), "1", "Quick is remembered");
+      let c = content();
+      ok(c.querySelector(".aqquick"), "Quick is shown");
+      has(c.textContent, "without a verb or context", "the count says what is asked");
+      const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+      // The deck is oldest first: skip on to the made-up action.
+      for (let i = 0; i < 300 && here() !== "the landlord about the lease"; i++) { press(" "); await settle(); }
+      eq(here(), "the landlord about the lease", "the action is not dealt");
+      c = content();
+      has(c.querySelector(".qcout h3").textContent, "532 lease", "shown in its page, named above");
+      has(c.querySelector(".aqask").textContent, "a verb", "the verb is asked first");
+      eq(c.querySelectorAll(".qcdock button").length, 2, "two answers, as in Clarify");
+      const verb = trim(c.querySelector(".qcdo b").textContent);
+      ok(verb && startsWithVerb(verb + " x"), "T does not name a verb: " + verb);
+      has(c.querySelector(".qcdo").textContent, verb + " the landlord about the lease", "T does not show the line as it becomes");
+      press("t"); await settle();
+      ok(blk().title.startsWith(verb + " "), "T does not put the verb in front: " + blk().title);
+      eq(here(), blk().title.replace(/\s*\[\[.*$/, ""), "the same action stays for its context");
+      has(content().querySelector(".aqask").textContent, "a context", "then the context is asked");
+      has(content().querySelector(".cllast").textContent, verb, "Last: says what the verb did");
+      press("n"); await settle();
+      const rows = [...document.querySelectorAll("#modalRoot .modal .pick, #modalRoot .modal button.pick")];
+      ok(rows.length >= 2 && rows.length <= 7, "N is not a short list: " + rows.length);
+      const ctx = trim(rows[0].querySelector("b")?.textContent || rows[0].textContent).replace(/^@/, "").split(/\s/)[0];
+      rows[0].click(); await settle();
+      ok(inSpace(V.space, () => blockContext(blk())), "the context is not on the line: " + blk().title);
+      ok(here() !== blk().title, "a done action is still asked");
+      press("Backspace"); await settle();
+      ok(!blockContext(getPage(path).blocks[0]), "Undo leaves the context: " + getPage(path).blocks[0].title);
+      has(content().querySelector(".aqask").textContent, "a context", "Undo deals the action again at the context");
+      ok(ctx, "the list names a context");
+      mode("All answers").click(); await settle();
+      ok(!content().querySelector(".aqquick"), "All answers is back");
+      eq(PREF.get("actions.quick", ""), "", "and remembered");
+    } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); clearMemo(); }
+  });
   test("#522 Review actions: the page on the right is at the card's line, marked, as in Clarify", async () => {
     const lines = Array.from({length: 40}, (_, i) => ["TODO", "Call supplier " + i]);
     const path = scratchProject("side line", lines);

@@ -1,6 +1,8 @@
 const SOL_SIDE = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]};
 window.addEventListener("keydown", e => {
   if (state.view !== "review" || !["projects", "actions"].includes(subNow())) return;
+  // A Quick way has its own keys (#532).
+  if (document.querySelector("#content .qkview")) return;
   if ($("#modalRoot").firstChild || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   // The sorting card (#462): a number is the box, Backspace takes the last answer back.

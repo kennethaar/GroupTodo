@@ -8,6 +8,7 @@ function viewActSolitaire() {
   // The catch-up's mini review: its head, and the passes it still needs, then its summary (#516 follow-up).
   if (CU_RUN && CU_RUN.phase === "done") return cuSummary();
   const head = CU_RUN ? cuRunHead("Step 2 of 2: sort the to-dos") : vhead("Review actions", null, viewSeg("review"));
+  if (!CU_RUN && PREF.get("actions.quick", "")) return viewQuickActions(head);
   const vis = visibleSpaces().join("|");
   const pass = solPassNo(), P = ACT_PASSES[pass];
   if (!SOL.order || SOL.vis !== vis || !SOL.order.length) { SOL.order = actOrder(pass); SOL.i = 0; SOL.vis = vis; }
@@ -30,7 +31,7 @@ function viewActSolitaire() {
   if (SOL.i >= SOL.order.length) {
     const any = solDeckAns().some(a => a["p" + pass]);
     const next = ACT_PASSES[pass + 1];
-    c.append(head, passList, emptyCard(
+    c.append(head, CU_RUN ? null : qkMode("actions.quick", "Review actions with"), passList, emptyCard(
       el("div", {style: "font-size:34px"}, "🂡"),
       el("b", {}, any ? "Pass " + (pass + 1) + " done: " + P.name + "." : pass ? "Nothing to ask in this pass." : "No next actions of yours here."), el("br"),
       next ? "Next, pass " + (pass + 2) + ": " + next.say : "That was the last pass.", el("br"), actChoresNote() || el("br"),
@@ -51,7 +52,7 @@ function viewActSolitaire() {
   sideFollow(r.space, r.path, r.block.id);
   c.classList.add("solwrap");
   const sorting = actSortDue(r);
-  c.append(el("aside", {class: "solside"}, head, passList,
+  c.append(el("aside", {class: "solside"}, head, CU_RUN ? null : qkMode("actions.quick", "Review actions with"), passList,
     el("p", {class: "solhow"}, P.say),
     solDecks(pass),
     el("div", {class: "solcount"}, "Card " + (SOL.i + 1) + " of " + SOL.order.length + " · oldest first"),

@@ -2402,6 +2402,11 @@ js/110-views/actMoreSteps.js
 js/110-views/actFace.js
 js/110-views/actPic.js
 js/110-views/actChoresNote.js
+js/110-views/vars-QK.js
+js/110-views/qkMode.js
+js/110-views/qkLast.js
+js/110-views/qkBig.js
+js/110-views/viewQuickActions.js
 js/110-views/viewActSolitaire.js
 js/110-views/vars-ACT_COL.js
 js/110-views/actHomeTable.js

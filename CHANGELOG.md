@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.235.0 - 2026-11-29
+
+- Weekly review › Actions: All answers | Quick at the top, as in Clarify,
+  remembered. Quick shows one action at a time in its page and asks only
+  what is missing: the verb, then the context. T takes the likeliest, shown
+  as the line it makes; N picks another from a short list. Last: and Undo
+  as in Clarify. (#532)
+
 ## 1.234.0 - 2026-11-29
 
 - Weekly review › Clarify: in Quick, two to-dos under the same line make
