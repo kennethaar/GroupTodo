@@ -20,16 +20,11 @@ function go(view, opts = {}) {
   if (view === "pages" && sub === "mindmap" && opts.graphFocus == null &&
       state.view === "page" && state.pagePath)
     opts = Object.assign({graphFocus: (V.space || "") + "\u0000" + state.pagePath}, opts);
-  // Worked out before this arrival is counted, so the tour asks about the
-  // places you have left rather than the one you are standing in.
-  const leaving = tourPending();
-  tourNoteView(view, opts);
   state.view = view;
-  if (view === "next") coachMark("next");
+  GS_OPEN = false;           // Getting started folds away as you go (#540)
   Object.assign(state, opts);
   document.body.classList.remove("nav-open");
   closeSpacesMenu();
   render();
   navRecord();
-  if (leaving.length) maybeAskTourCheckoff(leaving);
 }

@@ -6,7 +6,6 @@ function looseTargets(a) {
     const refs = new Set(linksIn(a.title).map(solRef));
     const shared = s => [...words(s)].filter(w => mine.has(w)).length;
     const projects = ["1", "3", "2"].flatMap(code => projectsIn(code).map(path => ({code, path})))
-      .filter(x => !isTourProject(x.path))
       .map(x => {
         const r = {space: a.space, path: x.path};
         const names = [...projectPeople(r).map(n => "p/" + n), ...projectOrgs(r).map(n => "o/" + n)].map(n => n.toLowerCase());

@@ -22,7 +22,6 @@ function openSpaceStorageSetup({firstRun = false} = {}) {
     for (const sp of Spaces.list) sp.askedStorage = true;
     await Spaces.save();
     closeModal();
-    afterFirstRun();
   };
 
   modal({

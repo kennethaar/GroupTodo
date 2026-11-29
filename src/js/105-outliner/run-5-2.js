@@ -33,6 +33,7 @@ document.addEventListener("keydown", e => {
     stop();
     const got = lineSelBlocks();
     if (got && indentBlocks(got.page, got.blocks, e.shiftKey)) {
+      if (!e.shiftKey && isJournalPath(LINE_SEL.path)) gsDid("tab");   // Getting started (#540)
       touch(LINE_SEL.path); noteTodoTouched(); render(); paintLineSel();
     }
     return;

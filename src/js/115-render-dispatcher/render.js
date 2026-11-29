@@ -9,7 +9,6 @@ function render() {
   captureScroll();
   clearMemo();
   QUIET_CACHE = null;
-  TOUR_PATH_CACHE = undefined;
   if (!VIEWS[state.view]) state.view = "today";
   journalPaper(false);       // the bar's buttons home before the page they may stand in goes (#395)
   renderNav();
@@ -32,9 +31,9 @@ function render() {
   c.append(node);
   // Where you left off, on any device, on top of the Journal (#492).
   const left = !linkWait && lastPlaceBar();
-  // Coming from another app? on the first Journal (#458), under Continue.
-  const mig = !linkWait && migrateCard();
-  if (mig) c.prepend(mig);
+  // The folder question, once there is something to keep (#540).
+  const folder = !linkWait && gsFolderBar();
+  if (folder) c.prepend(folder);
   if (left) c.prepend(left);
   // A weekly review step you came out for, on top of everything (reviewStrip).
   const step = !linkWait && reviewStrip();
@@ -48,7 +47,7 @@ function render() {
   const title = state.view === "page" && state.pagePath ? pageTitle(state.pagePath) : VIEW_TITLE[state.view];
   document.title = (title ? title + " · " : "") + "GroupToDo";
   drawSidePage();
-  helpHintDraw();
+  gsDraw(linkWait);          // Getting started, its rule cards, and a page's first-visit offer (#540)
   usageNoteView();
   syncNavArrows();
   syncSendButton();

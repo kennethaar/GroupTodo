@@ -6,6 +6,5 @@ function makeTask(path, block) {
   }
   setBlockState(path, block, "TODO");
   noteTodoTouched();
-  coachMark("add");
   notify("TODO. ctrl-enter again for DOING, WAIT, DONE.");
 }

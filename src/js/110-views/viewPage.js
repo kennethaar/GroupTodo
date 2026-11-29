@@ -65,11 +65,6 @@ function viewPage() {
 
   if (tracker) c.append(trackerPageLine(tracker));
   if (isTemplatePath(path)) c.append(templateHelp());
-  // The tour explains itself on its own page and nowhere else.
-  if (isTourProject(path)) { const tc = tourCard(path); if (tc) c.append(tc); }
-  /* A day page is where a meeting gets written down, so the one explanation
-     the app offers about writing lines lives where the writing happens. */
-  if (kind === "journal") { const mc = meetingNotesCard(path); if (mc) c.append(mc); }
   if (kind === "person") c.append(personPanel(personName(path), path));
   if (kind === "recipe") c.append(recipeBar(path));
   if (code) { const plan = npmPanel(path); if (plan) c.append(plan); }

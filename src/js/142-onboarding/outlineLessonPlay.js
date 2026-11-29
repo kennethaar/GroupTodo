@@ -1,9 +1,9 @@
-/* Plays one rule of the outlining lesson into box, over and over, until the
-   box leaves the page or another rule starts in it (#468). With reduced
-   motion the rule is drawn at its end, still. */
-function outlineLessonPlay(box, rule) {
+/* Plays one rule of the outlining lesson into box, once, and stops (P22), unless
+   the box leaves the page or another rule starts in it first (#468, #540).
+   still, or reduced motion: the rule is drawn at its end, at once. */
+function outlineLessonPlay(box, rule, {still: asked = false} = {}) {
   const me = (box._olRun = (box._olRun || 0) + 1);
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = asked || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const live = () => box._olRun === me && box.isConnected;
   const wait = ms => new Promise((res, rej) => setTimeout(() => live() ? res() : rej("stop"), still ? 0 : ms));
   const L = OUTLINE_LESSON;
@@ -58,22 +58,27 @@ function outlineLessonPlay(box, rule) {
     row.mark.textContent = "✓";
     row.chips.querySelectorAll(".tag").forEach(x => x.remove());
   };
+  box.textContent = ""; rows = [];
+  if (still) {
+    // The end of the rule, drawn in one go, with nothing moving.
+    whole();
+    if (rule >= 1) for (const row of rows.filter(r => r.line.d > 0))
+      for (const c of L.inherited) row.chips.append(el("span", {class: "olchip inh"}, "↳ " + c));
+    if (rule === 2) { rows[1].badge.textContent = "· 1 to-do"; rows[0].badge.textContent = "· 3 to-dos"; }
+    if (rule === 3) { tick(2); tick(1); lit(3); }
+    return;
+  }
   (async () => {
-    for (;;) {
-      box.textContent = ""; rows = [];
-      if (rule === 0) for (const line of L.lines) await typed(line);
-      else {
-        whole(); await wait(600);
-        if (rule >= 1) await inherit();
-        if (rule === 2) { await wait(300); await gather(); }
-        if (rule === 3) {
-          lit(2); await wait(1800); tick(2); await wait(400);
-          lit(1); await wait(1500); tick(1); await wait(400);
-          lit(3);
-        }
+    if (rule === 0) for (const line of L.lines) await typed(line);
+    else {
+      whole(); await wait(600);
+      await inherit();
+      if (rule === 2) { await wait(300); await gather(); }
+      if (rule === 3) {
+        lit(2); await wait(1800); tick(2); await wait(400);
+        lit(1); await wait(1500); tick(1); await wait(400);
+        lit(3);
       }
-      if (still) return;
-      await wait(3000);
     }
   })().catch(e => { if (e !== "stop") console.error(e); });
 }

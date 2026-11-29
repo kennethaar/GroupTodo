@@ -1,4 +1,5 @@
 function openPersonPage(name) {
+  gsDid("people");                   // Getting started (#540)
   if (samePerson(name, whoAmI())) { go("me"); return; }
   for (const n of visibleSpaces()) {
     if (!LOADED.has(n)) continue;

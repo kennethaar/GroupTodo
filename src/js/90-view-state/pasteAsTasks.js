@@ -5,6 +5,6 @@ function pasteAsTasks(raw) {
   const path = ensureJournal(todayISO());
   const n = readyPastedBlocks(roots, {defaultState: "TODO", context: state.context, outlineRoots: true, when: true});
   for (const blk of roots) getPage(path).blocks.push(blk);
-  touch(path); noteTodoTouched(); coachMark("add"); render();
+  touch(path); noteTodoTouched(); render();
   return {path, roots, n};
 }

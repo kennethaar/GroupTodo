@@ -81,7 +81,7 @@ let SD = {skipped: new Set(), keep: null, last: null, n: 0, going: false};
    someday cup. */
 const SD_KINDS = {
   someday: {setting: "someday_duels", pref: "sd.space", pass: () => SD_PASS,
-    items: () => visibleProjects("2").filter(r => !inS(r, () => isTourProject(r.path) || projectHold(r.path))),
+    items: () => visibleProjects("2").filter(r => !inS(r, () => projectHold(r.path))),
     count: "someday/maybe", ask: "Which would you rather do, if there were time this week?",
     how: "You are not deciding to start it now, only which of the two you would rather do.",
     none: ["Nothing in Someday/Maybe here.", "Projects put in Someday/Maybe come here, to be weighed two at a time."],
@@ -92,7 +92,7 @@ const SD_KINDS = {
     take: r => inS(r, () => setProjectStatus(r.path, "1", {ask: false}))},
   hold: {setting: "hold_duels", pref: "hd.space", pass: () => HD_PASS,
     items: () => ["1", "3", "2"].flatMap(code => visibleProjects(code))
-      .filter(r => !inS(r, () => isTourProject(r.path)) && solOpenHold(r)),
+      .filter(r => solOpenHold(r)),
     count: "on hold, no date", ask: "Which would you rather pick up first?",
     how: "You are not taking it off hold now, only saying which of the two you would rather pick up first.",
     none: ["Nothing on hold without a date here.", "Projects put on hold with no date come here, to be weighed two at a time."],

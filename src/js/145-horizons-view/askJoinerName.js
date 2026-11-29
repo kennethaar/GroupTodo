@@ -12,7 +12,7 @@ function askJoinerName(space, from, after) {
         "Written into the files as by:: and done_by::, so " + (from || "everyone else here") +
         " can see what you added and what you closed. Two people called Kenneth is the day " +
         "you wish you had typed the surname. Leave it blank and nothing is stamped.")),
-    onSave: n => { setIdentity(n, space); coachMark("who"); render(); },
+    onSave: n => { setIdentity(n, space); render(); },
   });
   // One dialog replaces another, so the folder question has to wait its turn.
   if (after) askAfterModal(() => { ask(); askAfterModal(after); });

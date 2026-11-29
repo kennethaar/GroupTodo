@@ -30,6 +30,5 @@ function captureLine(raw) {
   touch(path);
   if (who) assignBlock(path, blk, who);
   noteTodoTouched();
-  coachMark("add");
   return {path, block: blk, who, when};
 }

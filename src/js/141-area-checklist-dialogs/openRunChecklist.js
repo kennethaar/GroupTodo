@@ -21,6 +21,7 @@ function openRunChecklist(listPath) {
     label: t => t.label,
     onPick: t => {
       const got = applyStencil(listPath, t.path);
+      gsDid("routines");             // Getting started (#540)
       const bits = [];
       if (got.lines) bits.push(got.lines + " " + (todos ? "step" : "line") + (got.lines === 1 ? "" : "s"));
       if (got.fields) bits.push(got.fields + " field" + (got.fields === 1 ? "" : "s"));

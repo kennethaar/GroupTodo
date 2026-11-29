@@ -473,6 +473,7 @@ function outlineBlock(path, page, b, opts = {}) {
         sibs.splice(i, 1);
         (prev.children || (prev.children = [])).push(b);
         prev.collapsed = false;
+        if (isJournalPath(path)) gsDid("tab");     // Getting started (#540)
         touch(path); render(); focusBlock(b.id);
       }
     } else if (e.altKey && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {

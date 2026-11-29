@@ -13,8 +13,4 @@ function closeModal(opts = {}) {
     MODAL_AFTER = null;
     if (after) setTimeout(after, 0);
   }
-  /* Four of the tour's doors are dialogs rather than screens, so closing one is
-     the moment that counts as coming back. Nothing happens unless a step is
-     waiting, and the check stands down if anything else opens meanwhile. */
-  if (typeof maybeAskTourCheckoff === "function") maybeAskTourCheckoff();
 }

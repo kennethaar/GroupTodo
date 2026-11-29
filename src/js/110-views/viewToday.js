@@ -240,8 +240,6 @@ function viewToday() {
   }
   c.append(head);
   if (!who) { maybeSyncCalendars(); const cal = calendarProblem(); if (cal) c.append(cal); }
-  const coach = coachStrip();
-  if (coach) c.append(coach);
   if (!who) { const news = newsBox(); if (news) c.append(news); }
   if (!who) { const cd = countdownStrip(); if (cd) c.append(cd); }
   if (!who) { const bdays = birthdayBox(); if (bdays) c.append(bdays); }

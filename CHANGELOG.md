@@ -5,6 +5,17 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.233.0 - 2026-11-29
+
+- Getting started: one welcome screen, your name and four ways in. Start
+  my own list goes straight to the Journal. Getting started, at the foot of
+  the sidebar, has one job per page, and each ticks itself when you do it.
+  Lines inside lines shows the four outline rules, each on its own page. The
+  first time you open a page, Show me round lights its parts one at a time.
+  Bring notes from another app walks you through Get them out, Convert and
+  Open here. The folder is asked after a few lines. The tour project, the
+  getting-started strip and the page tips are gone. (#540)
+
 ## 1.232.1 - 2026-11-29
 
 - Weekly review › Steps: Downloads folder comes with substeps too: the

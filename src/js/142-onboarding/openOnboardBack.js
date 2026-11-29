@@ -5,7 +5,6 @@
    nothing of the starter set added. The first goes into the area the app made
    on its own; each one after gets an area of its own. */
 function openOnboardBack() {
-  const who = onboardNameField();
   const listBox = el("div", {style: "display:flex;flex-direction:column;gap:6px;margin:4px 0 10px"});
   const placed = () => Spaces.list.filter(sp => sp.kind === "fs" || sp.kind === "http");
   const addBtn = el("button", {class: "btn primary"});
@@ -34,7 +33,6 @@ function openOnboardBack() {
   /* The area the app made on its own takes the first folder; each one after
      gets an area of its own, taken away again if nothing came of it. */
   const bring = async put => {
-    who.keep();
     let sp = Spaces.get(Spaces.active);
     let made = null;
     if (!sp || !sp.placeholder || sp.kind !== "local") {
@@ -51,7 +49,6 @@ function openOnboardBack() {
   };
   addBtn.onclick = () => bring(name => assignSpaceFolder(name, {join: true, returning: true}));
   const enter = async () => {
-    who.keep();
     const here = await finishOnboarding({returning: true});
     // Every area brought back is shown, as it would have been where it came from.
     const back = placed().map(sp => sp.name);
@@ -66,7 +63,6 @@ function openOnboardBack() {
   modal({
     center: true, title: "Pick up where you left off",
     body: el("div", {},
-      who.field,
       el("div", {class: "field"},
         el("label", {}, "Your folders"),
         el("div", {style: "color:var(--fg3);font-size:12.5px;line-height:1.5;margin-bottom:8px"},
@@ -82,11 +78,9 @@ function openOnboardBack() {
             "or use Chrome or Edge on a computer."),
           el("div", {style: "display:flex;gap:8px;flex-wrap:wrap"}, serverSlot)))),
     foot: [
-      el("button", {class: "btn ghost", onclick: () => { who.keep(); closeModal(); openOnboarding(); }}, "Back"),
+      el("button", {class: "btn ghost", onclick: () => { closeModal(); openOnboarding(); }}, "Back"),
       el("div", {style: "flex:1"}),
       el("button", {class: "btn primary", onclick: () => enter()}, "Start"),
     ],
-    onClose: who.keep,
   });
-  setTimeout(() => who.input.focus(), 30);
 }

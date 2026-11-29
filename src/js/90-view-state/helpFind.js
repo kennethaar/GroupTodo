@@ -5,7 +5,7 @@ function helpFind(sel) {
   const vh = window.innerHeight, vw = window.innerWidth;
   let off = null;
   for (const n of nodes) {
-    if (n.closest("#pagePane, #helpMarks, #modalRoot, #toasts, .helphint")) continue;
+    if (n.closest("#pagePane, #helpMarks, #modalRoot, #toasts, .roundask, #roundBub, #gsBox")) continue;
     const r = n.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     if (r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw) return n;

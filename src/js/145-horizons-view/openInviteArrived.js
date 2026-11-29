@@ -41,7 +41,7 @@ function openInviteArrived(cfg, text) {
            nothing: everything here already carries somebody else's name. So the
            question onboarding would have asked gets asked here instead, and the
            getting-started strip is turned on to carry the rest. */
-        PREF.set("coach", "1");
+        PREF.set("gs", "1");
         askJoinerName(r.name, cfg.from, () => openJoinedSummary(r.name, () => {
           if (r.cfg.kind === "fs" && CAP.dirPicker) openSpaceStorageSetup({firstRun: false});
         }));

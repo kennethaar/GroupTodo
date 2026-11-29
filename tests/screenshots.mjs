@@ -34,7 +34,7 @@ try {
   for (const id of topics) {
     await evaluate(`(() => {
       closeModal(); setHelp(false); helpMarks(false);
-      document.querySelectorAll("#toasts > *, .helpsay, #helpHint").forEach(n => n.remove());
+      document.querySelectorAll("#toasts > *, .helpsay, .roundask, #roundRing, #roundBub").forEach(n => n.remove());
       const t = HELP[${JSON.stringify(id)}];
       ${SETUP[id] || `go(t.view, t.sub ? {sub: t.sub} : {});`}
       return true;

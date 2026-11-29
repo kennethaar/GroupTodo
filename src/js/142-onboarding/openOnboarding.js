@@ -1,50 +1,43 @@
 /* ============================================================
-   142_ONBOARDING -- pick a front door on first run
+   142_ONBOARDING -- one welcome screen (#540)
    ============================================================ */
-/* One question first, because every answer after it depends on it: were you
-   invited into somebody's area, or are you starting your own? Asked last, as it
-   used to be, the folder had already been taken as yours by the time anybody
-   said they were sent it. A baked invite or an invite file answers the
+/* A name, then four ways in. Nothing else is asked up front: the folder
+   waits until there is something to keep (gsFolderBar), and the app is
+   learnt page by page (gsDraw). A baked invite or an invite file answers the
    question by itself, and never reaches this screen. */
 function openOnboarding() {
-  const pick = (key, title, blurb, go) => el("button", {class: "pick", onclick: go},
-    el("span", {class: "k"}, key),
-    el("span", {}, el("b", {}, title), el("br"),
-      el("span", {style: "color:var(--fg3);font-size:12.5px"}, blurb)));
+  const who = onboardNameField();
+  const ways = [
+    ["Start my own list", "Write first. Choose a folder later.", () => startOwnList()],
+    ["Open a folder I was sent", "A shared folder, an invite or a vault file.", () => openOnboardJoin()],
+    ["Pick up where I left off", "Used GroupToDo on another computer or web address.", () => openOnboardBack()],
+    ["Bring notes from another app", "Obsidian, Logseq, WorkFlowy or Dynalist.", () => startOwnList({importing: true})],
+  ];
+  const take = i => { who.keep(); closeModal(); ways[i][2](); };
   modal({
     center: true, title: "Welcome to GroupToDo",
     body: el("div", {},
-      /* Why it can be shared, in two lines. How it works, they find out by
-         using it. */
-      el("div", {class: "field"},
-        el("div", {style: "color:var(--fg2);font-size:13.5px;line-height:1.55"},
-          "Write notes and tasks as you go. GroupToDo sorts them into projects, people and dates for you - no filing first."),
-        el("div", {style: "color:var(--fg3);font-size:12.5px;line-height:1.55;margin-top:6px"},
-          "It is really just text files in a folder you already have. No server, no accounts."),
-        /* Said here rather than in a notify this very dialog covers -- and with
-           no storage the answers below cannot be remembered either, so this
-           screen is what every reload opens on until the file is saved. */
-        CAP.persist === "memory" ? el("div", {style: "color:var(--warn);font-size:12.5px;line-height:1.55;margin-top:8px"},
-          "This browser stores nothing for this page, so none of it survives closing " +
-          "the tab - this screen included. Use Vault & sync → Save vault file before " +
-          "you go.") : null),
-      el("div", {class: "field", style: "margin-bottom:4px"},
-        el("label", {}, "How are you starting?")),
-      // "Invited" alone reads as "somebody told me about GroupToDo" (#458).
-      pick("1", "Someone invited me to a GroupToDo folder",
-        "A colleague shared a folder with you, or sent you an invite or a vault file.",
-        () => { closeModal(); openOnboardJoin(); }),
-      pick("2", "I am starting my own",
-        "Just start writing - for you alone, or to share with others later.",
-        () => { closeModal(); openOnboardOwn(); }),
-      pick("3", "I have used GroupToDo before",
-        "At another web address or on another computer. Pick the folders you already have.",
-        () => { closeModal(); openOnboardBack(); })),
+      /* With no storage the answers cannot be remembered either, so this
+         screen is what every reload opens on until the file is saved. */
+      CAP.persist === "memory" ? el("div", {class: "field", style: "color:var(--warn);font-size:12.5px;line-height:1.55"},
+        "This browser stores nothing for this page, so none of it survives closing " +
+        "the tab - this screen included. Use Vault & sync → Save vault file before " +
+        "you go.") : null,
+      who.field,
+      el("div", {class: "field", style: "margin-bottom:4px"}, el("label", {}, "How are you starting?")),
+      ...ways.map(([title, blurb], i) => el("button", {class: "pick" + (i ? "" : " main"), onclick: () => take(i)},
+        el("span", {class: "k"}, String(i + 1)),
+        el("span", {}, el("b", {}, title), el("br"),
+          el("span", {style: "color:var(--fg3);font-size:12.5px"}, blurb))))),
+    // The name box holds the focus, so its keys are its own.
     onKey: e => {
-      if (e.key === "1") { closeModal(); openOnboardJoin(); return true; }
-      if (e.key === "2") { closeModal(); openOnboardOwn(); return true; }
-      if (e.key === "3") { closeModal(); openOnboardBack(); return true; }
-      return false;
+      if (e.target?.closest?.("input, textarea")) return false;
+      const i = "1234".indexOf(e.key);
+      if (i < 0 || e.key.length !== 1) return false;
+      take(i);
+      return true;
     },
+    onClose: who.keep,
   });
+  setTimeout(() => who.input.focus(), 30);
 }

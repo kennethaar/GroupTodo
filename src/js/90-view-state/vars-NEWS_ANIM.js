@@ -281,20 +281,4 @@ const NEWS_ANIM = {
     say | Each card sets its own area's type.
     p b
     w 1500`,
-  "1.226.0#519": `
-    cap | Any word can be the verb
-    say | Review actions › Verb › All shows the line's own words.
-    + pg col
-    + q ln > pg | Quarterly report check
-    + w ln > pg | A word in the line is the verb:
-    + a chip > w | Quarterly
-    + b chip > w | report
-    + c chip > w | check
-    p c
-    w 1500
-    say | Type a verb the list does not have, and add it.
-    + s ln > pg | Search: wrangle
-    + n chip > pg | ＋ Add “Wrangle” as a verb
-    p n
-    w 1800`
 };

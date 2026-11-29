@@ -3,5 +3,5 @@ function helpBeside(id) {
   helpMarks(false);
   $("#pagePane").scrollTop = 0;
   drawSidePage();
-  helpHintDraw();
+  roundOfferDraw();
 }

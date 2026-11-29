@@ -102,7 +102,7 @@ try {
       await evaluate(`setThemeSide(${JSON.stringify(m.side)}); true`);
       if (!opened) {
         await evaluate(`(() => { closeModal(); setHelp(false); helpMarks(false);
-          document.querySelectorAll("#toasts > *, .helpsay, #helpHint").forEach(n => n.remove());
+          document.querySelectorAll("#toasts > *, .helpsay, .roundask, #roundRing, #roundBub").forEach(n => n.remove());
           ${open} ${extraJs}; return true; })()`);
         opened = true;
       } else await evaluate(`render(); true`);

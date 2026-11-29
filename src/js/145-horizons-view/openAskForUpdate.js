@@ -3,6 +3,7 @@
    keep: {picked: [blocks]}, the lines ticked when the dialog was left for
    the AI, ticked again on the way back (#344). */
 function openAskForUpdate(name, only = null, keep = null) {
+  gsDid("waiting");                  // chasing, for Getting started (#540)
   const me = whoAmI();
   if (!me) { notify("Put your name in first - the message has to say who is asking.", "warn"); return; }
   /* Two kinds of line go to the same person: what they owe you, and your own

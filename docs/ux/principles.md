@@ -97,6 +97,18 @@ step's button opened Contexts or Waiting for and the review was gone, with
 no way back and nothing to tick. *Apply:* any routine or checklist whose
 steps open other views. *Source:* #537.
 
+**P24. Teach by doing, one voice at a time; never lock.** A page's guide
+shows on its first visit and nowhere else, after nothing else is talking.
+A getting-started step ticks itself when the thing is done, not when its
+page is opened, so the app never asks "did you do it?". Every feature is
+open from the start: no locks to earn, no "you unlocked" messages, no
+celebrations. Feedback is the tick and the count; one short line when the
+list is done. *Why:* the old onboarding had up to four guides on the first
+Journal, a tour that counted visits and had to ask, and the idea of unlocks
+fails Krug: a lock adds doubt per click and spends goodwill, a celebration
+is happy talk. *Apply:* onboarding, first-use notes, any checklist the app
+keeps for the user. *Source:* #540.
+
 ## Phone
 
 **P16. On a phone the words get the width.** A row's title wraps over

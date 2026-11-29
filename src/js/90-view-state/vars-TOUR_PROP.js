@@ -1,27 +1,8 @@
 /* ============================================================
-   113d_FIRST PROJECT -- the tour, as an actual project
-
-   The coach above teaches the two moves the app is for: write one down, tick
-   it off. Everything else -- contexts, planned dates, people, routines, the
-   folder your files live in -- is a part of the interface nobody finds by
-   being told it exists.
-
-   So the first space gets one project, and its steps are doors: each one is a
-   real TODO whose text carries a [[go/...]] link straight to the part of the
-   app it is about. Pressing it takes you there. It is not a modal tour laid
-   over the app, because a tour you cannot leave is a tour you resent, and it
-   is not a help page either: it is on your list, it can be reordered,
-   reworded, ignored, or ticked off unread like anything else, and when the
-   last step closes the ordinary project-completion prompt files it away.
-
-   The one thing added on top: going somewhere is remembered, and a step whose
-   destination you have now seen is one the app offers to tick off for you --
-   asked, never done behind your back, because the only person who knows
-   whether you actually did it is you.
+   [[go/...]] links: a line, a page or a help topic can point at a part of
+   the app, and pressing the link takes you there. The tour project that
+   once used them is gone (#540); a page an older version made still works.
    ============================================================ */
-const TOUR_PROP  = "tour";                  // tour:: 1  on the project page
-const TOUR_TITLE = "Find your way round GroupToDo";
-
 /* label: what the link reads as. go: where it actually goes. Nothing here is
    special-cased UI -- every destination is a thing the sidebar or a dialog can
    already reach, so the tour cannot drift away from the real app. */

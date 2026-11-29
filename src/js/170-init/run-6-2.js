@@ -123,6 +123,5 @@
   }
   // Last, so it never covers a question above: once per serve.py start (#357).
   if (CAP.served && SERVER_INFO && !document.querySelector("#modalRoot .modal")) maybeServeNotice(SERVER_INFO);
-  afterFirstRun();
   offerLineDraft();
 })();

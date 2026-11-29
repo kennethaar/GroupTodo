@@ -7,7 +7,7 @@ function helpSettingsSection() {
   };
   return section("Help", null, el("div", {class: "card"},
     el("div", {class: "listblurb"}, "On this device. ? on any screen explains it."),
-    box("First-visit notes: one line on each screen the first time you open it", helpHintsOn(),
+    box("First-visit notes: Show me round on each screen the first time you open it", helpHintsOn(),
       on => { PREF.set("help.hints", on ? "1" : "0"); if (on) for (const id of Object.keys(HELP)) PREF.set("help.seen." + id, ""); }),
     box("Show the line menu under the line you edit (else ⋯ or Ctrl+. opens it)", flyOn(),
       on => { PREF.set("fly.show", on ? "1" : ""); if (FLY) flyDraw(); }),

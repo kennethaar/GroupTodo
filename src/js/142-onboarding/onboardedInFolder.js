@@ -7,7 +7,7 @@ function onboardedInFolder() {
     const date = inSpace(name, () => V.pages.get(SETTINGS_PATH)?.props?.onboarded);
     if (!date) continue;
     PREF.set("onboarded", String(date));
-    if (!PREF.get("coach")) PREF.set("coach", "0");
+    if (!PREF.get("gs")) PREF.set("gs", "0");
     return true;
   }
   return false;

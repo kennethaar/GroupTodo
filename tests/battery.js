@@ -5388,59 +5388,6 @@ var GTD_TEST = (() => {
       ok(chips.top >= words.bottom - 2, "the chips sit under the words (chips " + chips.top + ", words end " + words.bottom + ")");
     } finally { PREF.set("linetools", wasTools || ""); document.activeElement && document.activeElement.blur(); go("today"); }
   });
-  test("#424 the day page tip: short, its keys as a list, one example, Got it", async () => {
-    const was = PREF.get("tip.off.meeting");
-    PREF.set("tip.off.meeting", "");
-    try {
-      const c = meetingNotesCard(journalPath(todayISO()));
-      ok(c, "the tip shows on today's page");
-      eq(c.querySelector(".coach-head b").textContent, "Capture everything as it happens", "title");
-      const keys = [...c.querySelectorAll("ul li")].map(li => li.textContent);
-      eq(keys.length, 4, "four keys as a list: " + keys.join(" | "));
-      ok(/^Ctrl\+Enter — Cycle task status \(TODO → DOING → WAIT → DONE\)$/.test(keys[0]), keys[0]);
-      ok(/^\/ or Ctrl\+\. — Open the command menu \(\/todo, \/project, \/meeting\)$/.test(keys[3]), keys[3]);
-      eq(c.querySelectorAll(".coach-ex").length, 1, "one example");
-      ok(!/Deep Work/.test(c.textContent), "the book example is gone");
-      eq([...c.querySelectorAll("button")].pop().textContent, "Got it", "Got it button");
-    } finally { PREF.set("tip.off.meeting", was || ""); }
-  });
-  test("#427 the day page tip plays its example: typed, the app's popup, each key named under it; Replay; still with reduced motion", async () => {
-    const was = PREF.get("tip.off.meeting"), mm = window.matchMedia;
-    PREF.set("tip.off.meeting", "");
-    // What the example ends as, written the way it is written in a day page.
-    const FINAL = [
-      "Weekly sync · product",
-      "  Relaunch the website [[1/Relaunch the website]]",
-      "    DOING Draft new pricing copy [[c/computer]]",
-      "    WAIT Get vector logo files from [[p/Ada]]",
-      "      out until Thursday",
-      "  The 3rd-floor printer is jamming again",
-      "    TODO Order a replacement roller kit [[c/online]]",
-    ].join("\n");
-    try {
-      const c = meetingNotesCard(journalPath(todayISO()));
-      const ex = c.querySelector(".coach-ex");
-      const seen = [], pops = [];
-      await meetingTipDemo(ex, {delay: 0, onStep: s => { seen.push(s.caption); if (s.popup) pops.push(s.popup.join(",")); }});
-      ok(seen.some(t => /^Ctrl\+Enter/.test(t)), "a caption names Ctrl+Enter: " + seen.join(" | "));
-      ok(seen.some(t => /^Tab\b/.test(t)) && seen.some(t => /^Shift\+Tab/.test(t)), "and Tab and Shift+Tab");
-      ok(pops.some(p => /^Ada,/.test(p)), "typing Ad offers Ada from the people the app knows: " + pops.join(" | "));
-      ok(pops.some(p => /1\/Relaunch the website/.test(p)), "and [[1/ offers the project");
-      eq(ex.textContent, FINAL, "it stops on the finished example");
-      const cap = c.querySelector(".coach-cap");
-      ok(cap && cap.textContent, "the caption strip shows under the example");
-      const replay = [...c.querySelectorAll("button")].find(b => /Replay/.test(b.textContent));
-      ok(replay, "a Replay button");
-      // Shown again (a redraw), the tip does not play again by itself.
-      const again = meetingNotesCard(journalPath(todayISO()));
-      eq(again.querySelector(".coach-ex").textContent, FINAL, "a redraw shows the finished example");
-      // Animations turned off: only the finished example, no strip, no Replay.
-      window.matchMedia = q => /reduced-motion/.test(q) ? {matches: true} : mm.call(window, q);
-      const still = meetingNotesCard(journalPath(todayISO()));
-      eq(still.querySelector(".coach-ex").textContent, FINAL, "reduced motion: the finished example");
-      ok(!still.querySelector(".coach-cap") && ![...still.querySelectorAll("button")].some(b => /Replay/.test(b.textContent)), "and nothing that plays");
-    } finally { PREF.set("tip.off.meeting", was || ""); window.matchMedia = mm; }
-  });
   test("#403 a double tap on the toolbar's Type makes a note a to do; a slow second tap only closes the menu", async () => {
     const path = scratchProject("edit bar type", [["", "Call the plumber"]]);
     const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -8125,13 +8072,13 @@ var GTD_TEST = (() => {
   test("#193 the welcome screen offers coming back with your folders", () => {
     try {
       openOnboarding();
-      has(document.querySelector("#modalRoot .modal").textContent, "I have used GroupToDo before");
+      has(document.querySelector("#modalRoot .modal").textContent, "Pick up where I left off");
     } finally { closeModals(); }
   });
   /* Onboarding done is kept in each area's folder, so another browser that
      opens the same folder does not ask again (#457). */
   test("#457 onboarding done is written in every area's folder, and a folder with it skips the welcome", async () => {
-    const onboarded = PREF.get("onboarded"), coach = PREF.get("coach"), active = Spaces.active, n = "Test457 other";
+    const onboarded = PREF.get("onboarded"), coach = PREF.get("gs"), active = Spaces.active, n = "Test457 other";
     const asked = Spaces.get(active)?.askedStorage, was = inSpace(active, () => settingsPage().props.onboarded);
     const stamp = name => inSpace(name, () => V.pages.get(SETTINGS_PATH)?.props?.onboarded || "");
     const wipe = () => { for (const s of [active, n]) inSpace(s, () => { delete settingsPage().props.onboarded; }); };
@@ -8151,58 +8098,253 @@ var GTD_TEST = (() => {
       await openSpace(n);
       eq(stamp(n), "2031-01-02", "an area opened after onboarding is not marked");
     } finally {
-      PREF.set("coach", coach || ""); PREF.set("onboarded", onboarded || "");
+      PREF.set("gs", coach || ""); PREF.set("onboarded", onboarded || "");
       if (Spaces.get(active)) Spaces.get(active).askedStorage = asked;
       if (Spaces.active !== active) await openSpace(active);
       inSpace(active, () => { if (was) settingsPage().props.onboarded = was; else delete settingsPage().props.onboarded; });
       await removeArea(n);
     }
   });
-  /* Starting your own ends on a short lesson in outlining: four rules, one at
-     a time, each played on the same small outline. Coming back skips it (#468). */
-  test("#468 starting your own teaches outlining in four rules, then goes to the day", async () => {
-    const onboarded = PREF.get("onboarded"), coach = PREF.get("coach"), active = Spaces.active;
+  /* #540 One welcome screen: a full name and four ways in. Start my own
+     list asks nothing more: no area name, no folder, no lesson. It lands in
+     the Journal with the cursor in the first line, and Getting started on. */
+  test("#540 one welcome screen: a name and four ways in; Start my own list goes straight to the Journal's first line", async () => {
+    const onboarded = PREF.get("onboarded"), gs = PREF.get("gs"), active = Spaces.active, me = whoAmI();
     const asked = Spaces.get(active)?.askedStorage, was = inSpace(active, () => settingsPage().props.onboarded);
-    const visible = [...visibleSpaces()], view = state.view;
     const until = async cond => { for (let i = 0; i < 300 && !cond(); i++) await new Promise(r => setTimeout(r, 10)); };
     const m = () => document.querySelector("#modalRoot .modal");
+    const pick = t => [...(m()?.querySelectorAll(".pick") || [])].find(b => b.querySelector("b")?.textContent === t);
     const btn = t => [...(m()?.querySelectorAll("button") || [])].find(b => b.textContent === t);
-    const head = () => m()?.querySelector(".olhead")?.textContent || "";
     try {
-      closeModals(); openOnboardOwn();
-      btn("Start").click();
-      await until(() => /Lines inside lines/.test(m()?.textContent || ""));
-      has(m()?.textContent || "", "Lines inside lines", "no lesson after Start");
-      eq(m().querySelectorAll(".oldot").length, 4, "one dot per rule");
-      const seen = [head()];
-      for (let i = 0; i < 3; i++) { btn("Next").click(); seen.push(head()); }
-      eq(seen, ["Tab puts a line under the one above", "A line under another gets what it has",
-                "The top line gathers every to-do under it", "The deepest step comes first"], "the four rules in order");
-      ok(btn("Got it") && !btn("Next"), "the last rule does not end on Got it");
+      closeModals(); openOnboarding();
+      ok(m().querySelector("input"), "no name field on the welcome screen");
+      eq([...m().querySelectorAll(".pick b")].map(b => b.textContent),
+        ["Start my own list", "Open a folder I was sent", "Pick up where I left off", "Bring notes from another app"]);
+      pick("Open a folder I was sent").click();
+      has(m()?.textContent || "", "What were you sent?", "the folder you were sent");
       btn("Back").click();
-      eq(head(), "The top line gathers every to-do under it", "Back did not go back");
-      m().querySelectorAll(".oldot")[3].click();
-      eq(head(), "The deepest step comes first", "a dot did not open its rule");
-      btn("Got it").click();
+      ok(pick("Pick up where I left off"), "Back did not return to the welcome screen");
+      pick("Pick up where I left off").click();
+      has(m()?.textContent || "", "Pick up where you left off");
+      btn("Back").click();
+      m().querySelector("input").value = "Test540 Newcomer";
+      PREF.set("gs", ""); PREF.set("onboarded", "");
+      pick("Start my own list").click();
       await until(() => !m());
-      ok(!m(), "Got it left a dialog open");
-      eq(state.view, "today", "Got it did not leave you on the day");
-      closeModals(); openOnboardBack();
-      ok(btn("Start"), "no Start when coming back");
-      btn("Start").click();
-      await until(() => !/Pick up where/.test(m()?.textContent || ""));
-      ok(!/Lines inside lines/.test(m()?.textContent || ""), "coming back showed the lesson");
+      ok(!m(), "Start my own list asked something more: " + (m()?.textContent || "").slice(0, 80));
+      eq(state.view, "today");
+      eq(whoAmI(), "Test540 Newcomer", "the name was not kept");
+      ok(PREF.get("onboarded"), "not onboarded");
+      eq(PREF.get("gs"), "1", "Getting started is not on");
+      await until(() => document.activeElement?.closest?.("#content .blk"));
+      ok(document.activeElement?.closest?.("#content .blk"), "the cursor is not in a Journal line: " + document.activeElement?.className);
     } finally {
-      closeModals();
-      PREF.set("coach", coach || ""); PREF.set("onboarded", onboarded || "");
+      closeModals(); document.activeElement?.blur?.();
+      setIdentity(me || "");
+      PREF.set("gs", gs || ""); PREF.set("onboarded", onboarded || "");
       if (Spaces.get(active)) Spaces.get(active).askedStorage = asked;
       inSpace(active, () => { if (was) settingsPage().props.onboarded = was; else delete settingsPage().props.onboarded; });
-      await new Promise(r => requestAnimationFrame(r));     // the focus Start hands to the capture box
-      document.activeElement?.blur?.();
       if (Spaces.active !== active) await openSpace(active);
-      setVisibleSpaces(visible);
-      if (state.view !== view) go(view);
+      go("today");
     }
+  });
+  /* #540 Bring notes from another app: pick the app, then Get them out,
+     Convert, Open here, each with ◂ Back (P17). An app with nothing to export
+     starts at Convert. The last stage adds the imported folder as a new area. */
+  test("#540 Bring notes: pick the app, then Get them out, Convert, Open here, each with Back", async () => {
+    const until = async cond => { for (let i = 0; i < 300 && !cond(); i++) await new Promise(r => setTimeout(r, 10)); };
+    const m = () => document.querySelector("#modalRoot .modal");
+    const btn = t => [...(m()?.querySelectorAll("button, a") || [])].find(b => b.textContent.trim() === t);
+    const app = t => [...m().querySelectorAll(".impapp")].find(b => b.querySelector("b").textContent === t);
+    const on = () => m().querySelector(".impstp .on")?.textContent || "";
+    const assign = window.assignSpaceFolder, had = PREF.get("gs.import"), names = Spaces.list.map(sp => sp.name);
+    let asked = null;
+    try {
+      closeModals(); openImport();
+      eq([...m().querySelectorAll(".impapp b")].map(b => b.textContent), ["Obsidian", "Logseq", "WorkFlowy", "Dynalist", "Markdown files"]);
+      app("WorkFlowy").click();
+      eq([...m().querySelectorAll(".impstp span")].map(x => x.textContent.replace(/^\S+\s/, "")), ["Get them out", "Convert", "Open here"]);
+      has(on(), "Get them out"); has(m().textContent, "OPML");
+      btn("◂ Back").click();
+      ok(app("WorkFlowy"), "Back from the first stage did not return to the apps");
+      app("WorkFlowy").click(); btn("Done, next").click();
+      has(on(), "Convert");
+      ok(m().querySelector('a[download][href="GroupToDo-Importer.html"]'), "no importer to download");
+      btn("◂ Back").click(); has(on(), "Get them out", "Back did not step back");
+      btn("Done, next").click(); btn("Done, next").click();
+      has(on(), "Open here");
+      window.assignSpaceFolder = async name => { asked = name; return {existing: true}; };
+      btn("Choose the imported folder").click();
+      await until(() => /Your notes are in/.test(m()?.textContent || ""));
+      has(m()?.textContent || "", "Your notes are in");
+      ok(asked && Spaces.get(asked) && !names.includes(asked), "the folder did not go into a new area");
+      eq(PREF.get("gs.import"), "1", "Getting started's import is not ticked");
+      closeModals(); openImport(); app("Obsidian").click();
+      has(on(), "Convert", "Obsidian has nothing to export first"); has(m().textContent, "vault folder");
+      btn("◂ Back").click(); ok(app("Obsidian"), "Back did not return to the apps");
+    } finally {
+      window.assignSpaceFolder = assign; closeModals(); PREF.set("gs.import", had || "");
+      if (asked && Spaces.get(asked) && !names.includes(asked)) await removeArea(asked);
+    }
+  });
+  /* #540 Getting started, at the foot of the sidebar: one job per page, each
+     ticked by doing it, then the four outline rules. The import is optional
+     and not counted; ✕ means nothing to bring. All done: one line, and the
+     checklist goes. */
+  test("#540 Getting started ticks itself by doing: N of 10, the optional import, then it goes", async () => {
+    const jobs = ["journal", "next", "waiting", "projects", "people", "routines", "tab", "inherit", "gather", "deep"];
+    const keys = ["gs", "gs.import", ...jobs.map(k => "gs." + k), ...jobs.map(k => "gs.rc." + k)];
+    const was = keys.map(k => PREF.get(k, ""));
+    const until = async cond => { for (let i = 0; i < 300 && !cond(); i++) await new Promise(r => setTimeout(r, 10)); };
+    const count = () => /(\d+) of (\d+)/.exec($("#gsLaunch")?.textContent || "")?.slice(1).map(Number);
+    const panel = () => $("#gsPanel");
+    const row = k => panel()?.querySelector('.gsit[data-k="' + k + '"]');
+    const day = ensureJournal(todayISO()), dayWas = structuredClone(getPage(day));
+    const proj = scratchProject("gs540 ticks", [["TODO", "Measure the doorway"]]);
+    const list = createChecklist("Test540 packing", "checklist");
+    try {
+      keys.forEach(k => PREF.set(k, "")); PREF.set("gs", "1");
+      go("today"); await settle();
+      ok($("#sidebar #gsLaunch"), "no Getting started in the sidebar");
+      eq(count(), [0, 10]);
+      $("#gsLaunch").click(); await settle();
+      ok(panel(), "the checklist did not open");
+      eq(panel().querySelector(".gsit").dataset.k, "import", "the import is not first");
+      has(row("import").textContent, "optional");
+      has(panel().textContent, "Lines inside lines");
+      eq(jobs.filter(k => row(k)).length, 10, "one row per job and rule");
+      // Doing each thing ticks it; looking does not.
+      go("next"); await settle();
+      eq(PREF.get("gs.next"), "", "opening Next ticked it");
+      const b = newBlock({title: ""}); getPage(day).blocks.push(b);
+      commitLine(el("div", {}, "Water the ferns"), day, b);
+      eq(PREF.get("gs.journal"), "1", "writing a line in the Journal");
+      const step = getPage(proj).blocks[0];
+      go("next"); setBlockState(proj, step, "DONE");
+      eq(PREF.get("gs.next"), "1", "ticking an action on Next");
+      openAskForUpdate("Test540 Someone"); closeModals();
+      eq(PREF.get("gs.waiting"), "1", "chasing");
+      addNextActionTo(proj, "Order the hinges");
+      eq(PREF.get("gs.projects"), "1", "giving a project a next action");
+      openPersonPage("Test540 Someone"); await settle();
+      eq(PREF.get("gs.people"), "1", "opening a person");
+      openRunChecklist(list); await settle();
+      $("#modalRoot .modal .pick").click(); await settle();
+      eq(PREF.get("gs.routines"), "1", "running a routine");
+      go("today"); await settle();
+      eq(count(), [6, 10]);
+      // Tab in the Journal puts a line under the one above, and ticks rule 1.
+      const c1 = newBlock({title: "Tidy the shed"}), c2 = newBlock({title: "Sort the screws"});
+      getPage(day).blocks.push(c1, c2); render(); await settle();
+      const txt = content().querySelector('.blk[data-id="' + c2.id + '"] .txt');
+      ok(txt, "the second line is not on the Journal");
+      txt.focus(); txt.dispatchEvent(new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true}));
+      await settle();
+      ok((c1.children || []).includes(c2), "Tab did not indent");
+      eq(PREF.get("gs.tab"), "1", "indenting a line in the Journal");
+      // The optional import: ✕ is nothing to bring, and the count does not move.
+      $("#gsLaunch").click(); await settle();
+      row("import").querySelector('button[aria-label="Nothing to bring"]').click(); await settle();
+      eq(PREF.get("gs.import"), "x");
+      ok(!row("import"), "the crossed-off import stayed");
+      eq(count(), [7, 10]);
+      PREF.set("gs.inherit", "1"); PREF.set("gs.gather", "1"); PREF.set("gs.deep", "1");
+      render(); await settle();
+      await until(() => !$("#gsLaunch"));
+      ok(!$("#gsLaunch") && !panel(), "the checklist stayed when all was done");
+      eq(PREF.get("gs"), "0");
+      ok([...$("#toasts").children].some(t => /Getting started is done\. Help is under \? on every page\./.test(t.textContent)), "no done line");
+    } finally {
+      keys.forEach((k, i) => PREF.set(k, was[i]));
+      putPage(day, dayWas); removePage(proj); removePage(list);
+      closeModals(); go("today");
+    }
+  });
+  /* #540 Lines inside lines: each rule card shows on its page once that
+     page's own job is done, so one thing talks at a time. It waits for
+     ▶ Play; watching ticks it (Tab ticks by doing). Got it closes it, and
+     Show on the checklist brings it back on its page. */
+  test("#540 a Lines inside lines card shows on its page after the page's job, and waits for Play", async () => {
+    const jobs = ["journal", "next", "waiting", "projects", "people", "routines", "tab", "inherit", "gather", "deep"];
+    const keys = ["gs", ...jobs.map(k => "gs." + k), ...jobs.map(k => "gs.rc." + k)];
+    const was = keys.map(k => PREF.get(k, ""));
+    const card = () => content().querySelector(".gsrule");
+    const btn = t => [...(card()?.querySelectorAll("button") || [])].find(b => b.textContent === t);
+    try {
+      keys.forEach(k => PREF.set(k, "")); PREF.set("gs", "1");
+      go("today"); await settle();
+      ok(!card(), "a rule before the Journal's own job");
+      PREF.set("gs.journal", "1"); render(); await settle();
+      ok(card(), "no rule card after the first line");
+      eq(card().dataset.rule, "tab");
+      has(card().textContent, "Lines inside lines"); has(card().textContent, "1 of 4");
+      has(card().textContent, OUTLINE_LESSON.rules[0]);
+      ok(btn("▶ Play"), "no ▶ Play");
+      ok(card().querySelector(".olrow") && !card().querySelector(".olcaret"), "the drawing plays before Play");
+      btn("Got it").click(); await settle();
+      ok(!card(), "Got it left the card"); render(); await settle();
+      ok(!card(), "a closed card came back");
+      go("projects"); await settle();
+      ok(!card(), "Projects' rule before its job");
+      PREF.set("gs.projects", "1"); render(); await settle();
+      eq(card()?.dataset.rule, "inherit");
+      has(card().textContent, OUTLINE_LESSON.rules[1]);
+      btn("▶ Play").click(); await settle();
+      eq(PREF.get("gs.inherit"), "1", "watching did not tick it");
+      ok(btn("▶ Play again"), "no Play again");
+      btn("Got it").click(); await settle();
+      eq(card()?.dataset.rule, "gather", "the second rule on Projects");
+      // Show on the checklist: the rule on its own page, job done or not.
+      $("#gsLaunch").click(); await settle();
+      [...$("#gsPanel").querySelector('.gsit[data-k="deep"]').querySelectorAll("button")].find(b => b.textContent === "Show").click();
+      await settle();
+      eq(state.view, "next");
+      eq(card()?.dataset.rule, "deep", "Show did not bring the rule");
+    } finally { keys.forEach((k, i) => PREF.set(k, was[i])); go("today"); }
+  });
+  /* #540 The folder is asked once there is something to keep: after 5 lines
+     while the list is only in this browser. Later puts it away for good. */
+  test("#540 the folder question comes after 5 lines while the list is only in this browser", async () => {
+    const pick = CAP.dirPicker, ask = PREF.get("folder.ask"), later = PREF.get("folder.later");
+    const days = [...V.pages].filter(([p]) => isJournalPath(p));
+    const day = journalPath(todayISO());
+    const bar = () => content().querySelector(".gsfolder");
+    try {
+      CAP.dirPicker = true; PREF.set("folder.ask", "1"); PREF.set("folder.later", "");
+      for (const [p] of days) V.pages.delete(p);
+      const lines = n => V.pages.set(day, {props: {title: todayISO()}, blocks: Array.from({length: n}, (_, i) => newBlock({title: "Line " + i}))});
+      lines(4); go("today"); render(); await settle();
+      ok(!bar(), "asked before 5 lines");
+      lines(5); render(); await settle();
+      ok(bar(), "not asked after 5 lines");
+      has(bar().textContent, "only in this browser");
+      const b = t => [...bar().querySelectorAll("button")].find(x => x.textContent === t);
+      ok(b("Choose a folder") && b("Later"), "no Choose a folder · Later");
+      b("Later").click(); await settle();
+      ok(!bar(), "Later left it"); render(); await settle();
+      ok(!bar(), "it came back after Later");
+    } finally {
+      CAP.dirPicker = pick; PREF.set("folder.ask", ask || ""); PREF.set("folder.later", later || "");
+      V.pages.delete(day); for (const [p, pg] of days) V.pages.set(p, pg);
+      render();
+    }
+  });
+  /* #540 What the old onboarding drew is gone, and a tour project an older
+     version put in a folder stays: an ordinary page with nothing on it. */
+  test("#540 an old tour project is an ordinary page; the old onboarding pieces are gone", async () => {
+    for (const fn of ["seedTourProject", "coachStrip", "helpHintDraw", "meetingNotesCard", "migrateCard",
+      "openOutlineLesson", "afterFirstRun", "askTourCheckoff", "tourCard", "openOnboardOwn"])
+      eq(typeof window[fn], "undefined", fn + " is still there");
+    const path = join(DIRS.active, "Find your way round GroupToDo.md");
+    const had = getPage(path);
+    putPage(path, {props: {title: "Find your way round GroupToDo", tour: "1"},
+      blocks: [newBlock({state: "TODO", title: "Find everything you have open in one list - [[go/todos]]"})]});
+    try {
+      ok(projectsIn("1").includes(path), "it is not an active project like any other");
+      openPage(path); await settle();
+      ok(!content().querySelector(".coach"), "the tour card is still drawn");
+      has(content().textContent, "Find everything you have open");
+    } finally { if (had) putPage(path, had); else removePage(path); go("today"); }
   });
   test("#193 Your areas holds every area's colour, Remove, New area and Invite", () => {
     const n = "Test193 dialog";
@@ -8288,7 +8430,7 @@ var GTD_TEST = (() => {
     } finally { CAP.dirPicker = pick; }
   });
   test("#356 I have used GroupToDo before offers the server folder beside a folder, and starts no guide", async () => {
-    const base = SERVER_BASE, info = SERVER_INFO, f = window.fetch, coach = PREF.get("coach"), onboarded = PREF.get("onboarded");
+    const base = SERVER_BASE, info = SERVER_INFO, f = window.fetch, coach = PREF.get("gs"), onboarded = PREF.get("onboarded");
     const active = Spaces.active, visible = [...visibleSpaces()];
     const until = async cond => { for (let i = 0; i < 200 && !cond(); i++) await new Promise(r => setTimeout(r, 10)); };
     const buttons = () => [...document.querySelectorAll("#modalRoot .modal button")];
@@ -8335,13 +8477,13 @@ var GTD_TEST = (() => {
         ok(buttons().some(b => /^Use server folder/.test(b.textContent)),
            "no server folder where the browser cannot open one: " + buttons().map(b => b.textContent));
       } finally { CAP.dirPicker = pick; closeModals(); openOnboardBack(); }
-      PREF.set("coach", "");
+      PREF.set("gs", "");
       buttons().find(b => b.textContent === "Start").click();
       await until(() => !document.querySelector("#modalRoot .modal"));
-      ok(PREF.get("coach") !== "1", "coming back started the getting-started guide");
+      ok(PREF.get("gs") !== "1", "coming back started the getting-started guide");
     } finally {
       closeModals(); window.fetch = f; SERVER_BASE = base; SERVER_INFO = info;
-      PREF.set("coach", coach || ""); PREF.set("onboarded", onboarded || "");
+      PREF.set("gs", coach || ""); PREF.set("onboarded", onboarded || "");
       if (Spaces.active !== active) await openSpace(active);
       setVisibleSpaces(visible);
       if (Spaces.get(n)) await removeArea(n);
@@ -11213,80 +11355,7 @@ var GTD_TEST = (() => {
     await settle();
     eq(state.helpTopic, "repeat");
   });
-  test("#184 the tour's tick-off prompt starts with nothing ticked", async () => {
-    const step = {path: "x.md", block: {title: "Meet [[go/people]]", state: "TODO"}, dest: "people"};
-    askTourCheckoff([step]);
-    const toast = [...$("#toasts").children].pop();
-    try {
-      const box = toast.querySelector("input[type=checkbox]");
-      const ok = [...toast.querySelectorAll("button")].find(b => b.textContent === "Tick these off");
-      eq(box.checked, false);
-      eq(ok.disabled, true);
-      box.checked = true;
-      box.dispatchEvent(new Event("change"));
-      eq(ok.disabled, false);
-    } finally { toast.remove(); PREF.set("tour.asked", ""); }
-  });
-  test("#186 Getting started stays while a step it shows is still open", async () => {
-    const keys = ["coach", "coach.who", "coach.where", "coach.add", "coach.next", "coach.project", "coach.tour"];
-    const was = keys.map(k => PREF.get(k, ""));
-    const had = !!tourProjectPath();
-    const tour = seedTourProject();
-    TOUR_PATH_CACHE = undefined;
-    try {
-      PREF.set("coach", "1");
-      // "next" is a step since #314: it shows once a task is added.
-      for (const k of ["who", "where", "add", "next"]) PREF.set("coach." + k, "1");
-      PREF.set("coach.tour", "");
-      go("today");
-      await settle();
-      ok(content().querySelector(".coach:not(.tip)"), "the strip went while the tour step was open");
-      eq(PREF.get("coach"), "1");
-      PREF.set("coach.project", "1");
-      PREF.set("coach.tour", "1");
-      render();
-      await settle();
-      ok(!content().querySelector(".coach:not(.tip)"), "the strip stayed with every step done");
-      eq(PREF.get("coach"), "0");
-    } finally {
-      keys.forEach((k, i) => PREF.set(k, was[i]));
-      if (!had) removePage(tour);
-      TOUR_PATH_CACHE = undefined;
-      render();
-    }
-  });
-  test("#314 Getting started: ticks are buttons, and the strip leads on to Next", async () => {
-    const keys = ["coach", "coach.who", "coach.where", "coach.add", "coach.next", "coach.project", "coach.tour"];
-    const was = keys.map(k => PREF.get(k, ""));
-    try {
-      keys.forEach(k => PREF.set(k, ""));
-      PREF.set("coach", "1");
-      go("today");
-      await settle();
-      const strip = () => content().querySelector(".coach:not(.tip)");
-      const dots = [...strip().querySelectorAll(".coach-dot")];
-      ok(dots.length && dots.every(d => d.tagName === "BUTTON"), "a tick that is not a native button");
-      const open = dots.find(d => !d.disabled);
-      eq(open.getAttribute("aria-pressed"), "false");
-      ok(!strip().textContent.includes("Pick your next action"), "the Next step waits for a first task");
-      ok(!strip().textContent.includes("a folder you picked"), "the folder step speaks as if a folder was picked");
-      PREF.set("coach.add", "1");
-      render();
-      await settle();
-      const step = [...strip().querySelectorAll(".coach-step")].find(s => s.textContent.includes("Pick your next action"));
-      ok(step, "no Pick your next action step after the first task");
-      const btn = [...step.querySelectorAll("button")].find(b => b.textContent === "Open Next");
-      ok(btn, "no Open Next button");
-      btn.click();
-      await settle();
-      eq(state.view, "next");
-      eq(PREF.get("coach.next"), "1", "opening Next ticks the step");
-    } finally {
-      keys.forEach((k, i) => PREF.set(k, was[i]));
-      go("today");
-    }
-  });
-  test("#314 Working hours start at 08:00 – 16:00 with From and To, and the first-run area step does not repeat itself", async () => {
+  test("#314 Working hours start at 08:00 – 16:00 with From and To", async () => {
     const wh = PREF.get("work_hours", ""), me = whoAmI(), page = me && getPage(personPath(me));
     const own = page && page.props.work_hours;
     if (page) delete page.props.work_hours;
@@ -11302,12 +11371,6 @@ var GTD_TEST = (() => {
       const [from, to] = row.querySelectorAll("input");
       eq([from.value, to.value].join(), "08:00,16:00");
       eq([from.placeholder, to.placeholder].join(), "From,To");
-      shut();
-      openOnboardOwn();
-      const o = document.querySelector("#modalRoot .modal");
-      has(o.textContent, "Anybody you invite sees this name.");
-      ok(!o.textContent.includes("Skip this if"), "the area note repeats its field");
-      // Coming from another app moved to the first Journal; #458 tests it there.
     } finally {
       shut();
       PREF.set("work_hours", wh);
@@ -11325,29 +11388,58 @@ var GTD_TEST = (() => {
     eq(state.view, "projects", "the view stays");
     helpReset();
   });
-  test("#171 a first-visit note shows once per view, and Settings turns them off", async () => {
+  /* #540 The first visit to a page offers "Show me round? (N parts)" under
+     its title, with the page's help hint. Show me round lights one part at a
+     time: the part first, then its words from the help legend (P22). Not now
+     or a visit is enough: it is never offered twice. Settings turns it off. */
+  test("#540 a page's first visit offers Show me round, one part at a time, from its help topic", async () => {
     helpReset();
-    const was = PREF.get("help.hints", "1");
-    PREF.set("help.hints", "1");
-    PREF.set("help.seen.contexts", "");
-    PREF.set("help.seen.chat", "");
-    go("contexts");
-    await settle();
-    const note = document.querySelector("#helpHint");
-    ok(note, "the note is there on the first visit");
-    has(note.textContent, HELP.contexts.hint);
-    go("today");
-    go("contexts");
-    await settle();
-    ok(!document.querySelector("#helpHint"), "not on the second visit");
-    PREF.set("help.hints", "0");
-    go("chat");
-    await settle();
-    ok(!document.querySelector("#helpHint"), "off in Settings, none shows");
-    go("checklists");
-    await settle();
-    has(content().textContent, "First-visit notes");
-    PREF.set("help.hints", was);
+    const was = PREF.get("help.hints", "1"), until = async cond => { for (let i = 0; i < 200 && !cond(); i++) await new Promise(r => setTimeout(r, 10)); };
+    const ask = () => content().querySelector(".roundask");
+    const btn = t => [...(ask()?.querySelectorAll("button") || [])].find(b => t.test(b.textContent));
+    try {
+      PREF.set("help.hints", "1");
+      PREF.set("help.seen.next-list", ""); PREF.set("help.seen.chat", "");
+      go("next", {sub: "list"}); await settle();
+      ok(ask(), "no offer on the first visit");
+      has(ask().textContent, HELP["next-list"].hint, "the offer says what the page is for, from its help");
+      ok(content().querySelector(".vhead h1").compareDocumentPosition(ask()) & Node.DOCUMENT_POSITION_FOLLOWING, "the offer sits under the title");
+      const show = btn(/^Show me round \(\d+ parts?\)$/);
+      ok(show, "no Show me round (N parts): " + ask().textContent);
+      btn(/^Not now$/).click(); await settle();
+      ok(!ask(), "Not now left the offer");
+      go("today"); go("next", {sub: "list"}); await settle();
+      ok(!ask(), "offered twice");
+      PREF.set("help.seen.next-list", "");
+      go("today"); go("next", {sub: "list"}); await settle();
+      const n = +/\((\d+)/.exec(btn(/^Show me round/).textContent)[1];
+      btn(/^Show me round/).click(); await settle();
+      ok(!ask(), "the offer stayed while the round played");
+      const ring = $("#roundRing"), bub = $("#roundBub");
+      ok(ring && bub, "no spotlight");
+      ok(bub.classList.contains("hide"), "the words came with the part, not after it");
+      await until(() => !bub.classList.contains("hide"));
+      const legend = HELP["next-list"].legend, round = HELP["next-list"].round || legend.map(l => l[0]);
+      const first = legend.find(l => l[0].replace(/^\?/, "") === round.map(s => s.replace(/^\?/, "")).find(s => helpFind(s)).replace(/^\?/, ""));
+      has(bub.textContent, first[1], "the words are the legend's");
+      has(bub.textContent, "1 of " + n);
+      if (n > 1) {
+        [...bub.querySelectorAll("button")].find(b => b.textContent === "Next").click();
+        await until(() => /2 of/.test(bub.textContent) && !bub.classList.contains("hide"));
+        has(bub.textContent, "2 of " + n, "Next did not move on");
+      }
+      document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+      await settle();
+      ok(!$("#roundRing") && !$("#roundBub"), "Esc left the spotlight");
+      PREF.set("help.hints", "0");
+      go("chat"); await settle();
+      ok(!ask(), "off in Settings, none shows");
+      // Every part a round names is in its topic's legend, so the words have one source.
+      for (const [id, t] of Object.entries(HELP)) for (const sel of t.round || [])
+        ok((t.legend || []).some(l => l[0].replace(/^\?/, "") === sel.replace(/^\?/, "")), id + ": " + sel + " is not in its legend");
+      go("checklists"); await settle();
+      has(content().textContent, "First-visit notes");
+    } finally { PREF.set("help.hints", was); $("#roundRing")?.remove(); $("#roundBub")?.remove(); go("today"); }
   });
   test("#171 the full help on a phone is one column with the contents behind a button", async () => {
     const f = document.createElement("iframe");
@@ -15955,38 +16047,6 @@ var GTD_TEST = (() => {
         has(serializePage(getPage(SRC)), "Rent for May", "on its own page");
       } finally { presentStop(); window.open = open; f.remove(); }
     });
-  });
-  /* #458 Starting your own, the first Journal asks "Coming from another app?"
-     with Obsidian, Dynalist, Logseq and WorkFlowy. Each opens its steps and a
-     way to download the importer; ✕ closes the card for good. The Welcome
-     screen says plainly that an invite is to a GroupToDo folder. */
-  test("#458 the first Journal offers to bring notes from Obsidian, Dynalist, Logseq or WorkFlowy; Welcome says invited to a folder", async () => {
-    const was = PREF.get("migrate.card", "");
-    try {
-      openOnboarding();
-      has($(".modal .pick")?.textContent, "Someone invited me to a GroupToDo folder", "the invite choice says it is to a folder");
-      closeModal();
-      PREF.set("migrate.card", "");
-      go("today"); await settle();
-      ok(!$("#content .migrate"), "nobody who did not just start their own is asked");
-      PREF.set("migrate.card", "1");
-      render(); await settle();
-      const card = $("#content .migrate");
-      ok(card, "the first Journal shows the card");
-      eq([...card.querySelectorAll(".migapp")].map(b => b.textContent), ["Obsidian", "Dynalist", "Logseq", "WorkFlowy"], "one button per app");
-      [...card.querySelectorAll(".migapp")].find(b => b.textContent === "Dynalist").click(); await settle();
-      has($(".modal")?.textContent, "Bring your notes from Dynalist", "an app opens its steps");
-      has($(".modal")?.textContent, "OPML", "Dynalist's steps start from its OPML export");
-      ok($('.modal a[download][href="GroupToDo-Importer.html"]'), "with the importer to download");
-      closeModal();
-      [...card.querySelectorAll(".migapp")].find(b => b.textContent === "Obsidian").click(); await settle();
-      has($(".modal")?.textContent, "vault folder", "Obsidian's steps start from its vault folder");
-      closeModal();
-      card.querySelector(".migclose").click(); await settle();
-      ok(!$("#content .migrate"), "✕ closes it");
-      go("next"); go("today"); await settle();
-      ok(!$("#content .migrate"), "and it stays closed");
-    } finally { closeModal(); PREF.set("migrate.card", was); go("today"); }
   });
   /* #484 Present's help is four topics, each with its picture, and each can
      open the Present tutorial: a normal page in the area, where each slide

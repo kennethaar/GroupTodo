@@ -6,7 +6,7 @@
    guide (#356). */
 async function finishOnboarding({returning = false} = {}) {
   PREF.set("onboarded", todayISO());
-  PREF.set("coach", returning ? "0" : "1");
+  PREF.set("gs", returning ? "0" : "1");   // Getting started (#540)
   const here = Spaces.get(Spaces.active);
   if (here) here.askedStorage = true;
   for (const name of new Set([Spaces.active, ...LOADED.keys()])) stampOnboarded(name);

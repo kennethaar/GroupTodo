@@ -44,16 +44,8 @@ async function seedIfEmpty() {
   review.props.type = "checklist";
   putPage(REVIEW_LIST_PATH, review);
 
-  // Verbs, templates and settings belong to every space. The first project
-  // only makes sense in the first one -- a second space is somebody who has
-  // already met the app.
-  if (PREF.get("welcomed")) { scanVerbs(); return; }
-  PREF.set("welcomed", todayISO());
-
-  // No demo tasks and no demo journal: nobody wants to start by deleting a
-  // stranger's shopping list. The one thing seeded is the tour, and it is a
-  // real project whose steps are doors into the parts of the app you would
-  // otherwise never find -- see 113d.
-  seedTourProject();
+  // No demo tasks, no demo journal and no tour project: nobody wants to start
+  // by deleting a stranger's list. Getting started teaches by doing (#540).
+  if (!PREF.get("welcomed")) PREF.set("welcomed", todayISO());
   scanVerbs();
 }

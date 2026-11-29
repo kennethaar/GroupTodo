@@ -1,4 +1,5 @@
 function runChecklistAsProject(listPath, name, opts = {}) {
+  gsDid("routines");                 // Getting started (#540)
   const list = getPage(listPath); if (!list) return null;
   const vars = {name, project: name, date: todayISO()};
   const projectPath = createProjectPage(name);

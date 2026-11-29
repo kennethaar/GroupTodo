@@ -19,6 +19,7 @@ function setBlockState(path, block, state, opts = {}) {
   });
   const prev = block.state;
   block.state = state;
+  if (state === "DONE" && prev !== "DONE") gsTickedHere();
   if (opts.stage) writeStage(block, opts.stage.list, opts.stage.name); else { syncStage(block); state = block.state; }
 
   if (state) {

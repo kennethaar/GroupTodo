@@ -1,6 +1,7 @@
 function commitLine(txt, path, b) {
   let val = lineText(txt);
   if (val === b.title) return false;
+  if (trim(val) && isJournalPath(path)) gsDid("journal");      // Getting started (#540)
   const before = b.title, wasTask = !!b.state;
   // A tracker's line is a key and its numbers; a name in it is not a person.
   if (!parseTracker(val)) val = linkKnownNames(val, before, namesFor(txt));
