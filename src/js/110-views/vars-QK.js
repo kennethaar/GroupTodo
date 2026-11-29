@@ -2,7 +2,7 @@
    thing at a time in its context, two answers N and T, Last: and Undo. Each
    kind keeps its own undos and skipped ones: a actions, p projects, c calendar.
    QK_VIEW[kind] = {take(what), skip(), edit()} is set by the view drawn. */
-const QK = {a: {undos: [], skip: new Set()}, p: {undos: [], skip: new Set()}, c: {undos: [], skip: new Set()}};
+const QK = {a: {undos: [], skip: new Set()}, p: {undos: [], skip: new Set(), editing: null}, c: {undos: [], skip: new Set()}};
 const QK_VIEW = {};
 /* Before an answer: the pages it may change, as they are, to put back. made: a
    page the answer made, taken away again. */
@@ -15,6 +15,7 @@ function qkPush(kind, pages, title, label) {
 function qkUndo(kind) {
   const u = QK[kind].undos.pop();
   if (!u) { render(); return; }
+  if (u.first) u.first();
   for (const {space, path, snap} of u.pages) inSpace(space, () => {
     if (!V.pages.has(path)) return;
     Object.assign(getPage(path), structuredClone(snap));
@@ -32,12 +33,13 @@ window.addEventListener("keydown", e => {
   if (!box || $("#modalRoot").firstChild || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   const kind = box.dataset.kind, h = QK_VIEW[kind];
-  if (!h) return;
   const k = e.key.length === 1 ? e.key.toLocaleLowerCase() : e.key;
-  const act = {t: "t", ArrowRight: "t", n: "n", ArrowLeft: "n"}[k];
   const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  // With nothing left to ask, the last answer can still be taken back.
+  if (k === "Backspace" && QK[kind].undos.length) { stop(); qkUndo(kind); return; }
+  if (!h) return;
+  const act = {t: "t", ArrowRight: "t", n: "n", ArrowLeft: "n"}[k];
   if (act) { stop(); if (!e.repeat) h.take(act); }
   else if (k === " ") { stop(); if (!e.repeat) h.skip(); }
   else if (k === "e" && h.edit) { stop(); h.edit(); }
-  else if (k === "Backspace" && QK[kind].undos.length) { stop(); qkUndo(kind); }
 }, true);

@@ -3502,6 +3502,56 @@ var GTD_TEST = (() => {
       eq(PREF.get("actions.quick", ""), "", "and remembered");
     } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); clearMemo(); }
   });
+  test("#533 Review projects Quick: one project at a time in its page; what done looks like, Enter, then N Someday or T Active; new from Clarify first", async () => {
+    const was = PREF.get("projects.quick", ""), wasNew = PREF.get("clarify.newproj", "");
+    const path = scratchProject("533 shed", [["TODO", "Clear the corner"], ["TODO", "Pour the base"]]);
+    const name = pageTitle(path), someday = join(STATUS_DIRS["2"], baseName(path) + ".md");
+    const title = () => trim(content().querySelector(".qcout h3")?.firstChild?.textContent || "");
+    try {
+      PREF.set("projects.quick", "");
+      PREF.set("clarify.newproj", JSON.stringify([path]));
+      go("review", {sub: "projects"}); await settle();
+      const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
+      ok(mode("Quick") && mode("All answers"), "Review projects has the switch All answers | Quick");
+      mode("Quick").click(); await settle();
+      eq(PREF.get("projects.quick", ""), "1", "Quick is remembered");
+      let c = content();
+      ok(c.querySelector(".pqquick"), "Quick is shown");
+      eq(title(), name, "a new project from Clarify comes first");
+      has(c.querySelector(".qcout h3").textContent, "New from Clarify", "it says it is new from Clarify");
+      has(c.querySelector(".qcout").textContent, "Pour the base", "its page is shown");
+      eq(getComputedStyle(c.querySelector(".qcout")).overflowY, "auto", "the page scrolls, for its context");
+      const input = c.querySelector(".pqfield");
+      ok(input, "what done looks like is not asked");
+      ok(!c.querySelector(".qcdock"), "the status is asked before the outcome");
+      input.value = "A dry shed on a flat base";
+      input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+      eq(outcomeOf(path), "A dry shed on a flat base", "Enter does not keep the outcome");
+      c = content();
+      eq(title(), name, "the same project is asked its status");
+      has(c.querySelector(".qcnote").textContent, "Someday"); has(c.querySelector(".qcdo").textContent, "Active");
+      press("t"); await settle();
+      ok(V.pages.has(path), "Active keeps it where it is");
+      eq(dateIn(getPage(path).props.reviewed || ""), todayISO(), "Active does not mark it reviewed");
+      ok(title() !== name, "an answered project is still asked");
+      has(content().querySelector(".cllast").textContent, "Active", "Last: does not say what it did");
+      ok(!JSON.parse(PREF.get("clarify.newproj", "[]")).includes(path), "answered, it is still new from Clarify");
+      press("Backspace"); await settle();
+      eq(title(), name, "Undo deals the project again");
+      ok(content().querySelector(".qcdock"), "at its status: the outcome stays");
+      press("n"); await settle();
+      ok(V.pages.has(someday) && !V.pages.has(path), "N does not move it to Someday");
+      press("Backspace"); await settle();
+      ok(V.pages.has(path) && !V.pages.has(someday), "Undo does not move it back");
+      eq(outcomeOf(path), "A dry shed on a flat base", "Undo loses the outcome");
+      mode("All answers").click(); await settle();
+      ok(!content().querySelector(".pqquick"), "All answers is back");
+    } finally {
+      PREF.set("projects.quick", was); PREF.set("clarify.newproj", wasNew);
+      for (const p of [path, someday]) if (V.pages.has(p)) removePage(p);
+      clearMemo();
+    }
+  });
   test("#522 Review actions: the page on the right is at the card's line, marked, as in Clarify", async () => {
     const lines = Array.from({length: 40}, (_, i) => ["TODO", "Call supplier " + i]);
     const path = scratchProject("side line", lines);

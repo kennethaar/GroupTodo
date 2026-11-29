@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.236.0 - 2026-11-29
+
+- Weekly review › Projects: All answers | Quick, as in Clarify. Quick shows
+  one project at a time with its page, which scrolls for the context. Type
+  what done looks like and press Enter, then N Someday or T Active. New
+  projects from Clarify come first. Last: and Undo as in Clarify. (#533)
+
 ## 1.235.0 - 2026-11-29
 
 - Weekly review › Actions: All answers | Quick at the top, as in Clarify,

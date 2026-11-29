@@ -1,6 +1,7 @@
 function viewSolitaire() {
   solUse("p");
   const c = el("div", {class: "wrap wide"});
+  if (PREF.get("projects.quick", "") && !CU_RUN) return viewQuickProjects();
   c.append(vhead("Review projects", null, viewSeg("review")));
   /* The deck is dealt again whenever the areas on show change, or while it is
      empty because they were still opening. Cards already reviewed this session
@@ -36,7 +37,7 @@ function viewSolitaire() {
   if (SOL.i >= SOL.order.length) {
     const any = solDeckAns().some(a => a["p" + pass]);
     const next = SOL_PASSES[pass + 1];
-    c.append(emptyCard(
+    c.append(CU_RUN ? "" : qkMode("projects.quick", "Review projects with"), emptyCard(
       el("div", {style: "font-size:34px"}, "🂡"),
       el("b", {}, last && any ? "Every project reviewed." : any ? "Pass " + (pass + 1) + " done: " + P.name + "."
         : pass ? "Nothing to ask in this pass." : "No projects to review here."), el("br"),
@@ -67,7 +68,7 @@ function viewSolitaire() {
      so the table gets the whole height of the window, even on a laptop. */
   c.classList.add("solwrap");
   const head = c.firstChild;
-  c.append(el("aside", {class: "solside"}, head,
+  c.append(el("aside", {class: "solside"}, head, CU_RUN ? null : qkMode("projects.quick", "Review projects with"),
     passList,
     el("p", {class: "solhow"}, P.say),
     solDecks(pass),
