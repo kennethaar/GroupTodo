@@ -5,5 +5,5 @@ function qkMode(pref, aria, then = null) {
   const pick = on => { PREF.set(pref, on ? "1" : ""); CL.editing = null; if (then) then(on); else render(); };
   return el("div", {class: "vseg clmode", role: "group", "aria-label": aria},
     el("button", {"aria-pressed": String(!quick), onclick: () => pick(false)}, "All answers"),
-    el("button", {"aria-pressed": String(quick), onclick: () => pick(true)}, "Quick"));
+    el("button", {"aria-pressed": String(quick), onclick: () => pick(true)}, "Simple"));
 }

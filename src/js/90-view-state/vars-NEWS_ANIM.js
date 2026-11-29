@@ -4,8 +4,8 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
   "1.237.0#534": `
-    cap | Calendar, Quick: two weeks back, four ahead
-    say | The calendar step has a Quick way too: six weeks in a strip, then one meeting at a time.
+    cap | Calendar, Simple: two weeks back, four ahead
+    say | The calendar step can be Simple too: six weeks in a strip, then one meeting at a time.
     # Examples here (broker, Lisbon…) are used by no other animation.
     # The stage is 190px: at most 6 lines at once. Every press comes right
     # after a callout on that same part.
@@ -98,8 +98,8 @@ const NEWS_ANIM = {
     + t4 btn pri > r4 | A to do
     w 2500`,
   "1.236.0#533": `
-    cap | Review projects, Quick: what done looks like, then Someday or Active
-    say | Review projects has a Quick way too: one project at a time, with its page.
+    cap | Review projects, Simple: what done looks like, then Someday or Active
+    say | Review projects can be Simple too: one project at a time, with its page.
     # Examples here (allotment, compost, seed potatoes…) are used by no other animation.
     # The stage is 190px: at most 6 lines at once. Every press comes right
     # after a callout on that same part.
@@ -172,8 +172,8 @@ const NEWS_ANIM = {
     w 4200
     - o`,
   "1.235.0#532": `
-    cap | Review actions, Quick: only what is missing
-    say | Review actions has a Quick way: one action at a time, in its page, and only what it lacks is asked.
+    cap | Review actions, Simple: only what is missing
+    say | Review actions can be Simple: one action at a time, in its page, and only what it lacks is asked.
     # Examples here (electrician, fuse box, water pipes) are used by no other animation.
     # The stage is 190px: at most 6 lines at once. Every press comes right
     # after a callout on that same part.
@@ -538,7 +538,7 @@ const NEWS_ANIM = {
     w 1500
     o o a right | Linked to its project
     w 4500
-    say | Then Quick asks about each line: something to do, or a note?
+    say | Then Clarify asks about each line, the Simple way: something to do, or a note?
     o o a right
     c a +lit
     + ai chip acc > a | ✦ Written by AI
@@ -631,53 +631,4 @@ const NEWS_ANIM = {
     w 1200
     o o b right | Named on the line
     w 4000`,
-  "1.228.0#523": `
-    cap | Clarify, Quick: to do or note
-    say | Quick shows each loose line in its day, lit up.
-    # The day's outline, one line lit; two answers under it. Every press
-    # comes right after a callout on that same part.
-    + pg col
-    + h h > pg | Monday 23 November
-    + a ln dim > pg | Supplier meeting with Lars
-    + b ln lit d1 > pg | New price list for the cold store
-    + c ln dim d2 > pg | They want two quotes
-    + r row > pg
-    + n btn > r | ✎ Just a note
-    + t btn pri > r | ⚡ Something to do
-    w 1500
-    o o b right
-    w 1500
-    o o b right | The line being asked about, in its day
-    w 4200
-    say | One question: something to do, or just a note?
-    o o t below
-    w 1500
-    o o t below | Makes it a to do. You sort it later
-    w 4200
-    p t
-    - o
-    t b | ☐ New price list for the cold store
-    c b -lit
-    c c +lit -dim
-    w 900
-    o o c right
-    w 1500
-    o o c right | Then the next line is asked
-    w 3600
-    say | Click the words to change them.
-    o o c right | Click the words to add to them
-    w 3900
-    p c
-    - o
-    ty c | , ours and Havbris
-    w 1200
-    say | Only something to know? Keep it as a note.
-    o o n below
-    w 1500
-    o o n below | Stays on the day as it is
-    w 3900
-    p n
-    - o
-    c c -lit
-    w 1500`,
 };

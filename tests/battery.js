@@ -3464,11 +3464,11 @@ var GTD_TEST = (() => {
       PREF.set("actions.quick", "");
       go("review", {sub: "actions"}); await settle();
       const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
-      ok(mode("Quick") && mode("All answers"), "Review actions has the switch All answers | Quick");
-      mode("Quick").click(); await settle();
-      eq(PREF.get("actions.quick", ""), "1", "Quick is remembered");
+      ok(mode("Simple") && mode("All answers"), "Review actions has the switch All answers | Simple");
+      mode("Simple").click(); await settle();
+      eq(PREF.get("actions.quick", ""), "1", "Simple is remembered");
       let c = content();
-      ok(c.querySelector(".aqquick"), "Quick is shown");
+      ok(c.querySelector(".aqquick"), "Simple is shown");
       has(c.textContent, "without a verb or context", "the count says what is asked");
       const here = () => trim(content().querySelector(".qchere")?.textContent || "");
       // The deck is oldest first: skip on to the made-up action.
@@ -3512,11 +3512,11 @@ var GTD_TEST = (() => {
       PREF.set("clarify.newproj", JSON.stringify([path]));
       go("review", {sub: "projects"}); await settle();
       const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
-      ok(mode("Quick") && mode("All answers"), "Review projects has the switch All answers | Quick");
-      mode("Quick").click(); await settle();
-      eq(PREF.get("projects.quick", ""), "1", "Quick is remembered");
+      ok(mode("Simple") && mode("All answers"), "Review projects has the switch All answers | Simple");
+      mode("Simple").click(); await settle();
+      eq(PREF.get("projects.quick", ""), "1", "Simple is remembered");
       let c = content();
-      ok(c.querySelector(".pqquick"), "Quick is shown");
+      ok(c.querySelector(".pqquick"), "Simple is shown");
       eq(title(), name, "a new project from Clarify comes first");
       has(c.querySelector(".qcout h3").textContent, "New from Clarify", "it says it is new from Clarify");
       has(c.querySelector(".qcout").textContent, "Pour the base", "its page is shown");
@@ -9949,7 +9949,7 @@ var GTD_TEST = (() => {
       ok(!clarifyDeck().some(r => r.block === head), "the heading itself is never asked about");
       // Apply starts the mini review: Quick, on the AI's lines only.
       eq([state.view, state.sub], ["review", "days"], "Apply opens Clarify");
-      ok(content().querySelector(".clquick"), "in Quick");
+      ok(content().querySelector(".clquick"), "in Simple");
       has(content().textContent, "Catch-up from AI", "it says it is the catch-up's review");
       const asked = [];
       for (let n = 0; n < 12 && content().querySelector(".clquick .qchere"); n++) {
@@ -13209,10 +13209,10 @@ var GTD_TEST = (() => {
         PREF.set("clarify.quick", "");
         let c = await showClarify();
         const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
-        ok(mode("Quick") && mode("All answers"), "Clarify has the switch All answers | Quick");
-        mode("Quick").click(); await settle();
+        ok(mode("Simple") && mode("All answers"), "Clarify has the switch All answers | Simple");
+        mode("Simple").click(); await settle();
         c = content();
-        ok(c.querySelector(".clquick"), "Quick is shown");
+        ok(c.querySelector(".clquick"), "Simple is shown");
         eq(PREF.get("clarify.quick", ""), "1", "and remembered");
         eq(c.querySelectorAll(".clans").length, 0, "not the eight answers");
         const todo = c.querySelector(".qcdo"), note = c.querySelector(".qcnote");
@@ -13260,7 +13260,7 @@ var GTD_TEST = (() => {
       PREF.set("clarify.quick", "1");
       await withDays([[3, "- Whiteboard after standup ![](" + asset + ")\n- Renew the lease\n- Ask about the shelves\n"]], async () => {
         let c = await showClarify();
-        ok(c.querySelector(".clquick"), "Quick is shown");
+        ok(c.querySelector(".clquick"), "Simple is shown");
         has(c.querySelector(".vhead, h1, header")?.textContent || c.textContent, "3 notes from your Journal to clarify");
         ok(!c.querySelector(".qcbar .solhow"), "a line under the heading repeats what the answers ask");
         const img = c.querySelector(".qchere img");
@@ -13333,11 +13333,11 @@ var GTD_TEST = (() => {
         const d3 = journalPath(shiftISO(T(), -3)), meet = () => getPage(d3).blocks[0];
         goReviewSection("weeks"); await settle(); await settle();
         const mode = label => [...content().querySelectorAll(".clmode button")].find(n => trim(n.textContent) === label);
-        ok(mode("Quick") && mode("All answers"), "the calendar has the switch All answers | Quick");
-        mode("Quick").click(); await settle();
-        eq(PREF.get("calendar.quick", ""), "1", "Quick is remembered");
+        ok(mode("Simple") && mode("All answers"), "the calendar has the switch All answers | Quick");
+        mode("Simple").click(); await settle();
+        eq(PREF.get("calendar.quick", ""), "1", "Simple is remembered");
         let c = content();
-        ok(c.querySelector(".cqquick"), "Quick is shown");
+        ok(c.querySelector(".cqquick"), "Simple is shown");
         eq(c.querySelectorAll(".cqstrip > *").length, 6, "a strip of six weeks: two back, four ahead");
         eq(c.querySelectorAll(".cqstrip > .on").length, 1, "the week asked about is marked");
         const here = () => trim(content().querySelector(".qchere")?.textContent || "");

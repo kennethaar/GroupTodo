@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.237.3 - 2026-11-29
+
+- Weekly review › Clarify: Quick is called Simple now, in Clarify, Review
+  actions, Review projects and the calendar: All answers | Simple. It asks
+  one question at a time; it does not promise to be fast. (#523)
+
 ## 1.237.2 - 2026-11-29
 
 - What's new: the Quick ways of Review actions, Review projects and the
