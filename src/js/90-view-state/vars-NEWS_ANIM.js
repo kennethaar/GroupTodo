@@ -3,11 +3,133 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.233.0#540": `
+    cap | Getting started: learn each page by using it
+    say | Getting started sits at the foot of the sidebar: a short list of first jobs.
+    # Examples here (piano tuner) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on the same button, and the way from page to page is shown.
+    + pg col
+    + lb btn > pg | Getting started · 0 of 10
+    s lb | align-self:flex-start
+    w 1500
+    o o lb right
+    w 1500
+    o o lb right | 10 first jobs. Click to see them
+    w 4200
+    p lb
+    - o
+    - lb
+    say | One job for each page. Each one ticks itself when you do it.
+    + h h > pg | Getting started
+    + i ln box > pg | Bring notes from another app
+    + io btn > i | Open
+    + ix btn > i | ✕
+    + a ln box > pg | Write a line and press Enter
+    + ag btn > a | Go
+    + b ln box > pg | Tick an action off
+    + bg btn > b | Go
+    + c ln box > pg | Chase one: ask for an update
+    + cg btn > c | Go
+    w 1500
+    o o i right
+    w 1500
+    o o i right | First, if you have notes in another app. ✕ if not
+    w 5100
+    o o a+ag right
+    w 1500
+    o o a+ag right | Go opens the page where the job is done
+    w 4800
+    p ag
+    - o
+    - h
+    - i
+    - a
+    - b
+    - c
+    say | The first time you open a page, it offers to show you round.
+    + dn h > pg | ‹  Monday 7 December  ›
+    + rq quiet > pg | This is your Journal. Due tasks are on top. Write your day below.
+    + rr row > pg
+    + rn btn > rr | Not now
+    + rs btn pri > rr | Show me round (3 parts)
+    w 1500
+    o o rs below
+    w 1500
+    o o rs below | Lights up the page's parts, one at a time
+    w 4500
+    p rs
+    - o
+    - rq
+    - rr
+    + du chip > pg | Due 2 · late 1
+    s du | align-self:flex-start
+    + jh quiet > pg | Work
+    w 900
+    o o dn below
+    w 1500
+    o o dn below | 1 of 3 · The day. Step back or forward, or tap the date.
+    w 5100
+    o o du right
+    w 1500
+    o o du right | 2 of 3 · Due and late: open, done and late counts.
+    w 5100
+    o o jh right
+    w 1500
+    o o jh right | 3 of 3 · One journal per area.
+    w 4200
+    - o
+    say | Now the job itself: write a line and press Enter.
+    + l1 ln > pg
+    ty l1 | Book the piano tuner
+    k Enter
+    w 700
+    k
+    + l2 ln > pg
+    + lb btn > pg | Getting started · 1 of 10
+    s lb | align-self:flex-start;margin-top:6px
+    w 1200
+    o o lb right
+    w 1500
+    o o lb right | Counted: 1 of 10. Open the list again
+    w 4500
+    p lb
+    - o
+    - dn
+    - du
+    - jh
+    - l1
+    - l2
+    - lb
+    say | Write a line is ticked. Nothing to press. The next job is waiting.
+    + h h > pg | Getting started
+    + i ln box > pg | Bring notes from another app
+    + io btn > i | Open
+    + ix btn > i | ✕
+    + a ln box done > pg | Write a line and press Enter
+    + ad quiet > a | Done · Journal
+    s ad | text-decoration:none;display:inline-block;margin-left:8px
+    + b ln box > pg | Tick an action off
+    + bg btn > b | Go
+    + sec quiet > pg | Lines inside lines
+    + r1 ln box > pg | Tab puts a line under the one above
+    + r1s btn > r1 | Show
+    w 1500
+    o o a right
+    w 1500
+    o o a right | Done when you did it, and it says where
+    w 4500
+    o o sec+r1 right
+    w 1500
+    o o sec+r1 right | The four outline rules. Show plays each on its page
+    w 5400
+    - o`,
   "1.232.0#539": `
     cap | Weekly review: a checklist inside a step
     say | Some steps cover several places. Papers means the tray, your notebook, your wallet.
     # Examples here (glovebox, tray, wallet…) are used by no other animation.
-    # The stage is 190px: at most 6 lines at once.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
     + pg col
     + b ln > pg | 2  Papers
     + sl col > pg
@@ -24,14 +146,22 @@ const NEWS_ANIM = {
     w 1500
     o o b+s1+s2+s3 right | The step you are on shows its checklist
     w 4200
-    - o
     say | Tick each place as you clear it.
+    o o s1 right
+    w 1500
+    o o s1 right | Tick a place once it is clear
+    w 3600
     p s1
     c s1 +done
-    w 900
+    w 600
+    o o s2 right
+    w 1200
+    o o s2 right | And the next one
+    w 2700
     p s2
     c s2 +done
-    w 1200
+    w 900
+    - o
     say | A place missing? Add it. It is there next week too.
     o o ad right
     w 1500
@@ -43,15 +173,28 @@ const NEWS_ANIM = {
     + s4 ln box > sl
     ty s4 | Glovebox
     w 900
-    say | The last box ticks the step itself.
     - ad
+    say | Tick the rest. The last box ticks the step itself.
+    o o s3 right
+    w 1500
+    o o s3 right | Tick the rest
+    w 2700
     p s3
     c s3 +done
-    w 700
+    w 600
+    o o s4 right
+    w 1200
+    o o s4 right | The last box
+    w 2700
     p s4
     c s4 +done
     w 500
     c b +done
+    o o b right
+    w 1200
+    o o b right | And the step is ticked with it
+    w 3600
+    - o
     + c2 ln > pg | 3  Phone messages
     + cc2 chip > c2 | 0 of 3
     w 1200
@@ -249,7 +392,8 @@ const NEWS_ANIM = {
   "1.228.0#523": `
     cap | Clarify, Quick: to do or note
     say | Quick shows each loose line in its day, lit up.
-    # The day's outline, one line lit; two answers under it.
+    # The day's outline, one line lit; two answers under it. Every press
+    # comes right after a callout on that same part.
     + pg col
     + h h > pg | Monday 23 November
     + a ln dim > pg | Supplier meeting with Lars
@@ -258,16 +402,40 @@ const NEWS_ANIM = {
     + r row > pg
     + n btn > r | ✎ Just a note
     + t btn pri > r | ⚡ Something to do
-    w 1200
+    w 1500
+    o o b right
+    w 1500
+    o o b right | The line being asked about, in its day
+    w 4200
     say | One question: something to do, or just a note?
+    o o t below
+    w 1500
+    o o t below | Makes it a to do. You sort it later
+    w 4200
     p t
+    - o
     t b | ☐ New price list for the cold store
     c b -lit
     c c +lit -dim
-    say | It is a to do now, sorted later. The next line is asked.
-    w 1100
+    w 900
+    o o c right
+    w 1500
+    o o c right | Then the next line is asked
+    w 3600
     say | Click the words to change them.
+    o o c right | Click the words to add to them
+    w 3900
     p c
+    - o
     ty c | , ours and Havbris
+    w 1200
+    say | Only something to know? Keep it as a note.
+    o o n below
+    w 1500
+    o o n below | Stays on the day as it is
+    w 3900
+    p n
+    - o
+    c c -lit
     w 1500`,
 };

@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.237.1 - 2026-11-29
+
+- What's new: Getting started gets its own animation: the list at the foot
+  of the sidebar, Go, the page's round, a job ticking itself and Lines
+  inside lines. The Clarify Quick and substeps animations point at each
+  button before it is pressed, and Clarify Quick now shows Just a note
+  too. (#471)
+
 ## 1.237.0 - 2026-11-29
 
 - Weekly review › Steps: the calendar has All answers | Quick. Quick shows
