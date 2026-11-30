@@ -3456,7 +3456,7 @@ var GTD_TEST = (() => {
       ok(/^blob:/.test(img.src), "the picture is not loaded: " + img.src);
     } finally { removePage(path); clearMemo(); }
   });
-  test("#532 Review actions Quick: one action in its page, only the missing verb then context; T the suggestion, N another; Last: and Undo", async () => {
+  test("#532 Review actions Quick: one action in its page, only the missing verb then context; Enter the suggestion, A another, not T or N (#541); Last: and Undo", async () => {
     const was = PREF.get("actions.quick", "");
     const path = scratchProject("532 lease", [["TODO", "the landlord about the lease"], ["TODO", "Sand the boards"]]);
     const blk = () => getPage(path).blocks[0];
@@ -3480,15 +3480,26 @@ var GTD_TEST = (() => {
       eq(c.querySelectorAll(".qcdock button").length, 2, "two answers, as in Clarify");
       const verb = trim(c.querySelector(".qcdo b").textContent);
       ok(verb && startsWithVerb(verb + " x"), "T does not name a verb: " + verb);
-      has(c.querySelector(".qcdo").textContent, verb + " the landlord about the lease", "T does not show the line as it becomes");
-      press("t"); await settle();
-      ok(blk().title.startsWith(verb + " "), "T does not put the verb in front: " + blk().title);
+      has(c.querySelector(".qcdo").textContent, verb + " the landlord about the lease", "the suggestion does not show the line as it becomes");
+      eq(trim(c.querySelector(".qcdo kbd").textContent), "Enter", "the suggestion is not on Enter");
+      eq(trim(c.querySelector(".qcnote kbd").textContent), "A", "Another verb is not on A");
+      eq(c.querySelector(".qcdo").getAttribute("aria-keyshortcuts"), "Enter ArrowRight");
+      eq(c.querySelector(".qcnote").getAttribute("aria-keyshortcuts"), "A ArrowLeft");
+      // T and N make a to do and a note elsewhere: here they do nothing (#541).
+      press("t"); press("n"); await settle();
+      eq(blk().title, "the landlord about the lease", "T or N answered the verb");
+      ok(!$("#modalRoot").firstChild, "N opened another verb");
+      const skipBtn = content().querySelector(".qcmore .textbtn");
+      skipBtn.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true})); await settle();
+      eq(blk().title, "the landlord about the lease", "Enter on a focused button took the suggestion");
+      press("Enter"); await settle();
+      ok(blk().title.startsWith(verb + " "), "Enter does not put the verb in front: " + blk().title);
       eq(here(), blk().title.replace(/\s*\[\[.*$/, ""), "the same action stays for its context");
       has(content().querySelector(".aqask").textContent, "a context", "then the context is asked");
       has(content().querySelector(".cllast").textContent, verb, "Last: says what the verb did");
-      press("n"); await settle();
+      press("a"); await settle();
       const rows = [...document.querySelectorAll("#modalRoot .modal .pick, #modalRoot .modal button.pick")];
-      ok(rows.length >= 2 && rows.length <= 7, "N is not a short list: " + rows.length);
+      ok(rows.length >= 2 && rows.length <= 7, "A is not a short list: " + rows.length);
       const ctx = trim(rows[0].querySelector("b")?.textContent || rows[0].textContent).replace(/^@/, "").split(/\s/)[0];
       rows[0].click(); await settle();
       ok(inSpace(V.space, () => blockContext(blk())), "the context is not on the line: " + blk().title);
@@ -3502,7 +3513,7 @@ var GTD_TEST = (() => {
       eq(PREF.get("actions.quick", ""), "", "and remembered");
     } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); clearMemo(); }
   });
-  test("#533 Review projects Quick: one project at a time in its page; what done looks like, Enter, then N Someday or T Active; new from Clarify first", async () => {
+  test("#533 Review projects Quick: one project at a time in its page; what done looks like, Enter, then S Someday or A Active, not N or T (#541); new from Clarify first", async () => {
     const was = PREF.get("projects.quick", ""), wasNew = PREF.get("clarify.newproj", "");
     const path = scratchProject("533 shed", [["TODO", "Clear the corner"], ["TODO", "Pour the base"]]);
     const name = pageTitle(path), someday = join(STATUS_DIRS["2"], baseName(path) + ".md");
@@ -3530,7 +3541,13 @@ var GTD_TEST = (() => {
       c = content();
       eq(title(), name, "the same project is asked its status");
       has(c.querySelector(".qcnote").textContent, "Someday"); has(c.querySelector(".qcdo").textContent, "Active");
-      press("t"); await settle();
+      eq(trim(c.querySelector(".qcnote kbd").textContent), "S", "Someday is not on S");
+      eq(trim(c.querySelector(".qcdo kbd").textContent), "A", "Active is not on A");
+      eq(c.querySelector(".qcdo").getAttribute("aria-keyshortcuts"), "A ArrowRight");
+      press("t"); press("n"); await settle();
+      eq(title(), name, "T or N answered the status");
+      ok(V.pages.has(path) && !V.pages.has(someday), "N moved it");
+      press("a"); await settle();
       ok(V.pages.has(path), "Active keeps it where it is");
       eq(dateIn(getPage(path).props.reviewed || ""), todayISO(), "Active does not mark it reviewed");
       ok(title() !== name, "an answered project is still asked");
@@ -3539,8 +3556,8 @@ var GTD_TEST = (() => {
       press("Backspace"); await settle();
       eq(title(), name, "Undo deals the project again");
       ok(content().querySelector(".qcdock"), "at its status: the outcome stays");
-      press("n"); await settle();
-      ok(V.pages.has(someday) && !V.pages.has(path), "N does not move it to Someday");
+      press("s"); await settle();
+      ok(V.pages.has(someday) && !V.pages.has(path), "S does not move it to Someday");
       press("Backspace"); await settle();
       ok(V.pages.has(path) && !V.pages.has(someday), "Undo does not move it back");
       eq(outcomeOf(path), "A dry shed on a flat base", "Undo loses the outcome");

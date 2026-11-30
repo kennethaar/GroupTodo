@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.238.2 - 2026-11-30
+
+- Weekly review › Clarify: in Simple, Review actions takes the suggestion
+  with Enter and asks for another with A; Review projects is A Active,
+  S Someday. T and N stay to do and note, so they do nothing here. (#541)
+
 ## 1.238.1 - 2026-11-29
 
 - What's new: Simple as the start of the review steps gets its

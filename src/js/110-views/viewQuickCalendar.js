@@ -105,8 +105,8 @@ function viewQuickCalendar() {
     requestAnimationFrame(() => input.focus());
   } else {
     parts.push(el("div", {class: "qcdock"},
-      qkBig("N", "Nothing", it.kind === "back" ? "next meeting" : "next week", () => QK_VIEW.c.take("n")),
-      qkBig("T", "A to do", "type it, Enter", () => QK_VIEW.c.take("t"), true)));
+      qkBig(QK_KEYS.c[1], "Nothing", it.kind === "back" ? "next meeting" : "next week", () => QK_VIEW.c.take("n")),
+      qkBig(QK_KEYS.c[0], "A to do", "type it, Enter", () => QK_VIEW.c.take("t"), true)));
   }
   parts.push(qkLast("c"), el("p", {class: "qcmore"},
     el("button", {class: "textbtn", title: "Space", onclick: () => QK_VIEW.c.skip()}, it.kind === "back" ? "Skip this meeting ›" : "Skip this week ›"),

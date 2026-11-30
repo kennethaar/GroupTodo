@@ -1,6 +1,6 @@
 /* Review projects, Quick (#533): one active project at a time, its page in a
    box that scrolls for the context. First what done looks like (typed,
-   Enter), then N Someday or T Active. New projects from Clarify come first
+   Enter), then S Someday or A Active (#541). New projects from Clarify come first
    (#531). An answer marks the page reviewed, so it is not asked again this
    week, here or in All answers. */
 function viewQuickProjects() {
@@ -72,8 +72,8 @@ function viewQuickProjects() {
     parts.push(el("p", {class: "aqask"}, "Done when: ", el("b", {translate: "no"}, outcome), " ",
       el("button", {class: "textbtn", title: "E", onclick: () => QK_VIEW.p.edit()}, "Change")),
       el("div", {class: "qcdock"},
-        qkBig("N", "Someday", "not now", () => answer("2")),
-        qkBig("T", "Active", "on this week", () => answer("1"), true)));
+        qkBig(QK_KEYS.p[1], "Someday", "not now", () => answer("2")),
+        qkBig(QK_KEYS.p[0], "Active", "on this week", () => answer("1"), true)));
   }
   parts.push(qkLast("p"), el("p", {class: "qcmore"},
     el("button", {class: "textbtn", title: "Space", onclick: () => QK_VIEW.p.skip()}, "Skip this project ›"), " · ",
