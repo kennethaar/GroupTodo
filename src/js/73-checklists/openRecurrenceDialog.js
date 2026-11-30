@@ -4,7 +4,9 @@
    second ... last weekday of it; the same for a year. A routine also says
    when it starts, at what time and when it ends. It writes the words
    parseRule reads, so the file says what the dialog said. */
-function openRecurrenceDialog({title, spec = "", starts = null, ends = "", time = "", schedule = false, onSave}) {
+/* ask (a chore's, #536): true or false shows "Ask each time" ticked or not, and
+   onSave gets it back; left out, there is no box. */
+function openRecurrenceDialog({title, spec = "", starts = null, ends = "", time = "", schedule = false, ask, onSave}) {
   const today = todayISO();
   let rule = parseRule(spec);
   const startIn = el("input", {type: "date", value: starts || today});
@@ -135,18 +137,23 @@ function openRecurrenceDialog({title, spec = "", starts = null, ends = "", time 
   for (const x of [nthIn, wdIn, monIn2]) x.addEventListener("focus", () => { byWeekday.checked = true; sync(); });
   byDate.addEventListener("change", sync); byWeekday.addEventListener("change", sync);
   drawDays();
+  const askIn = typeof ask === "boolean" ? el("input", {type: "checkbox"}) : null;
+  if (askIn) askIn.checked = ask;
+  const askBox = askIn ? el("div", {class: "field"},
+    el("label", {class: "helpset"}, askIn, " Ask each time before the next one goes in")) : null;
   modal({
     center: true, title,
     body: el("div", {},
       el("div", {class: "field"}, el("label", {}, "How often"), presetRow),
       customBox, scheduleBox,
-      el("div", {class: "field"}, preview)),
+      el("div", {class: "field"}, preview), askBox),
     foot: [
       el("button", {class: "btn ghost", onclick: closeModal}, "Cancel"),
       el("button", {class: "btn primary", onclick: () => {
         if (badClock(timeIn)) return;
         const r = current();
         const out = {spec: r ? formatRule(r) : ""};
+        if (askIn) out.ask = askIn.checked;
         if (schedule && r) {
           out.starts = startDay();
           out.time = timeIn.value || "";

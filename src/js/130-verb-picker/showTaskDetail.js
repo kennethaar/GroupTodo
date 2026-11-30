@@ -79,7 +79,7 @@ function showTaskDetail(path, block, space) {
         else for (const k of Object.keys(block.props)) if (k.toLowerCase() === REPEAT_PROP) delete block.props[k];
         touch(path);
         closeModal(); render();
-        notify(choice ? "Repeats " + choice + ". You will be asked when you tick it off."
+        notify(choice ? "Repeats " + choice + ". " + (isChoreBlock(block) && !choreAsks(block) ? "The next one goes in when you tick it off." : "You will be asked when you tick it off.")
                       : "No longer repeats.");
       }}, choice ? choice[0].toUpperCase() + choice.slice(1) : "Never"));
     }
@@ -91,7 +91,7 @@ function showTaskDetail(path, block, space) {
         if (spec) setBlockProp(block, REPEAT_PROP, spec);
         else for (const k of Object.keys(block.props)) if (k.toLowerCase() === REPEAT_PROP) delete block.props[k];
         touch(path); render();
-        notify(spec ? "Repeats " + spec + ". You will be asked when you tick it off." : "No longer repeats.");
+        notify(spec ? "Repeats " + spec + ". " + (isChoreBlock(block) && !choreAsks(block) ? "The next one goes in when you tick it off." : "You will be asked when you tick it off.") : "No longer repeats.");
       },
     })}, own ? cur : "Custom…"));
     return row;

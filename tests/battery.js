@@ -3008,6 +3008,49 @@ var GTD_TEST = (() => {
       ok(!findBlock(next.block.id), "and the next one is gone");
     } finally { closeDoneToast(); closeModal(); dropChores(path); }
   });
+  test("#536 a chore ticked anywhere puts its next round in; again:: ask still asks, and Again? stays until answered", async () => {
+    const path = choreProject("chores anywhere", [chore("Rinse the bird bath [[c/home/garden]]", "weekly", 0),
+      chore("Descale the kettle [[c/home/kitchen]]", "monthly", 0),
+      stampAuthor(newBlock({state: "TODO", title: "Renew the parking permit", props: {repeat: "yearly", SCHEDULED: "[[" + T() + "]]"}}))]);
+    const reminder = () => document.querySelector("#toasts .toast.reminder:not(.done)");
+    const yes = () => [...document.querySelectorAll("#toasts .toast.reminder:not(.done) button")].find(n => /^Yes/.test(n.textContent));
+    const nextOf = b => allChores().find(a => a.block !== b && choreKey(a.title) === choreKey(b.title));
+    const box = () => [...document.querySelectorAll("#modalRoot .modal label")].find(n => /Ask each time/.test(n.textContent))?.querySelector("input");
+    const save = () => [...document.querySelectorAll("#modalRoot .modal button")].find(n => n.textContent === "Save").click();
+    // Again? stays until answered, so one left by an earlier test is still there.
+    document.querySelectorAll("#toasts .toast.reminder:not(.done)").forEach(t => t.remove());
+    try {
+      const [bath, kettle, permit] = getPage(path).blocks;
+      // Ticked on its page, not in Chores: in at once, said in the done toast.
+      setBlockState(path, bath, "DONE"); await settle();
+      ok(!reminder(), "a chore asked Again?");
+      ok(nextOf(bath), "the next round is not in");
+      has(document.querySelector("#toasts").textContent, "next " + humanDate(dueDate(nextOf(bath).block)), "the done toast does not say when");
+      closeDoneToast();
+      // The exception, set in the Repeats dialog of a chore only.
+      openLineRepeat(path, permit); await settle();
+      ok(!box(), "Ask each time is offered for a task that is not a chore");
+      closeModal();
+      openLineRepeat(path, kettle); await settle();
+      ok(box() && !box().checked, "Ask each time is not offered for a chore, unticked");
+      box().click(); save(); await settle();
+      eq(blockProp(kettle, "again"), "ask", "the box does not write again:: ask");
+      setBlockState(path, kettle, "DONE"); await settle();
+      ok(!nextOf(kettle), "again:: ask put the next round in unasked");
+      ok(reminder() && yes(), "again:: ask did not ask");
+      ok(reminder().querySelector(".x"), "Again? closes by itself instead of staying until answered");
+      yes().click(); await settle();
+      ok(nextOf(kettle), "Yes did not put the next round in");
+      closeDoneToast();
+      openLineRepeat(path, kettle); await settle();
+      ok(box().checked, "the box does not show again:: ask");
+      box().click(); save(); await settle();
+      ok(!blockProp(kettle, "again"), "unticked, again:: ask stays");
+      // A repeating task that is not a chore still asks, and stays too.
+      setBlockState(path, permit, "DONE"); await settle();
+      ok(reminder() && yes() && reminder().querySelector(".x"), "a task that is not a chore no longer asks, or does not stay");
+    } finally { document.querySelectorAll("#toasts .toast.reminder:not(.done)").forEach(t => t.remove()); closeDoneToast(); closeModal(); dropChores(path); }
+  });
   test("#212 a chore's next round goes on the day or week page it is due, saying its room", async () => {
     const day = shiftISO(T(), 1), wk = weekOf(shiftISO(T(), 14));
     const dayPage = journalPath(day), weekPage = journalPath(wk);
@@ -3051,7 +3094,14 @@ var GTD_TEST = (() => {
     const yes = () => [...document.querySelectorAll("#toasts .toast.reminder button")].find(n => /^Yes/.test(n.textContent));
     try {
       const page = getPage(path), [hall, wipe, plants] = page.blocks;
-      for (const b of [hall, plants]) {
+      // A chore puts its next one in unasked wherever it is ticked (#536): one, not one per tick.
+      setBlockState(path, hall, "DONE"); await settle(); closeDoneToast();
+      setBlockState(path, hall, "DOING"); await settle();
+      setBlockState(path, hall, "DONE"); await settle();
+      ok(!yes(), "no Again? for a chore");
+      eq(copies("vacuum the hallway").length, 1, "one next chore when ticked on its page");
+      closeDoneToast();
+      for (const b of [plants]) {
         setBlockState(path, b, "DONE"); await settle();
         ok(yes(), "Again? asks the first time");
         yes().click(); await settle(); closeDoneToast();

@@ -8,8 +8,9 @@ function offerNextOccurrence(path, block) {
   const forSel = turn ? el("select", {},
     ...choreCrew().map(m => el("option", {value: m.name}, m.me ? m.name + " (you)" : m.name))) : null;
   if (forSel) forSel.value = turn;
+  // It stays until answered: closed by itself, the next one was lost (#536).
   nudgeToast({
-    center: true, title: "Again?",
+    title: "Again?", stay: true,
     body: el("div", {},
       el("div", {class: "field"},
         el("div", {style: "font-size:13.5px"},

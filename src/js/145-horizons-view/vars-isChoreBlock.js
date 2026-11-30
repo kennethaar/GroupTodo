@@ -5,3 +5,6 @@
    it, so Points, the Report and History need nothing else. The done toast
    has a "By ..." list to say it was somebody else. */
 const isChoreBlock = b => !!(b && repeatOf(b) && atHome(blockContext(b)));
+/* A chore puts its next round in wherever it is ticked (#536); again:: ask, set
+   in its Repeats dialog, makes it ask Again? instead, in Chores too. */
+const choreAsks = b => /^ask$/i.test(trim(blockProp(b, "again") || ""));

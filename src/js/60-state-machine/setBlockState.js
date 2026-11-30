@@ -51,9 +51,12 @@ function setBlockState(path, block, state, opts = {}) {
      "no context" chip on the row adds one in a click, capture asks as the line
      is written, and the weekly review lists every action that has none. Only
      the interruption is gone. See 160_CLARIFY and chipsFor(). */
-  /* Ticked in Chores, a chore's next one is put in there and then, for
-     whoever's turn it is: nothing to answer each time the bins go out. */
-  const again = state === "DONE" && prev !== "DONE" && opts.nextNow && !opts.skipRepeat &&
+  /* A chore's next one is put in there and then, wherever it is ticked, for
+     whoever's turn it is: nothing to answer each time the bins go out (#536),
+     unless it says again:: ask. Other repeats do so only where the view says
+     (Engage, the act deck). */
+  const now = isChoreBlock(block) ? !choreAsks(block) : !!opts.nextNow;
+  const again = state === "DONE" && prev !== "DONE" && now && !opts.skipRepeat &&
     templateFeature(block, "repeat_prompt") && repeatOf(block) && (!isWeekPath(path) || isChoreBlock(block)) ? nextChoreNow(path, block) : null;
   /* The undo is found by the line's id, not the snapshot, so whatever else
      changed on the page since stays. */

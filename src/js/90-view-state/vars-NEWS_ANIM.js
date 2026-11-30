@@ -3,6 +3,126 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.239.0#536": `
+    cap | Chores: the next round goes in wherever you tick
+    say | Tick a chore on any page, and its next round is set up at once.
+    # Examples here (bathroom floor, freezer, Jonas) are used by no other animation.
+    # The stage is 190px: at most 6 lines at once. Every press comes right
+    # after a callout on that same part.
+    + pg col
+    + h h > pg | Week 49
+    + c1 ln task > pg | Mop the bathroom floor
+    + x1 chip > c1 | @home/bathroom
+    + r1 chip > c1 | ↻ weekly
+    + c2 ln task > pg | Defrost the freezer
+    + x2 chip > c2 | @home/kitchen
+    + r2 chip > c2 | ↻ every 3 months
+    w 1500
+    o o c1 right
+    w 1500
+    o o c1 right | Tick it off, here on the week page
+    w 3900
+    p c1
+    c c1 +done
+    - o
+    + t1 row > pg
+    + tt quiet > t1 | ✓ Mop the bathroom floor · next Mon 7 Dec, Jonas
+    + u btn > t1 | Undo
+    w 900
+    o o t1 below
+    w 1500
+    o o t1 below | The next round is in, for whose turn it is. Undo takes both back
+    w 5100
+    - o
+    - t1
+    say | A chore you sometimes skip can ask each time instead.
+    o o r2 right
+    w 1500
+    o o r2 right | Its ↻ opens Repeats
+    w 3600
+    p r2
+    - o
+    - h
+    - c1
+    - c2
+    + dt h > pg | Repeats
+    + dq quiet > pg | How often
+    + dp row > pg
+    + d0 btn > dp | Never
+    + d1 btn > dp | Daily
+    + d2 btn > dp | Every weekday
+    + d3 btn > dp | Weekly
+    + d4 btn > dp | Monthly
+    + d5 btn > dp | Yearly
+    + d6 btn on > dp | Custom…
+    + pv quiet > pg | “every 3 months” — next Tue 2 Mar, Tue 1 Jun, Wed 1 Sep
+    + ab ln box > pg | Ask each time before the next one goes in
+    + dr row > pg
+    + dc btn > dr | Cancel
+    + sv btn pri > dr | Save
+    w 1200
+    o o ab right
+    w 1500
+    o o ab right | New: tick Ask each time
+    w 3900
+    p ab
+    c ab +done
+    s ab | text-decoration:none;color:var(--fg)
+    w 900
+    o o sv right
+    w 1500
+    o o sv right | And Save
+    w 2700
+    p sv
+    - o
+    - dt
+    - dq
+    - dp
+    - pv
+    - ab
+    - dr
+    + h2 h > pg | Week 49
+    + m2 ln task done > pg | Mop the bathroom floor
+    + v2 chip > m2 | @home/bathroom
+    + e2 ln task > pg | Defrost the freezer
+    + y2 chip > e2 | @home/kitchen
+    + z2 chip > e2 | ↻ every 3 months
+    w 1200
+    say | Ticked, that one asks Again?, and waits until you answer.
+    o o e2 right
+    w 1500
+    o o e2 right | Tick it off
+    w 3000
+    p e2
+    c e2 +done
+    - o
+    + ag col > pg
+    + ah row > ag
+    + at h > ah | Again?
+    + ax quiet > ah | ✕
+    + a1 quiet > ag | “Defrost the freezer” repeats every 3 months. Put the next one on Tue 2 Mar?
+    + ar row > ag
+    + al btn > ar | Leave it
+    + ay btn pri > ar | Yes, Tue 2 Mar
+    w 900
+    o o ag below
+    w 1500
+    o o ag below | It stays until you answer, so no round is lost
+    w 4500
+    o o ay right
+    w 1500
+    o o ay right | Yes puts it in
+    w 3000
+    p ay
+    - o
+    - ag
+    + nx quiet > pg | ✓ Defrost the freezer · next Tue 2 Mar
+    w 900
+    o o nx right
+    w 1500
+    o o nx right | In for Tue 2 Mar
+    w 3600
+    - o`,
   "1.238.0#523": `
     cap | The review steps start in Simple
     say | Clarify, Review actions, Review projects and the calendar now start in Simple: one question at a time.
