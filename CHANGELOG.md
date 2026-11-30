@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.240.0 - 2026-11-30
+
+- The line menu and toolbar: Copy with lines below, under Copy text, copies
+  a line and every line under it as nested bullets, without #tags or
+  properties. It shows on a line that has lines below. (#274)
+
 ## 1.239.0 - 2026-11-30
 
 - Chores: a chore ticked on any page puts its next round in at once,

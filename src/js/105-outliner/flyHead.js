@@ -33,6 +33,7 @@ function flyHead(k) {
   if (k === "presenthide") { flyCommit(); const b = block; FLY.txt.blur(); slideHideSet(path, [b]); focusBlock(b.id); return; }
   if (k === "slidepic") { flyCommit(); const b = block; FLY.txt.blur(); slidePicMove(path, b); focusBlock(b.id); return; }
   if (k === "plaincopy") { flyCommit(); const b = block; FLY.txt.blur(); copyPlainOf(b); return; }
+  if (k === "plaintree") { flyCommit(); const b = block; FLY.txt.blur(); copyText(plainTreeText(b), "Copied with the lines below."); return; }
   if (k === "tell") { flyCommit(); const b = block; FLY.txt.blur(); informFromLine(path, b); return; }
   if (k === "ask") {
     flyCommit();

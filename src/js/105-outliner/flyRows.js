@@ -52,6 +52,8 @@ function flyRows() {
     ...(slidePicture(block.title) ? [{k: "slidepic", ic: FLY_PRESENT, label: "Use picture on the slide", menu: true}] : []),
     {k: "embedref", ic: FLY_EMBED, label: "Copy embed", key: "Alt+B", menu: true},
     {k: "plaincopy", ic: EB_COPY, label: "Copy text", key: "Alt+X", menu: true},
+    // The line and every line under it, as bullets (#274); only when there are some.
+    ...(block.children && block.children.length ? [{k: "plaintree", ic: EB_COPY, label: "Copy with lines below", menu: true}] : []),
     {k: "refile", ic: FLY_REFILE, label: "Refile", key: "Alt+G", menu: true},
     // As on the bar under picked lines: only when there is an area to go to.
     ...(Spaces.list.length > 1 ? [{k: "toarea", ic: FLY_AREA, label: "To area", key: "Alt+S", menu: true}] : []),

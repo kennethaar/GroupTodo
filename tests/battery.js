@@ -15290,7 +15290,36 @@ var GTD_TEST = (() => {
     try {
       const row = flyRows().find(r => r.k === "plaincopy");
       ok(row && row.menu, "Copy text is on the line's own menu");
+      ok(!flyRows().some(r => r.k === "plaintree"), "Copy with lines below shows on a line with none below (#274)");
     } finally { FLY = null; }
+  });
+
+  test("#274 Copy with lines below: the line and every line under it as nested bullets, plain, no properties", async () => {
+    const b = newBlock({state: "TODO", title: "Plan the garden #home", props: {effort: "2h"},
+      children: [newBlock({title: "Buy seeds [[Shop]]", body: ["```", "carrots", "```"]}),
+        newBlock({state: "DONE", title: "Measure the beds", props: {where: "back"},
+          children: [newBlock({title: "North bed"})]})]});
+    eq(plainTreeText(b), ["- TODO Plan the garden", "  - Buy seeds Shop", "    carrots",
+      "  - DONE Measure the beds", "    - North bed"].join("\n"));
+    const path = scratchProject("tree copy on the menu", [["TODO", "Paint the fence"]]);
+    const page = getPage(path), block = page.blocks[0];
+    block.children = [newBlock({title: "Sand it first"})];
+    // The line as it is on screen: flyCommit reads it back (#391 does the same).
+    FLY = {txt: el("div", {}, block.title), path, page, block, box: el("div"), open: null, hi: 0, q: ""};
+    const realClipboard = navigator.clipboard;
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", {configurable: true,
+      value: {writeText: async t => { copied = t; }}});
+    try {
+      const rows = flyRows(), i = rows.findIndex(r => r.k === "plaintree");
+      ok(i > 0 && rows[i].menu && rows[i].label === "Copy with lines below", "Copy with lines below is not on the line's own menu");
+      eq(rows[i - 1].k, "plaincopy", "Copy with lines below is not right under Copy text");
+      flyHead("plaintree"); await settle();
+      eq(copied, "- TODO Paint the fence\n  - Sand it first");
+    } finally {
+      FLY = null;
+      Object.defineProperty(navigator, "clipboard", {configurable: true, value: realClipboard});
+    }
   });
 
   test("#443 To area is on the line menu when there is another area, and opens the area picker for that line", () => {
