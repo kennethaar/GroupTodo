@@ -3,6 +3,81 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.240.0#274": `
+    cap | Copy a line with every line below it
+    say | A line with lines under it can now be copied whole, from its ☰ menu.
+    # Examples here (birthday picnic, lemon cake, cousins, folding chairs) are
+    # used by no other animation. The stage is 190px: at most 6 lines at once.
+    # Every press comes right after a callout on that same part.
+    + pg col
+    + l1 ln task > pg | Plan the birthday picnic
+    + g1 chip > l1 | #Summer
+    + m1 btn > pg | ☰
+    s m1 | position:absolute;top:4px;left:0
+    s l1 | margin-left:30px
+    + l2 ln > pg | Bake the lemon cake
+    s l2 | margin-left:52px
+    + l3 ln task > pg | Invite the cousins
+    s l3 | margin-left:52px
+    + l4 ln > pg | Note any allergies
+    s l4 | margin-left:74px
+    + l5 ln > pg | Borrow folding chairs
+    s l5 | margin-left:52px
+    w 1500
+    o o l1+l2+l3+l4+l5 right
+    w 1500
+    o o l1+l2+l3+l4+l5 right | A line, and the lines under it
+    w 3900
+    o o m1 below
+    w 1500
+    o o m1 below | ☰ opens the line's menu
+    w 3300
+    p m1
+    - o
+    + m menu > pg
+    s m | top:34px;left:0
+    + i1 item > m | Copy embed
+    + i2 item > m | Copy text
+    + i3 item > m | Copy with lines below
+    + i4 item > m | Refile
+    w 1200
+    o o i3 right
+    w 1500
+    o o i3 right | New: the line and every line under it
+    w 4200
+    p i3
+    - o
+    - m
+    + cp quiet > pg | Copied with the lines below.
+    w 2200
+    - l1
+    - l2
+    - l3
+    - l4
+    - l5
+    - cp
+    say | Paste it in a mail or another app: the same lines, as plain bullets.
+    + cd card > pg
+    + p1 > cd | - TODO Plan the birthday picnic
+    s p1 | white-space:pre;font-family:var(--mono);font-size:12px
+    + p2 > cd |   - Bake the lemon cake
+    s p2 | white-space:pre;font-family:var(--mono);font-size:12px
+    + p3 > cd |   - TODO Invite the cousins
+    s p3 | white-space:pre;font-family:var(--mono);font-size:12px
+    + p4 > cd |     - Note any allergies
+    s p4 | white-space:pre;font-family:var(--mono);font-size:12px
+    + p5 > cd |   - Borrow folding chairs
+    s p5 | white-space:pre;font-family:var(--mono);font-size:12px
+    w 1500
+    o o cd right
+    w 1500
+    o o cd right | Each level two spaces deeper
+    w 4200
+    o o p1 right
+    w 1500
+    o o p1 right | Its state comes along. #tags and properties stay behind
+    w 5100
+    - o`,
   "1.239.0#536": `
     cap | Chores: the next round goes in wherever you tick
     say | Tick a chore on any page, and its next round is set up at once.

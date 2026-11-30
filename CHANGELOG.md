@@ -5,6 +5,10 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.240.1 - 2026-11-30
+
+- What's new: Copy with lines below gets an animation. (#274)
+
 ## 1.240.0 - 2026-11-30
 
 - The line menu and toolbar: Copy with lines below, under Copy text, copies
