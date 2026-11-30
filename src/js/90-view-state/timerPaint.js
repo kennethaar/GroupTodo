@@ -17,7 +17,7 @@ function timerPaint(drag) {
   b.querySelector(".fill").style.width = (dragging ? drag.minutes / timerMax()
     : left > 0 && TIMER_LEN ? left / TIMER_LEN : 0) * 100 + "%";
   b.title = due >= 0 ? "The " + Math.round(TIMER_LEN / 60000) + " min alarm rang at "
-      + new Date(TIMER_DUE).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})
+      + new Date(TIMER_DUE).toLocaleTimeString(appLocale(), {hour: "2-digit", minute: "2-digit"})
       + ", " + clock(due) + " ago. Click to dismiss"
     : timerRinging() ? "Click to silence the alarm"
     : left > 0 ? "Click to stop, or drag to start over"

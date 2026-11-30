@@ -34,7 +34,7 @@ function timerPaintDial(b, drag, left, due) {
   b.classList.toggle("rings", rings);
   sound.title = rings ? "The alarm is on. Click to turn it off" : "The alarm is off. Click to turn it on";
   dial.title = due >= 0 ? "The " + len + " min alarm rang at "
-      + new Date(TIMER_DUE).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})
+      + new Date(TIMER_DUE).toLocaleTimeString(appLocale(), {hour: "2-digit", minute: "2-digit"})
       + ", " + clock(due) + " ago. Click to dismiss"
     : timerRinging() ? "Click to silence the alarm"
     : "Click or drag round the face for up to " + max + " min. Inside the ring is silent, outside rings. "

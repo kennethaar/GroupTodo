@@ -537,6 +537,7 @@ const HELP = {
       "Meetings come in as #meeting lines on your day pages, with their Teams, Zoom or Meet link.",
       "Move a meeting to another area, and it stays there and keeps up with the calendar.",
       "Meeting reminders: pick a time, or Custom… for any time and more than one. Open a calendar to give it its own.",
+      "Dates follow the Language you pick, in the order and clock of your computer's region.",
       "The sync line at the foot of the sidebar opens Settings at Vault & sync.",
       "Routines, checklists and templates are things you use, so they live in Routines, not here."],
     see: ["sidebar", "templates", "routines"],

@@ -87,7 +87,7 @@ function viewQuickCalendar() {
     out = el("div", {class: "qcout qcall", role: "region", "aria-label": "The week's meetings"},
       el("h3", {class: "qcday"}, weekRange(it.week, false) + " · W" + weekNo(it.week)),
       wk.length ? el("ul", {}, ...wk.map(m => el("li", {}, el("span", {class: "qcline", translate: "no"},
-        capitalise(parseISO(m.day).toLocaleDateString(undefined, {weekday: "short"})) + " " + (m.time ? m.time + " " : "") + m.title))))
+        capitalise(parseISO(m.day).toLocaleDateString(appLocale(), {weekday: "short"})) + " " + (m.time ? m.time + " " : "") + m.title))))
         : el("p", {class: "pqthen"}, "No meetings on the calendar."));
   }
   const parts = [out, el("p", {class: "aqask cqask"}, el("b", {},

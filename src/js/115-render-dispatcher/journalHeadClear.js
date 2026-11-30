@@ -8,13 +8,13 @@ function journalHeadClear(head) {
   if (!head) return;
   const h1 = head.querySelector("h1"), name = h1 && h1.querySelector(".tlong");
   if (name) {
-    const font = getComputedStyle(h1).font, year = /\d{4}/.test(name.textContent), key = font + year;
+    const font = getComputedStyle(h1).font, year = /\d{4}/.test(name.textContent), key = font + year + appLocale();
     if (!(key in DAY_WIDE)) {
       const cx = document.createElement("canvas").getContext("2d");
       cx.font = font;
       let w = 0;
       for (let m = 0; m < 12; m++) for (let d = 22; d <= 28; d++) {
-        const s = capitalise(new Date(2026, m, d).toLocaleDateString(undefined,
+        const s = capitalise(new Date(2026, m, d).toLocaleDateString(appLocale(),
           {weekday: "long", month: "short", day: "numeric", year: year ? "numeric" : undefined}));
         w = Math.max(w, cx.measureText(s).width);
       }

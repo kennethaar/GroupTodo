@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.240.2 - 2026-11-30
+
+- Settings: dates are in the app's language, not the browser's. English on a
+  Norwegian, Danish or German computer says Monday, 30 November, not mandag or
+  Montag; the order and the clock still follow the computer's region. A
+  language with no code keeps the browser's. (#499)
+
 ## 1.240.1 - 2026-11-30
 
 - What's new: Copy with lines below gets an animation. (#274)

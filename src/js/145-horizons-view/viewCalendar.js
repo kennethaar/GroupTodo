@@ -22,7 +22,7 @@ function viewCalendar() {
     go("next", {sub: "calendar", calMonth: d.toISOString().slice(0, 7), calDay: null});
   };
   const title = new Date(anchor + "-01T00:00:00Z")
-    .toLocaleDateString(undefined, {month: "long", year: "numeric", timeZone: "UTC"});
+    .toLocaleDateString(appLocale(), {month: "long", year: "numeric", timeZone: "UTC"});
   c.append(el("div", {class: "section", style: "display:flex;gap:8px;align-items:center"},
     el("button", {class: "btn sm ghost", title: "Previous month", onclick: () => shift(-1)}, "\u2039"),
     el("h2", {style: "margin:0;flex:1"}, title),

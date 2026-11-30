@@ -6,7 +6,7 @@
    on today's page and starts a mini review of them (#516 follow-up). Back
    returns to the prompt and answer, which are kept. */
 function catchUpReview(rows) {
-  const day = iso => new Date(iso + "T12:00:00").toLocaleDateString([], {weekday: "short", day: "numeric", month: "short"});
+  const day = iso => new Date(iso + "T12:00:00").toLocaleDateString(appLocale(), {weekday: "short", day: "numeric", month: "short"});
   const task = r => plainTitle(r.block.title);
   const what = r => ({
     done: () => task(r),

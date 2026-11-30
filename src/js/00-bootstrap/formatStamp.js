@@ -3,7 +3,7 @@ function formatStamp(iso, opts = {}) {
   const d = new Date(iso);
   if (!iso || isNaN(d.getTime())) return iso || "";
   try {
-    return new Intl.DateTimeFormat(undefined, Object.assign({
+    return new Intl.DateTimeFormat(appLocale(), Object.assign({
       dateStyle: "medium", timeStyle: "short", timeZone: userTZ(),
     }, opts)).format(d);
   } catch (_) { return String(iso); }

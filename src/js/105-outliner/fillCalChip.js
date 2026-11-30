@@ -12,7 +12,7 @@ function fillCalChip(wrap) {
   open.textContent = "";
   open.append("\u{1F4C5} Calendars ", el("span", {class: "calsub" + (bad ? " bad" : "")}, "· " + sub));
   open.title = !feeds.length ? "Bring meetings from your calendars into your day pages"
-    : (last ? "Last fetched " + new Date(last.at).toLocaleString() + ". " : "") +
+    : (last ? "Last fetched " + new Date(last.at).toLocaleString(appLocale()) + ". " : "") +
       "Fetched again every " + CAL_EVERY_MIN + " minutes while the app is open, and when you come back to it. " + CAL_LAG_NOTE;
   now.hidden = !feeds.length;
   now.disabled = CAL_SYNCING;

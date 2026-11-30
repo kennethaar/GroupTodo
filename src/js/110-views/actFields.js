@@ -4,7 +4,7 @@ function actFields() {
      so near the end of a month the second is never sooner than the first. */
   const nextWeek = mondayAfterISO(todayISO()), nw = parseISO(nextWeek);
   const nextMonth = isoOf(new Date(nw.getFullYear(), nw.getMonth() + 1, 1, 12));
-  const monthName = parseISO(nextMonth).toLocaleDateString(undefined, {month: "long"});
+  const monthName = parseISO(nextMonth).toLocaleDateString(appLocale(), {month: "long"});
   const STILL = {keep: "Keep it on your lists", done: "Tick it off", wait: "Say who, and it moves to Waiting for",
     cancel: "Cross it out", note: "Keep the line, as a note", often: "A new repeat::"};
   const homes = r => memo("acthome:" + solKey(r), () => looseTargets(r));

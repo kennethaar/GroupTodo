@@ -99,6 +99,7 @@ js/00-bootstrap/badClock.js
 js/00-bootstrap/vars-isoOf.js
 js/00-bootstrap/userTZ.js
 js/00-bootstrap/todayISO.js
+js/00-bootstrap/appLocale.js
 js/00-bootstrap/formatStamp.js
 js/00-bootstrap/splitStamp.js
 js/00-bootstrap/vars-parseISO.js

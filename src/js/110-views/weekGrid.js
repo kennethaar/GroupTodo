@@ -7,8 +7,8 @@ function weekGrid(id) {
     const open = () => go("today", {sub: null, todayWeek: null, todayDay: d === today ? null : d});
     return el("section", {class: "wkday" + (d === today ? " today" : "") + (items.length ? "" : " empty"), data: {day: d}},
       el("button", {class: "wkdayhead", title: "Open " + dayLong(d), onclick: open},
-        capitalise(dt.toLocaleDateString(undefined, {weekday: "short"})) + " " + dt.getDate(),
-        el("span", {class: "wkmon"}, " " + dt.toLocaleDateString(undefined, {month: "short"})), " ↗",
+        capitalise(dt.toLocaleDateString(appLocale(), {weekday: "short"})) + " " + dt.getDate(),
+        el("span", {class: "wkmon"}, " " + dt.toLocaleDateString(appLocale(), {month: "short"})), " ↗",
         d === today ? el("span", {class: "wktoday"}, "Today") : null),
       ...items.map(weekItem));
   }));

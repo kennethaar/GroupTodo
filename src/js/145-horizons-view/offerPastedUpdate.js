@@ -4,7 +4,7 @@
 function offerPastedUpdate(raw) {
   const u = pastedUpdate(raw);
   if (!u) return false;
-  const day = iso => new Date(iso + "T12:00:00").toLocaleDateString([], {weekday: "short", day: "numeric", month: "short"});
+  const day = iso => new Date(iso + "T12:00:00").toLocaleDateString(appLocale(), {weekday: "short", day: "numeric", month: "short"});
   const what = r => [r.done ? "Done" : "", r.due ? "Due " + day(r.due) : "", r.note ? "note added" : "", r.ack ? "Got it" : ""]
     .filter(Boolean).join(" · ");
   const name = r => "“" + inSpace(r.hit.space, () => plainTitle(r.hit.block.title)) + "”";

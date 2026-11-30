@@ -11,7 +11,7 @@ function sheetYear(S, year) {
     const sum = n => items.filter(e => e.name === n).reduce((s, e) => s + e.value, 0);
     const worked = days(null);
     const hand = !S.onHand ? null : key <= todayISO().slice(0, 7) ? onHandAt(all, key + "-31") : new Map();
-    return {key, label: parseISO(key + "-01").toLocaleDateString(undefined, {month: "long"}),
+    return {key, label: parseISO(key + "-01").toLocaleDateString(appLocale(), {month: "long"}),
       days: kinds.map(([n]) => days(n)), sums: kinds.map(([n]) => sum(n)), hand, worked,
       total: S.onHand ? [...hand.values()].reduce((s, v) => s + v, 0) : items.reduce((s, e) => s + e.value, 0) + worked * extra};
   });

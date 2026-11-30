@@ -12,7 +12,7 @@ function viewToday() {
   /* The journals can show another day; what is due stays about today. */
   const day = state.todayDay && state.todayDay !== today ? state.todayDay : today;
   // The date is in the picker; the weekday, which the picker does not say, goes beside the title.
-  const dayName = iso => capitalise(parseISO(iso).toLocaleDateString(undefined, {weekday: "long"}));
+  const dayName = iso => capitalise(parseISO(iso).toLocaleDateString(appLocale(), {weekday: "long"}));
   const jTitle = sp => nm + " " + sp + " journal";
   const TODAY_TRAIL = {root: "Journal", rootGo: ["today", {jz: null}]};
   const dayPath = sp => inSpace(sp, () => {
@@ -178,7 +178,7 @@ function viewToday() {
      weekday (#139). */
   /* #395 a wide screen titles the page with the day itself; a phone keeps the
      page's name, with the day in words in the box beside it. */
-  const longDay = capitalise(pd.toLocaleDateString(undefined, {weekday: "long", month: "short", day: "numeric",
+  const longDay = capitalise(pd.toLocaleDateString(appLocale(), {weekday: "long", month: "short", day: "numeric",
     year: pd.getFullYear() === new Date().getFullYear() ? undefined : "numeric"}));
   /* View holds what is changed now and then, so it does not stand beside the
      day: somebody else's page, and trackers before the first. Focus stands

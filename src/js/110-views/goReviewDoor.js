@@ -3,5 +3,4 @@
 function goReviewDoor(step, id) {
   REVIEW_STEP = {key: step.key, door: id};
   goTour(id);
-  newsFirstUse(REVIEW_STRIP_NEWS, "New: the review step stays on screen while you work on it.");
 }

@@ -9594,6 +9594,27 @@ var GTD_TEST = (() => {
     closeAll();
   });
 
+  test("#499 dates are in the app's language, in the order and clock of the browser's region", () => {
+    eq(localeFor("en", "nb-NO"), "en-NO");
+    eq(localeFor("en", "en-US"), "en-US");
+    eq(localeFor("nb", "en-US"), "nb-US");
+    eq(localeFor("nb", "nb"), "nb-NO");
+    eq(localeFor("pt-BR", "de-DE"), "pt-BR");
+    eq(localeFor("", "nb-NO"), undefined, "a language file with no code:: keeps the browser's");
+    const was = LANG.code;
+    const browser = list => Object.defineProperty(navigator, "languages", {value: list, configurable: true});
+    try {
+      LANG.code = "en"; browser(["nb-NO"]);
+      eq(dayLong("2026-11-30"), "Monday, 30 November");
+      eq(dateFormat(false).format(parseISO("2026-11-30")), "Mon, 30 Nov 2026");
+      LANG.code = "nb"; browser(["en-US"]);
+      eq(dayLong("2026-11-30"), "Mandag 30. november");
+      eq(dateFormat(false).format(parseISO("2026-11-30")), "man. 30. nov. 2026");
+    } finally {
+      LANG.code = was;
+      delete navigator.languages;
+    }
+  });
   test("#163 Powered by GroupToDo stays in English in every language", () => {
     const was = PREF.get("askLang", "");
     try {

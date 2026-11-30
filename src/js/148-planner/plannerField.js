@@ -34,7 +34,7 @@ function plannerField(hint, toggle) {
     const note = PLANNER_NOTE.get(Spaces.active);
     if (note) body.append(el("div", {style: "margin-top:8px;font-size:13px;color:" +
       (note.level === "error" ? "var(--bad, #c33)" : note.level === "warn" ? "var(--warn, #b80)" : "var(--fg2)")},
-      note.text + " (" + note.when.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) + ")"));
+      note.text + " (" + note.when.toLocaleTimeString(appLocale(), {hour: "2-digit", minute: "2-digit"}) + ")"));
     body.append(el("div", {style: "margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"},
       el("button", {class: "btn sm ghost", onclick: async () => { await plannerSync(Spaces.active, {force: true}); draw(); }},
         "Send now"),

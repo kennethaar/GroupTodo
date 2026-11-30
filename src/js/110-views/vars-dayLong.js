@@ -50,7 +50,7 @@ window.addEventListener("keydown", e => {
   } else return;
   clPaint();
 }, true);
-const dayLong = iso => capitalise(parseISO(iso).toLocaleDateString(undefined, {weekday: "long", day: "numeric", month: "long"}));
+const dayLong = iso => capitalise(parseISO(iso).toLocaleDateString(appLocale(), {weekday: "long", day: "numeric", month: "long"}));
 
 /* ---------- reflect: toward and away from your intentions (#185) ----------
    A bullet journal starts with what it is for, and once a week you look back:

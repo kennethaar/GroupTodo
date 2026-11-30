@@ -65,7 +65,7 @@ function openSenseSetup() {
     data: {d}, onclick: e => {
       const on = e.currentTarget.classList.toggle("on");
       e.currentTarget.setAttribute("aria-pressed", on ? "true" : "false");
-    }}, new Date(2026, 0, 4 + d).toLocaleDateString(undefined, {weekday: "short"}))));
+    }}, new Date(2026, 0, 4 + d).toLocaleDateString(appLocale(), {weekday: "short"}))));
 
   const onOpen = box(PREF.get("sense.set", "") ? senseOn() : true, "Check when GroupToDo opens");
   const byItself = box(senseAuto(), "Switch by itself instead of asking");

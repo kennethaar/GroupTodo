@@ -35,7 +35,7 @@ function applyCatchUp(rows) {
       const fresh = !V.pages.has(journalPath(todayISO())), path = ensureJournal(todayISO());
       if (fresh) made.push(path); else keep(path);
       if (!head) {
-        const time = new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+        const time = new Date().toLocaleTimeString(appLocale(), {hour: "2-digit", minute: "2-digit"});
         head = newBlock({title: CU_MARK + " Catch-up from AI · " + time, props: {by: "AI"}});
         getPage(path).blocks.push(head);
         day = path;
