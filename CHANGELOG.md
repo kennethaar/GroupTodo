@@ -5,12 +5,17 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.238.1 - 2026-11-29
+
+- What's new: Simple as the start of the review steps gets its
+  animation. (#471)
+
 ## 1.238.0 - 2026-11-29
 
 - Weekly review › Clarify: Clarify, Review actions, Review projects and
   the calendar start in Simple, one question at a time. All answers is one
   press away and is remembered. If you were on All answers without ever
-  choosing it, each step says so once, beside the switch.
+  choosing it, each step says so once, beside the switch. (#523)
 
 ## 1.237.3 - 2026-11-29
 
