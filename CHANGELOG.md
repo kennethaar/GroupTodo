@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.241.1 - 2026-12-03
+
+- Slide layouts and charts: the cards on a versus, 2×2, scorecard or grid
+  slide are a faint tint of the slide's own colours (#544). In the Paper and
+  Linen themes they were white boxes under white words, in the talk and in
+  Save as Impress file.
+
 ## 1.241.0 - 2026-12-03
 
 - Present a page: ▾ › Save as Impress file (.odp) saves the whole talk as a
