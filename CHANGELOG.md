@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.242.0 - 2026-12-03
+
+- Present a page: ▾ › Save as PowerPoint file (.pptx) saves the whole talk
+  as a file for PowerPoint, as Save as Impress file does for Impress (#543).
+  Words stay words you can edit, each click lights and dims what it does in
+  the talk, slides come in by PowerPoint's nearest transition, hidden slides
+  stay hidden and your notes are the speaker notes. The file carries Noto
+  Sans.
+
 ## 1.241.1 - 2026-12-03
 
 - Slide layouts and charts: the cards on a versus, 2×2, scorecard or grid

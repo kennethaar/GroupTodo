@@ -1,6 +1,7 @@
 /* Save as Impress file (#543): the deck is laid out at 1920×1080 in a frame
    no one sees, each slide once per click, and read as boxes, words, drawings
-   and pictures. GroupToDo-Exporter.html, next to this page, writes the .odp. */
+   and pictures. GroupToDo-Exporter.html, next to this page, writes the .odp
+   or the .pptx. */
 const EXPORTER_PAGE = "GroupToDo-Exporter.html";
 const SLIDE_EXPORT_W = 1920, SLIDE_EXPORT_H = 1080;
 // A picture is kept at about twice the size it is shown, never bigger than it is, at most this long.

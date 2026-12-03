@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <!-- Same promise as grouptodo.html: nothing is loaded from anywhere and
      nothing is sent anywhere. GroupToDo hands this page a deck; it writes
-     an .odp file and the browser saves it as a download. -->
+     an .odp or .pptx file and the browser saves it as a download. -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'none';
   script-src 'unsafe-inline';
@@ -47,7 +47,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <div id="leftbox" hidden><p class="warn">Left out, noted in each slide's notes:</p><ul id="left"></ul></div>
     <div class="row"><button class="primary" id="close" type="button">Close</button><button id="again" type="button">Save again</button></div>
   </div>
-  <p id="alone" class="note" hidden>Open this from GroupToDo: on a page, Present ▾ › Save as Impress file (.odp).</p>
+  <p id="alone" class="note" hidden>Open this from GroupToDo: on a page, Present ▾ › Save as Impress file (.odp) or Save as PowerPoint file (.pptx).</p>
 </main>
 <script>
 "use strict";
@@ -332,6 +332,322 @@ async function odpBytes(deck, fonts, b64, deflate) {
   return {chunks: await zipFiles(entries, deflate), report};
 }
 
+/* ---------- PowerPoint (.pptx) ---------- */
+
+/* The same deck as a PowerPoint file (#543): Office Open XML. A px on the
+   1920 px slide is 6350 EMU of a 13.33 × 7.5 inch slide, and half a point. */
+const PPTX_W = 12192000, PPTX_H = 6858000;
+const P_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+  + ' xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+const PMOVES = {
+  down: '<p:push dir="u"/>',
+  up: '<p:push dir="d"/>',
+  rise: '<p:push dir="u"/>',
+  zoomin: '<p:zoom/>',
+  zoomout: '<p:zoom dir="out"/>',
+};
+
+/* A TrueType font as PowerPoint carries it: Embedded OpenType (version
+   2.1, not squeezed), the header read from the font's own tables. */
+function eotOf(ttf) {
+  const v = new DataView(ttf.buffer, ttf.byteOffset, ttf.byteLength);
+  const tables = {};
+  for (let i = 0, n = v.getUint16(4); i < n; i++) {
+    const at = 12 + i * 16;
+    tables[String.fromCharCode(ttf[at], ttf[at + 1], ttf[at + 2], ttf[at + 3])] = v.getUint32(at + 8);
+  }
+  const os2 = tables["OS/2"], head = tables.head, name = tables.name;
+  // Names as UTF-16 little-endian, from the Windows English entries.
+  const names = {};
+  const count = v.getUint16(name + 2), strings = name + v.getUint16(name + 4);
+  for (let i = 0; i < count; i++) {
+    const r = name + 6 + i * 12;
+    if (v.getUint16(r) !== 3 || v.getUint16(r + 4) !== 0x409) continue;
+    const id = v.getUint16(r + 6), len = v.getUint16(r + 8), off = strings + v.getUint16(r + 10);
+    const le = new Uint8Array(len);
+    for (let k = 0; k + 1 < len; k += 2) { le[k] = ttf[off + k + 1]; le[k + 1] = ttf[off + k]; }
+    names[id] = le;
+  }
+  const strs = [names[1], names[2], names[5], names[4], new Uint8Array(0)].map(b => b || new Uint8Array(0));
+  const size = 80 + strs.reduce((n, b) => n + 4 + b.length, 0) + ttf.length;
+  const out = new Uint8Array(size), o = new DataView(out.buffer);
+  o.setUint32(0, size, true);
+  o.setUint32(4, ttf.length, true);
+  o.setUint32(8, 0x00020001, true);
+  o.setUint32(12, 0, true);
+  out.set(ttf.subarray(os2 + 32, os2 + 42), 16);                   // PANOSE
+  out[26] = 1;                                                       // DEFAULT_CHARSET
+  out[27] = v.getUint16(os2 + 62) & 1;                               // italic, from fsSelection
+  o.setUint32(28, v.getUint16(os2 + 4), true);                       // weight
+  o.setUint16(32, v.getUint16(os2 + 8), true);                       // fsType
+  o.setUint16(34, 0x504C, true);
+  for (let k = 0; k < 4; k++) o.setUint32(36 + k * 4, v.getUint32(os2 + 42 + k * 4), true);
+  o.setUint32(52, v.getUint32(os2 + 78), true);                      // code pages
+  o.setUint32(56, v.getUint32(os2 + 82), true);
+  o.setUint32(60, v.getUint32(head + 8), true);                      // checkSumAdjustment
+  let at = 80;                                                       // 4 reserved, then padding
+  for (const b of strs) {
+    o.setUint16(at, 0, true); o.setUint16(at + 2, b.length, true);
+    out.set(b, at + 4); at += 4 + b.length;
+  }
+  out.set(ttf, at);
+  return out;
+}
+
+/* The deck as the parts of a .pptx: {name: string or Uint8Array}, and a
+   report of what did not go in. Same input as buildOdp. */
+function buildPptx(deck, fonts, b64) {
+  const k = PPTX_W / deck.w;
+  const emu = v => Math.round(v * k);
+  // Font sizes in hundredths of a point: the slide is PPTX_W / 12700 points wide.
+  const sz = px => Math.max(100, Math.round(px * PPTX_W / 12700 / deck.w * 100));
+  const alpha = a => a < 0.995 ? `<a:alpha val="${Math.max(0, Math.round(a * 100000))}"/>` : "";
+  const hex = c => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(c || "");
+    if (m) return m[1].toUpperCase();
+    const r = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(c || "");
+    return r ? [r[1], r[2], r[3]].map(x => Math.round(+x).toString(16).padStart(2, "0")).join("").toUpperCase() : "000000";
+  };
+  const color = (c, a = 1) => `<a:solidFill><a:srgbClr val="${hex(c)}">${alpha(a)}</a:srgbClr></a:solidFill>`;
+  const files = {}, media = [], report = [];
+  const types = new Map([["rels", "application/vnd.openxmlformats-package.relationships+xml"], ["xml", "application/xml"]]);
+  const over = [];
+  if (deck.left) report.push(deck.left === 1 ? "1 hidden bullet: PowerPoint can hide a slide, not one bullet" : `${deck.left} hidden bullets: PowerPoint can hide a slide, not one bullet`);
+  if (deck.broken) report.push(deck.broken === 1 ? "1 link to a line that is gone" : `${deck.broken} links to lines that are gone`);
+  const rels = list => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
+    + list.map(([id, type, target]) => `<Relationship Id="${id}" Type="${/^http/.test(type) ? type : REL + type}" Target="${xml(target)}"/>`).join("") + `</Relationships>`;
+  const font = f => xml(f || deck.font);
+  const bg = hex(deck.bg || "rgb(0,0,0)"), ink = hex(deck.ink || "rgb(255,255,255)");
+  let drawings = 0;
+  deck.slides.forEach((s, si) => {
+    const n = si + 1, srels = [["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"]];
+    const pic = (file, data, mime) => {
+      const ext = file.split(".").pop();
+      if (!types.has(ext)) types.set(ext, mime);
+      if (!media.some(m => m[0] === file)) { media.push([file, data]); files["ppt/media/" + file] = data; }
+      const id = "rId" + (srels.length + 1);
+      srels.push([id, "image", "../media/" + file]);
+      return id;
+    };
+    const anims = [];
+    for (let c = 0; c < s.clicks; c++) anims.push([]);
+    const body = [];
+    let id = 1;
+    for (const sh of s.shapes) {
+      const show = sh.show, base = show.find(v => v > 0) || 1, op = base;
+      const sid = ++id;
+      for (let c = 1; c < show.length; c++) {
+        const a = show[c - 1], b = show[c];
+        if (a === b) continue;
+        anims[c - 1].push(!a ? {id: sid, kind: "in", to: b / base} : !b ? {id: sid, kind: "out"} : {id: sid, kind: "fade", to: Math.round(b / base * 100) / 100});
+      }
+      const nm = xml(sh.part || "Shape " + sid);
+      const xfrm = (r, rot = 0, flip = "") => `<a:xfrm${rot ? ` rot="${rot}"` : ""}${flip}><a:off x="${emu(r.x)}" y="${emu(r.y)}"/><a:ext cx="${Math.max(emu(r.w), 1)}" cy="${Math.max(emu(r.h), 1)}"/></a:xfrm>`;
+      if (sh.t === "rect" || sh.t === "ellipse") {
+        let fill = "<a:noFill/>";
+        if (sh.grad) {
+          // CSS: 180deg runs top to bottom; DrawingML: 90° (5400000) does.
+          const ang = ((((sh.grad.deg - 90) % 360) + 360) % 360) * 60000;
+          fill = `<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:srgbClr val="${hex(sh.grad.a.c)}">${alpha(sh.grad.a.a * op)}</a:srgbClr></a:gs>`
+            + `<a:gs pos="100000"><a:srgbClr val="${hex(sh.grad.b.c)}">${alpha(sh.grad.b.a * op)}</a:srgbClr></a:gs></a:gsLst><a:lin ang="${ang}" scaled="0"/></a:gradFill>`;
+        } else if (sh.fill) fill = color(sh.fill.c, sh.fill.a * op);
+        const ln = sh.line ? `<a:ln w="${emu(sh.line.w)}">${color(sh.line.c, sh.line.a * op)}${/dash|dot/.test(sh.line.dash) ? '<a:prstDash val="dash"/>' : ""}</a:ln>` : "<a:ln><a:noFill/></a:ln>";
+        let geom, box = sh;
+        if (sh.poly) {
+          const xs = sh.poly.map(p => p[0]), ys = sh.poly.map(p => p[1]);
+          const x0 = Math.min(...xs), y0 = Math.min(...ys), pw = Math.max(...xs) - x0, ph = Math.max(...ys) - y0;
+          box = {x: sh.x + x0, y: sh.y + y0, w: pw, h: ph};
+          const pts = sh.poly.map(([x, y], i) => `<a:${i ? "lnTo" : "moveTo"}><a:pt x="${emu(x - x0)}" y="${emu(y - y0)}"/></a:${i ? "lnTo" : "moveTo"}>`).join("");
+          geom = `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${Math.max(emu(pw), 1)}" h="${Math.max(emu(ph), 1)}">${pts}<a:close/></a:path></a:pathLst></a:custGeom>`;
+        } else if (sh.t === "ellipse") geom = '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>';
+        else if (sh.r) geom = `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.min(50000, Math.round(sh.r / Math.max(1, Math.min(sh.w, sh.h)) * 100000))}"/></a:avLst></a:prstGeom>`;
+        else geom = '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
+        body.push(`<p:sp><p:nvSpPr><p:cNvPr id="${sid}" name="${nm}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(box)}${geom}${fill}${ln}</p:spPr></p:sp>`);
+      } else if (sh.t === "line") {
+        const x = Math.min(sh.x1, sh.x2), y = Math.min(sh.y1, sh.y2);
+        const flip = (sh.x2 < sh.x1 ? ' flipH="1"' : "") + (sh.y2 < sh.y1 ? ' flipV="1"' : "");
+        const ln = `<a:ln w="${emu(sh.w)}">${color(sh.c, sh.a * op)}${/dash|dot/.test(sh.dash) ? '<a:prstDash val="dash"/>' : ""}</a:ln>`;
+        body.push(`<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${sid}" name="${nm}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>${xfrm({x, y, w: Math.abs(sh.x2 - sh.x1), h: Math.abs(sh.y2 - sh.y1)}, 0, flip)}<a:prstGeom prst="line"><a:avLst/></a:prstGeom>${ln}</p:spPr></p:cxnSp>`);
+      } else if (sh.t === "text") {
+        const algn = {start: "l", center: "ctr", end: "r"}[sh.align] || "l";
+        const lnSpc = `<a:lnSpc><a:spcPts val="${Math.round(sz(sh.lh))}"/></a:lnSpc>`;
+        const run = r => {
+          const pr = `<a:rPr lang="en-US" sz="${sz(r.px)}" b="${r.b ? 1 : 0}" i="${r.i ? 1 : 0}" u="${r.u ? "sng" : "none"}" strike="${r.st ? "sngStrike" : "noStrike"}" dirty="0">`
+            + color(r.c, r.ca * op) + (r.bg ? `<a:highlight><a:srgbClr val="${hex(r.bg)}"/></a:highlight>` : "")
+            + `<a:latin typeface="${font(r.f)}"/><a:ea typeface="${font(r.f)}"/><a:cs typeface="${font(r.f)}"/></a:rPr>`;
+          // A line break inside a run is a break of its own.
+          return String(r.s).split("\n").map(t => t ? `<a:r>${pr}<a:t>${xml(t)}</a:t></a:r>` : "").join(`<a:br>${pr}</a:br>`);
+        };
+        const bullet = sh.list ? (/^\d+\.$/.test(sh.list.ch)
+          ? `<a:buClr><a:srgbClr val="${hex(sh.list.c || deck.ink)}"/></a:buClr><a:buFont typeface="${font("")}"/><a:buAutoNum type="arabicPeriod" startAt="${parseInt(sh.list.ch, 10)}"/>`
+          : `<a:buClr><a:srgbClr val="${hex(sh.list.c || deck.ink)}"/></a:buClr><a:buFont typeface="${font("")}"/><a:buChar char="${xml(sh.list.ch)}"/>`) : "<a:buNone/>";
+        const paras = sh.paras.map((p, i) => {
+          // Only the first paragraph has the bullet; the rest hang under its words.
+          const ind = sh.list ? ` marL="${emu(sh.list.ind)}" indent="${i ? 0 : -emu(sh.list.ind)}"` : ' marL="0" indent="0"';
+          return `<a:p><a:pPr algn="${algn}"${ind}>${lnSpc}<a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft>${i && sh.list ? "<a:buNone/>" : bullet}</a:pPr>`
+            + p.map(run).join("") + `<a:endParaRPr lang="en-US" sz="${sz(p[0]?.px || 24)}" dirty="0"/></a:p>`;
+        }).join("") || "<a:p/>";
+        let place = sh, rot = 0;
+        if (sh.rot) {
+          // Turned a quarter: the box keeps its own width and height, turned about its middle (clockwise here).
+          place = {x: sh.x + sh.w / 2 - sh.h / 2, y: sh.y + sh.h / 2 - sh.w / 2, w: sh.h, h: sh.w};
+          rot = ((360 - sh.rot) % 360) * 60000;
+        }
+        body.push(`<p:sp><p:nvSpPr><p:cNvPr id="${sid}" name="${nm}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(place, rot)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>`
+          + `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`);
+      } else if (sh.t === "svg" || sh.t === "pic") {
+        let rid, svg = "";
+        if (sh.t === "svg") {
+          const d = ++drawings;
+          // The PNG is what every PowerPoint shows; one that reads SVG shows the drawing itself.
+          if (!sh.png) continue;
+          const sv = pic(`drawing${d}.svg`, sh.svg, "image/svg+xml");
+          rid = pic(`drawing${d}.png`, b64(sh.png), "image/png");
+          svg = `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${sv}"/></a:ext></a:extLst>`;
+        } else {
+          const p = deck.pics[sh.pic];
+          if (!p) continue;
+          rid = pic(`picture${sh.pic + 1}.${p.ext}`, b64(p.data), p.mime);
+        }
+        body.push(`<p:pic><p:nvPicPr><p:cNvPr id="${sid}" name="${nm}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>`
+          + `<p:blipFill><a:blip r:embed="${rid}">${op < 0.995 ? `<a:alphaModFix amt="${Math.round(op * 100000)}"/>` : ""}${svg}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill>`
+          + `<p:spPr>${xfrm(sh)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`);
+      }
+    }
+    // Each click, its changes all at once: the first on the click, the rest with it.
+    let tn = 2;
+    const groups = [];
+    const tgt = e => `<p:tgtEl><p:spTgt spid="${e.id}"/></p:tgtEl>`;
+    const vis = (e, to, delay) => `<p:set><p:cBhvr><p:cTn id="${++tn}" dur="1" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst></p:cTn>${tgt(e)}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="${to}"/></p:to></p:set>`;
+    const effect = (e, first, click) => {
+      const node = first ? "clickEffect" : "withEffect";
+      // Each effect on a shape is a build group of its own, as PowerPoint writes it.
+      const head = (cls, preset) => {
+        const g = groups.filter(x => x[0] === e.id).length;
+        groups.push([e.id, g]);
+        return `<p:par><p:cTn id="${++tn}" presetID="${preset}" presetClass="${cls}" presetSubtype="0"${cls === "emph" ? "" : ' fill="hold"'} grpId="${g}" nodeType="${node}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>`;
+      };
+      if (e.kind === "in") return head("entr", 10) + vis(e, "visible", 0)
+        + `<p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="${++tn}" dur="600"/>${tgt(e)}</p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>`
+        + (e.to < 0.995 ? effect({...e, kind: "fade"}, false, click) : "");
+      if (e.kind === "out") return head("exit", 10)
+        + `<p:animEffect transition="out" filter="fade"><p:cBhvr><p:cTn id="${++tn}" dur="600"/>${tgt(e)}</p:cBhvr></p:animEffect>` + vis(e, "hidden", 599) + `</p:childTnLst></p:cTn></p:par>`;
+      // PowerPoint's own Transparency: the opacity set, and an image filter that draws it.
+      return head("emph", 9) + `<p:set><p:cBhvr><p:cTn id="${++tn}" dur="indefinite"/>${tgt(e)}<p:attrNameLst><p:attrName>style.opacity</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="${e.to}"/></p:to></p:set>`
+        + `<p:animEffect filter="image" prLst="opacity: ${e.to}"><p:cBhvr rctx="IE"><p:cTn id="${++tn}" dur="indefinite"/>${tgt(e)}</p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>`;
+    };
+    const clicks = anims.filter(c => c.length).map((c, ci) => {
+      const outer = ++tn, inner = ++tn;
+      const effects = c.map((e, i) => effect(e, i === 0, ci)).join("");
+      return `<p:par><p:cTn id="${outer}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${inner}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${effects}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>`;
+    });
+    const isSp = i => body.some(b => b.startsWith("<p:sp>") && b.includes(`<p:cNvPr id="${i}" `));
+    const timing = clicks.length ? `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>`
+      + `<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${clicks.join("")}</p:childTnLst></p:cTn>`
+      + `<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>`
+      + `</p:childTnLst></p:cTn></p:par></p:tnLst>${groups.some(g => isSp(g[0])) ? `<p:bldLst>${groups.filter(g => isSp(g[0])).map(([i, g]) => `<p:bldP spid="${i}" grpId="${g}" animBg="1"/>`).join("")}</p:bldLst>` : ""}</p:timing>` : "";
+    const mv = PMOVES[s.move];
+    const transition = mv ? `<p:transition spd="fast">${mv}</p:transition>` : "";
+    files[`ppt/slides/slide${n}.xml`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld ${P_NS}${s.hidden ? ' show="0"' : ""}><p:cSld name="${xml((s.title || "Slide").slice(0, 60))}"><p:spTree>`
+      + `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>`
+      + body.join("") + `</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${transition}${timing}</p:sld>`;
+    // What did not go in is said in the slide's notes, where the speaker sees it.
+    const gone = [];
+    if (s.missing) gone.push(s.missing === 1 ? "A picture on this slide was not found, so it is not in the file." : `${s.missing} pictures on this slide were not found, so they are not in the file.`);
+    if (s.missing) report.push(`Slide ${n}: ${s.missing === 1 ? "a picture" : s.missing + " pictures"} not found`);
+    const noteText = [s.notes || "", ...gone].filter(Boolean).join("\n");
+    srels.push(["rId" + (srels.length + 1), "notesSlide", `../notesSlides/notesSlide${n}.xml`]);
+    files[`ppt/slides/_rels/slide${n}.xml.rels`] = rels(srels);
+    files[`ppt/notesSlides/notesSlide${n}.xml`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notes ${P_NS}><p:cSld><p:spTree>`
+      + `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>`
+      + `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>`
+      + `<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>`
+      + (noteText ? noteText.split("\n").map(l => `<a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${xml(l)}</a:t></a:r></a:p>`).join("") : "<a:p/>")
+      + `</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`;
+    files[`ppt/notesSlides/_rels/notesSlide${n}.xml.rels`] = rels([["rId1", "notesMaster", "../notesMasters/notesMaster1.xml"], ["rId2", "slide", `../slides/slide${n}.xml`]]);
+    over.push([`/ppt/slides/slide${n}.xml`, "application/vnd.openxmlformats-officedocument.presentationml.slide+xml"],
+      [`/ppt/notesSlides/notesSlide${n}.xml`, "application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"]);
+  });
+  // The look on the master slide and theme: background, words and font, so a restyle in PowerPoint is one change.
+  const clrMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
+  const theme = name => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="${name}"><a:themeElements>`
+    + `<a:clrScheme name="GroupToDo"><a:dk1><a:srgbClr val="${ink}"/></a:dk1><a:lt1><a:srgbClr val="${bg}"/></a:lt1><a:dk2><a:srgbClr val="${ink}"/></a:dk2><a:lt2><a:srgbClr val="${bg}"/></a:lt2>`
+    + ["2F6BC4", "E07A2E", "3A9E5C", "C0392B", "8E5CC4", "2AA3A3"].map((c, i) => `<a:accent${i + 1}><a:srgbClr val="${c}"/></a:accent${i + 1}>`).join("")
+    + `<a:hlink><a:srgbClr val="2F6BC4"/></a:hlink><a:folHlink><a:srgbClr val="8E5CC4"/></a:folHlink></a:clrScheme>`
+    + `<a:fontScheme name="GroupToDo"><a:majorFont><a:latin typeface="${font("")}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${font("")}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>`
+    + `<a:fmtScheme name="GroupToDo"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>`
+    + `<a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="28575"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>`
+    + `<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>`
+    + `<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme>`
+    + `</a:themeElements></a:theme>`;
+  const emptyTree = `<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree>`;
+  const level = (px, bold) => `<a:lvl1pPr><a:defRPr sz="${sz(px)}" b="${bold ? 1 : 0}"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr>`;
+  const ph = (id, type, r) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${type}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="${type}"${type === "body" ? ' idx="1"' : ""}/></p:nvPr></p:nvSpPr>`
+    + `<p:spPr><a:xfrm><a:off x="${emu(r[0])}" y="${emu(r[1])}"/><a:ext cx="${emu(r[2])}" cy="${emu(r[3])}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>`;
+  const W = deck.w, H = deck.h;
+  files["ppt/slideMasters/slideMaster1.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster ${P_NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`
+    + `<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>`
+    + ph(2, "title", [W * 0.07, H * 0.08, W * 0.86, H * 0.14]) + ph(3, "body", [W * 0.07, H * 0.26, W * 0.86, H * 0.6])
+    + `</p:spTree></p:cSld>${clrMap}<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>`
+    + `<p:txStyles><p:titleStyle>${level(72, true)}</p:titleStyle><p:bodyStyle>${level(48, false)}</p:bodyStyle><p:otherStyle>${level(36, false)}</p:otherStyle></p:txStyles></p:sldMaster>`;
+  files["ppt/slideMasters/_rels/slideMaster1.xml.rels"] = rels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "theme", "../theme/theme1.xml"]]);
+  files["ppt/slideLayouts/slideLayout1.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout ${P_NS} type="blank" preserve="1"><p:cSld name="GroupToDo">${emptyTree}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`;
+  files["ppt/slideLayouts/_rels/slideLayout1.xml.rels"] = rels([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]);
+  files["ppt/theme/theme1.xml"] = theme("GroupToDo");
+  files["ppt/theme/theme2.xml"] = theme("GroupToDo notes");
+  files["ppt/notesMasters/notesMaster1.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notesMaster ${P_NS}><p:cSld>${emptyTree}</p:cSld>${clrMap}</p:notesMaster>`;
+  files["ppt/notesMasters/_rels/notesMaster1.xml.rels"] = rels([["rId1", "theme", "../theme/theme2.xml"]]);
+  // Noto Sans travels in the file, as Embedded OpenType.
+  const prels = [["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ["rId2", "notesMaster", "notesMasters/notesMaster1.xml"],
+    ["rId3", "theme", "theme/theme1.xml"], ["rId4", "presProps", "presProps.xml"], ["rId5", "viewProps", "viewProps.xml"], ["rId6", "tableStyles", "tableStyles.xml"]];
+  const slideIds = deck.slides.map((_, i) => {
+    prels.push(["rId" + (prels.length + 1), "slide", `slides/slide${i + 1}.xml`]);
+    return `<p:sldId id="${256 + i}" r:id="rId${prels.length}"/>`;
+  }).join("");
+  const fontIds = {};
+  // Only when the words are in it: a deck in a font of its own names that one.
+  (deck.font === "Noto Sans" ? Object.keys(fonts) : []).forEach((f, i) => {
+    files[`ppt/fonts/font${i + 1}.fntdata`] = eotOf(fonts[f]);
+    prels.push(["rId" + (prels.length + 1), "font", `fonts/font${i + 1}.fntdata`]);
+    fontIds[/bold/i.test(f) ? (/italic/i.test(f) ? "boldItalic" : "bold") : /italic/i.test(f) ? "italic" : "regular"] = "rId" + prels.length;
+  });
+  if (Object.keys(fontIds).length) types.set("fntdata", "application/x-fontdata");
+  const embedded = Object.keys(fontIds).length && deck.font === "Noto Sans"
+    ? `<p:embeddedFontLst><p:embeddedFont><p:font typeface="Noto Sans" panose="020B0502040504020204" pitchFamily="34" charset="0"/>`
+      + ["regular", "bold", "italic", "boldItalic"].filter(t => fontIds[t]).map(t => `<p:${t} r:id="${fontIds[t]}"/>`).join("") + `</p:embeddedFont></p:embeddedFontLst>` : "";
+  files["ppt/presentation.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation ${P_NS}${embedded ? ' embedTrueTypeFonts="1"' : ""} saveSubsetFonts="1">`
+    + `<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:notesMasterIdLst><p:notesMasterId r:id="rId2"/></p:notesMasterIdLst>`
+    + `<p:sldIdLst>${slideIds}</p:sldIdLst><p:sldSz cx="${PPTX_W}" cy="${PPTX_H}"/><p:notesSz cx="6858000" cy="9144000"/>${embedded}`
+    + `<p:defaultTextStyle><a:lvl1pPr><a:defRPr lang="en-US"><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr></p:defaultTextStyle></p:presentation>`;
+  files["ppt/_rels/presentation.xml.rels"] = rels(prels);
+  files["ppt/presProps.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentationPr ${P_NS}/>`;
+  files["ppt/viewProps.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:viewPr ${P_NS}><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:gridSpacing cx="76200" cy="76200"/></p:viewPr>`;
+  files["ppt/tableStyles.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>`;
+  const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  files["docProps/core.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
+    + `<dc:title>${xml(deck.title || "")}</dc:title><dc:creator>GroupToDo</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`;
+  files["docProps/app.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>GroupToDo Exporter</Application><Slides>${deck.slides.length}</Slides></Properties>`;
+  files["_rels/.rels"] = rels([["rId1", "officeDocument", "ppt/presentation.xml"],
+    ["rId2", "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties", "docProps/core.xml"], ["rId3", "extended-properties", "docProps/app.xml"]]);
+  const P = "application/vnd.openxmlformats-officedocument.presentationml.";
+  over.push(["/ppt/presentation.xml", P + "presentation.main+xml"], ["/ppt/slideMasters/slideMaster1.xml", P + "slideMaster+xml"],
+    ["/ppt/slideLayouts/slideLayout1.xml", P + "slideLayout+xml"], ["/ppt/notesMasters/notesMaster1.xml", P + "notesMaster+xml"],
+    ["/ppt/theme/theme1.xml", "application/vnd.openxmlformats-officedocument.theme+xml"], ["/ppt/theme/theme2.xml", "application/vnd.openxmlformats-officedocument.theme+xml"],
+    ["/ppt/presProps.xml", P + "presProps+xml"], ["/ppt/viewProps.xml", P + "viewProps+xml"], ["/ppt/tableStyles.xml", P + "tableStyles+xml"],
+    ["/docProps/core.xml", "application/vnd.openxmlformats-package.core-properties+xml"], ["/docProps/app.xml", "application/vnd.openxmlformats-officedocument.extended-properties+xml"]);
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
+    + [...types].map(([e, t]) => `<Default Extension="${e}" ContentType="${t}"/>`).join("")
+    + over.map(([p, t]) => `<Override PartName="${p}" ContentType="${t}"/>`).join("") + `</Types>`;
+  return {files: {"[Content_Types].xml": ct, ...files}, report};
+}
+
+/* The pptx's parts, [Content_Types].xml first, zipped. */
+async function pptxBytes(deck, fonts, b64, deflate) {
+  const {files, report} = buildPptx(deck, fonts, b64);
+  return {chunks: await zipFiles(Object.entries(files), deflate), report};
+}
+
 /* ---------- the page: everything above runs without one ---------- */
 
 /* Noto Sans, regular and bold, Latin letters only, squeezed (deflate) and as
@@ -355,12 +671,16 @@ const fonts = () => fontsReady || (fontsReady = (async () => {
 })());
 
 let lastDeck = null;
-const fileName = deck => ((deck.title || "Slides").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Slides") + ".odp";
+// Which file GroupToDo asked for: #pptx for PowerPoint, else Impress.
+const FORMAT = location.hash === "#pptx"
+  ? {ext: ".pptx", app: "PowerPoint", bytes: pptxBytes, type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"}
+  : {ext: ".odp", app: "Impress", bytes: odpBytes, type: "application/vnd.oasis.opendocument.presentation"};
+const fileName = deck => ((deck.title || "Slides").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Slides") + FORMAT.ext;
 
 async function save(deck) {
-  $("head").textContent = `Saving “${deck.title}” for Impress`;
-  const {chunks, report} = await odpBytes(deck, await fonts(), b64, deflate);
-  const blob = new Blob(chunks, {type: "application/vnd.oasis.opendocument.presentation"});
+  $("head").textContent = `Saving “${deck.title}” for ${FORMAT.app}`;
+  const {chunks, report} = await FORMAT.bytes(deck, await fonts(), b64, deflate);
+  const blob = new Blob(chunks, {type: FORMAT.type});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = fileName(deck);

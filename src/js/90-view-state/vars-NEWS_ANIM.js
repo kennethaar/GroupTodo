@@ -32,6 +32,7 @@ const NEWS_ANIM = {
     + i2 item > m | Full screen in this tab
     + i3 item > m | Count down to the start…
     + i4 item > m | Save as Impress file (.odp)
+    + i5 item > m | Save as PowerPoint file (.pptx)
     w 1200
     o o i4 right
     w 1500
@@ -663,84 +664,5 @@ const NEWS_ANIM = {
     w 1500
     o o sec+r1 right | The four outline rules. Show plays each on its page
     w 5400
-    - o`,
-  "1.232.0#539": `
-    cap | Weekly review: a checklist inside a step
-    say | Some steps cover several places. Papers means the tray, your notebook, your wallet.
-    # Examples here (glovebox, tray, wallet…) are used by no other animation.
-    # The stage is 190px: at most 6 lines at once. Every press comes right
-    # after a callout on that same part.
-    + pg col
-    + b ln > pg | 2  Papers
-    + sl col > pg
-    + s1 ln box > sl | Inbox tray
-    + s2 ln box > sl | Notebook or paper journal
-    + s3 ln box > sl | Wallet and pockets
-    s sl | margin-left:22px
-    + ad btn > pg | + Add a substep
-    s ad | margin-left:22px;align-self:flex-start
-    + c ln > pg | 3  Phone messages
-    + cc chip > c | 0 of 3
-    w 1500
-    o o b+s1+s2+s3 right
-    w 1500
-    o o b+s1+s2+s3 right | The step you are on shows its checklist
-    w 4200
-    say | Tick each place as you clear it.
-    o o s1 right
-    w 1500
-    o o s1 right | Tick a place once it is clear
-    w 3600
-    p s1
-    c s1 +done
-    w 600
-    o o s2 right
-    w 1200
-    o o s2 right | And the next one
-    w 2700
-    p s2
-    c s2 +done
-    w 900
-    - o
-    say | A place missing? Add it. It is there next week too.
-    o o ad right
-    w 1500
-    o o ad right | A new line on this step's list
-    w 3900
-    p ad
-    - o
-    - c
-    + s4 ln box > sl
-    ty s4 | Glovebox
-    w 900
-    - ad
-    say | Tick the rest. The last box ticks the step itself.
-    o o s3 right
-    w 1500
-    o o s3 right | Tick the rest
-    w 2700
-    p s3
-    c s3 +done
-    w 600
-    o o s4 right
-    w 1200
-    o o s4 right | The last box
-    w 2700
-    p s4
-    c s4 +done
-    w 500
-    c b +done
-    o o b right
-    w 1200
-    o o b right | And the step is ticked with it
-    w 3600
-    - o
-    + c2 ln > pg | 3  Phone messages
-    + cc2 chip > c2 | 0 of 3
-    w 1200
-    o o c2 right
-    w 1500
-    o o c2 right | Next up, with how far its list has come
-    w 4500
     - o`,
 };

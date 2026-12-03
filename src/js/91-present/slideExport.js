@@ -1,10 +1,11 @@
-/* Present ▾ › Save as Impress file (.odp) (#543). The exporter opens in a
+/* Present ▾ › Save as Impress file (.odp) or PowerPoint file (.pptx)
+   (#543). `format` is "odp" or "pptx". The exporter opens in a
    tab of its own, straight from the click, since a browser lets one pop-up
    through per click. When it says it is ready, the slides are read here and
    handed to it; it writes the file and says what it saved. With "ready"
    come the fonts the file carries, so the slides are laid out in them. */
-function slideExport(path, root = null) {
-  const w = window.open(EXPORTER_PAGE, "_blank");
+function slideExport(path, root = null, format = "odp") {
+  const w = window.open(EXPORTER_PAGE + "#" + format, "_blank");
   if (!w) { notify("Allow pop-ups for this page to save the slides as a file.", "warn"); return; }
   let started = false;
   const quit = () => { removeEventListener("message", hear); clearTimeout(wait); };

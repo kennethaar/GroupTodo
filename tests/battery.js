@@ -16216,8 +16216,20 @@ var GTD_TEST = (() => {
       ok(!$(".modal"), "▾ opens no dialog");
       const pop = more.closest(".presentsplit").querySelector(".presentpop");
       ok(pop, "▾ drops a menu down under itself");
-      eq([...pop.querySelectorAll("[role=menuitem]")].map(b => b.textContent), ["With presenter window", "Full screen in this tab", "Count down to the start…", "Save as Impress file (.odp)"],
-        "it offers the presenter window, the slides over this tab (#515), the countdown (#486) and the deck as a file (#543); ▶ Present is beside it");
+      eq([...pop.querySelectorAll("[role=menuitem]")].map(b => b.textContent), ["With presenter window", "Full screen in this tab", "Count down to the start…", "Save as Impress file (.odp)", "Save as PowerPoint file (.pptx)"],
+        "it offers the presenter window, the slides over this tab (#515), the countdown (#486) and the deck as a file for Impress or PowerPoint (#543); ▶ Present is beside it");
+      // Each file item opens the exporter for its own format.
+      const opened = [], realOpen = window.open;
+      window.open = u => { opened.push(u); return null; };
+      try {
+        for (const label of ["Save as Impress file (.odp)", "Save as PowerPoint file (.pptx)"]) {
+          if (!more.closest(".presentsplit").querySelector(".presentpop")) { more.click(); await settle(); }
+          [...more.closest(".presentsplit").querySelectorAll(".presentpop [role=menuitem]")].find(b => b.textContent === label).click();
+          await settle();
+        }
+      } finally { window.open = realOpen; }
+      eq(opened, [EXPORTER_PAGE + "#odp", EXPORTER_PAGE + "#pptx"], "the exporter is told which file to write");
+      more.click(); await settle();
       eq(more.getAttribute("aria-expanded"), "true", "▾ says it is open");
       document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
       await settle();
