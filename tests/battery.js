@@ -15884,6 +15884,82 @@ var GTD_TEST = (() => {
       eq(deckNow().title, "Talk", "in the menu, Enter after ← → opens the talk from the picked choice");
     } finally { presentStop(); PREF.set("present.last", "{}"); }
   }));
+  test("#544 a slide's cards are readable in Paper, Linen, Ink and Night: a tint of the slide's own colours, not the app's card", () => withPages({[TALK]: [
+    "- (versus) Two ways",
+    "  - Rent",
+    "  - Buy",
+  ].join("\n") + "\n"}, async () => {
+    const root = document.documentElement, keep = ["data-theme", "data-light", "data-dark"].map(a => [a, root.getAttribute(a)]);
+    const rgb = s => {
+      const m = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/.exec(s);
+      if (m) return [+m[1] * 255, +m[2] * 255, +m[3] * 255, m[4] == null ? 1 : +m[4]];
+      const n = s.match(/[\d.]+/g).map(Number);
+      return [n[0], n[1], n[2], n[3] == null ? 1 : n[3]];
+    };
+    const lum = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+    try {
+      presentStart(TALK, {step: 0});
+      await settle();
+      presentGo(DECK.steps.findIndex(x => x.s.layout === "split" && x.k === 2));
+      await settle();
+      const card = $("#deck .slide.cur .card"), words = card?.querySelector(".phead");
+      ok(card && words, "a versus slide shows its cards");
+      const seen = [];
+      for (const [theme, light, dark] of [["light", "paper", null], ["light", "linen", null], ["dark", null, "ink"], ["dark", null, "night"]]) {
+        root.setAttribute("data-theme", theme);
+        light ? root.setAttribute("data-light", light) : root.removeAttribute("data-light");
+        dark ? root.setAttribute("data-dark", dark) : root.removeAttribute("data-dark");
+        const bg = rgb(getComputedStyle(card).backgroundColor), ink = rgb(getComputedStyle(words).color);
+        ok(bg[3] > 0.99, `${light || dark}: the card has a solid background`);
+        const r = ratio(bg, ink);
+        ok(r >= 4.5, `${light || dark}: the card's words reach AA on it: ${r.toFixed(1)}`);
+        seen.push(getComputedStyle(card).backgroundColor);
+      }
+      eq(new Set(seen).size, 1, "the card follows the slide's colours, the same in every app theme");
+    } finally {
+      presentStop();
+      for (const [a, v] of keep) v == null ? root.removeAttribute(a) : root.setAttribute(a, v);
+    }
+  }));
+
+  /* #543: Save as Impress file. The app half: the talk as the file's slides,
+     each shape with how see-through it is at the start and after each click.
+     GroupToDo-Exporter.html, which writes the .odp, is tested in run.mjs. */
+  test("#543 the deck for Impress walks the talk: clicks light and dim, hidden slides are marked, hidden bullets and task lines stay out", () => withPages({[TALK]: [
+    "- Plan ahead",
+    "  - First idea",
+    "  - Second idea",
+    "    - Detail one",
+    "  - Third idea",
+    "  - _ secret bullet",
+    "- _ Backup slide",
+    "  - Only if asked",
+    "- TODO a task line",
+    "  - never on a slide",
+  ].join("\n") + "\n"}, async () => {
+    const deck = await slideExportDeck(TALK);
+    eq(deck.slides.map(s => s.title), ["Talk", "Plan ahead", "Second idea", "Plan ahead", "Backup slide"],
+      "a slide per run of clicks, in the talk's order: back out of a bullet's lines the slide comes again");
+    eq(deck.slides.map(s => s.move), ["", "rise", "zoomin", "zoomout", "down"], "each comes in as Present brings it in");
+    eq(deck.slides.map(s => s.hidden), [false, false, false, false, true], "a hidden line with lines of its own is a hidden slide");
+    eq(deck.left, 1, "a hidden single bullet is counted: Impress cannot hide one bullet");
+    const words = s => s.shapes.filter(x => x.t === "text").map(x => x.paras.flat().map(r => r.s).join(""));
+    ok(!deck.slides.some(s => words(s).some(w => /secret|task line|never on a slide/.test(w))), "hidden bullets and task lines are on no slide");
+    const shape = (s, w) => s.shapes.find(x => x.t === "text" && x.paras.flat().map(r => r.s).join("") === w);
+    const first = deck.slides[1];
+    eq(first.clicks, 1, "the first bullet is a click; the next one goes into its own lines");
+    eq(shape(first, "First idea")?.show, [0, 1], "a bullet comes on its click");
+    ok(shape(first, "First idea").list?.ch === "•", "a bullet keeps its bullet");
+    const big = first.shapes.find(x => x.t === "text" && x.show[0] && !x.show[1]), top = first.shapes.find(x => x.t === "text" && !x.show[0] && x.show[1] && x.part === "");
+    ok(big && top && big.paras[0][0].px > top.paras[0][0].px, "the title alone, big, goes as the smaller one at the top comes");
+    const back = deck.slides[3];
+    eq([shape(back, "First idea")?.show, shape(back, "Second idea")?.show, shape(back, "Third idea")?.show], [[0.4], [0.4], [1]],
+      "back out, the bullets before stand dimmed and the next one lit");
+    eq(deck.font, "Noto Sans", "the computer's own font is written as Noto Sans, which the file carries");
+    ok(deck.slides.every(s => s.shapes.every(x => x.x >= -1 && x.y >= -1 || x.t === "line")), "every shape is placed on the slide");
+  }));
+
   test("#431 on a phone ▶ Present and Focus are on screen beside a page's title",() => withPages(TALK_PAGE, async () => {
     openPage(TALK); await settle();
     // The window is wide, so the page head is laid out again in a phone-wide frame with the app's styles.
@@ -16140,8 +16216,8 @@ var GTD_TEST = (() => {
       ok(!$(".modal"), "▾ opens no dialog");
       const pop = more.closest(".presentsplit").querySelector(".presentpop");
       ok(pop, "▾ drops a menu down under itself");
-      eq([...pop.querySelectorAll("[role=menuitem]")].map(b => b.textContent), ["With presenter window", "Full screen in this tab", "Count down to the start…"],
-        "it offers the presenter window, the slides over this tab (#515) and the countdown (#486); ▶ Present is beside it");
+      eq([...pop.querySelectorAll("[role=menuitem]")].map(b => b.textContent), ["With presenter window", "Full screen in this tab", "Count down to the start…", "Save as Impress file (.odp)"],
+        "it offers the presenter window, the slides over this tab (#515), the countdown (#486) and the deck as a file (#543); ▶ Present is beside it");
       eq(more.getAttribute("aria-expanded"), "true", "▾ says it is open");
       document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
       await settle();

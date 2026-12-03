@@ -3,6 +3,57 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.241.0#543": `
+    cap | Save a talk as an Impress file
+    say | Present ▾ now saves the whole talk as a file for LibreOffice Impress.
+    # Examples here (harbour festival, ferry, lanterns, volunteers) are used by
+    # no other animation. The stage is 190px: at most 6 lines at once.
+    # Every press comes right after a callout on that same part.
+    + pg col
+    + hd row > pg
+    + h h > hd | Harbour festival
+    + pr btn > hd | ▶ Present
+    + mo btn > hd | ▾
+    + l1 ln > pg | Ferry times
+    + l2 ln > pg | Lanterns at dusk
+    + l3 ln > pg | Thank the volunteers
+    w 1500
+    o o mo below
+    w 1500
+    o o mo below | ▾ opens the options for presenting
+    w 3600
+    p mo
+    - o
+    - l1
+    - l2
+    - l3
+    + m menu > pg
+    + i1 item > m | With presenter window
+    + i2 item > m | Full screen in this tab
+    + i3 item > m | Count down to the start…
+    + i4 item > m | Save as Impress file (.odp)
+    w 1200
+    o o i4 right
+    w 1500
+    o o i4 right | New: the whole talk as a file
+    w 4200
+    p i4
+    - o
+    - m
+    + cd card > pg
+    + c1 h > cd | Saved: Harbour festival.odp
+    + c2 quiet > cd | 4 slides, in your downloads.
+    w 1500
+    o o cd below
+    w 1500
+    o o cd below | A tab of its own writes it, then says what it saved
+    w 4500
+    - o
+    say | Open it in Impress: each click lights what it lights here, and the words stay words you can edit.
+    w 1500
+    o o c1 below | Your notes come along as speaker notes
+    w 4800
+    - o`,
   "1.240.0#274": `
     cap | Copy a line with every line below it
     say | A line with lines under it can now be copied whole, from its ☰ menu.

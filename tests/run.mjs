@@ -52,6 +52,11 @@ try {
   if (!only || importTest.toLowerCase().includes(only.toLowerCase())) {
     results.push(await importerTest(importTest));
   }
+  /* The exporter is its own page too (#543); its pure half is run here. */
+  const exportTest = "#543 the exporter writes an .odp: text, clicks, transitions, hidden slides, notes and its font, in a valid zip";
+  if (!only || exportTest.toLowerCase().includes(only.toLowerCase())) {
+    results.push(await exporterTest(exportTest));
+  }
   const serveTest = "#228 serve.py answers an unchanged app with 304, and gzips it";
   if (!only || serveTest.toLowerCase().includes(only.toLowerCase())) {
     results.push(await serveCacheTest(serveTest));
@@ -167,6 +172,76 @@ async function serviceWorkerTest(name) {
     if (await r.text() !== "kept copy") return {name, ok: false, error: "answered with something other than the kept copy"};
     if (!timers.some(ms => ms >= 1000 && ms <= 5000)) return {name, ok: false, error: "no 1-5 s limit on the network: " + timers.join(", ")};
     if (!waited) return {name, ok: false, error: "the download is not kept alive to update the copy"};
+    return {name, ok: true};
+  } catch (e) { return {name, ok: false, error: String(e && e.stack || e)}; }
+}
+
+async function exporterTest(name, file = join(ROOT, "GroupToDo-Exporter.html")) {
+  const {runInNewContext} = await import("node:vm");
+  const zlib = await import("node:zlib");
+  try {
+    const page = readFileSync(file, "utf-8");
+    const src = page.split("<script>")[1].split("/* ---------- the page")[0] + ";this.E = {odpBytes};";
+    const box = {TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer, Date};
+    runInNewContext(src, box);
+    const noto = JSON.parse(page.match(/const NOTO = (\{[\s\S]*?\});/)[1]);
+    if (!noto["NotoSans-Regular.ttf"] || !noto["NotoSans-Bold.ttf"]) return {name, ok: false, error: "Noto Sans regular and bold are not in the page"};
+    const fonts = Object.fromEntries(Object.entries(noto).map(([k, v]) => [k, new Uint8Array(zlib.inflateRawSync(Buffer.from(v, "base64")))]));
+    const run = (s, more = {}) => ({s, b: false, i: false, u: false, st: false, c: "#ffffff", ca: 1, px: 54, f: "", bg: null, ...more});
+    const text = (s, show, more = {}) => ({t: "text", part: "b1", x: 100, y: 100, w: 600, h: 70, align: "start", lh: 70, list: null, rot: 0, paras: [[run(s)]], show, ...more});
+    const deck = {title: "A talk", w: 1920, h: 1080, font: "Noto Sans", bg: "rgb(0, 0, 0)", ink: "rgb(255, 255, 255)", pics: [], left: 2, broken: 0, slides: [
+      {title: "A talk", move: "", hidden: false, clicks: 0, notes: "", missing: 0, shapes: [text("A talk", [1])]},
+      {title: "Points", move: "rise", hidden: false, clicks: 2, notes: "Say it plainly.", missing: 1, shapes: [
+        text("Points", [1, 1, 1]),
+        text("First & <one>", [0, 1, 0.4], {list: {ch: "•", ind: 59, c: "#ffffff", px: 54}}),
+        {t: "rect", part: "b2", x: 10, y: 10, w: 300, h: 200, fill: {c: "#2f6bc4", a: 1}, grad: null, r: 8, poly: null, line: null, show: [0, 0, 1]}]},
+      {title: "Inside", move: "zoomin", hidden: false, clicks: 0, notes: "", missing: 0, shapes: [text("Inside", [1])]},
+      {title: "Back up", move: "down", hidden: true, clicks: 0, notes: "", missing: 0, shapes: [text("Back up", [1])]}]};
+    const deflate = async b => new Uint8Array(zlib.deflateRawSync(b));
+    const {chunks, report} = await box.E.odpBytes(deck, fonts, s => new Uint8Array(Buffer.from(s, "base64")), deflate);
+    const zip = Buffer.concat(chunks.map(c => Buffer.from(c)));
+    // Read the zip back the way any unzip does: the central directory, then each entry.
+    const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    const count = zip.readUInt16LE(end + 10);
+    let at = zip.readUInt32LE(end + 16);
+    const files = new Map(), order = [];
+    for (let i = 0; i < count; i++) {
+      const method = zip.readUInt16LE(at + 10), crc = zip.readUInt32LE(at + 16), size = zip.readUInt32LE(at + 20);
+      const nameLen = zip.readUInt16LE(at + 28), off = zip.readUInt32LE(at + 42);
+      const fname = zip.toString("utf-8", at + 46, at + 46 + nameLen);
+      const data = zip.subarray(off + 30 + zip.readUInt16LE(off + 26) + zip.readUInt16LE(off + 28), off + 30 + zip.readUInt16LE(off + 26) + zip.readUInt16LE(off + 28) + size);
+      const raw = method === 8 ? zlib.inflateRawSync(data) : data;
+      if (zlib.crc32 && zlib.crc32(raw) !== crc) return {name, ok: false, error: fname + ": its checksum is wrong"};
+      files.set(fname, {raw, method}); order.push(fname);
+      at += 46 + nameLen + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+    }
+    if (order[0] !== "mimetype" || files.get("mimetype").method !== 0 || files.get("mimetype").raw.toString() !== "application/vnd.oasis.opendocument.presentation")
+      return {name, ok: false, error: "ODF wants mimetype first, stored as it is; got " + order[0]};
+    const content = files.get("content.xml")?.raw.toString() || "", styles = files.get("styles.xml")?.raw.toString() || "";
+    const manifest = files.get("META-INF/manifest.xml")?.raw.toString() || "";
+    const want = [
+      [content, "First &amp; &lt;one&gt;", "words are written safely"],
+      [content, 'text:bullet-char="•"', "a bullet keeps its bullet"],
+      [content, 'presentation:preset-id="ooo-entrance-fade-in"', "a bullet fades in on its click"],
+      [content, 'presentation:preset-id="ooo-emphasis-transparency"', "the one before is dimmed on the next click"],
+      [content, 'smil:attributeName="opacity" smil:to="0.4"', "dimmed as far as the talk dims it"],
+      [content, 'smil:type="pushWipe" smil:subtype="fromBottom"', "the next slide comes up from below (Push)"],
+      [content, 'smil:type="irisWipe"', "into a bullet's lines, the nearest Impress has: Box"],
+      [content, 'presentation:visibility="hidden"', "a hidden slide is hidden in Impress"],
+      [content, "Say it plainly.", "the slide's notes are its speaker notes"],
+      [content, "was not found", "a picture not found is said in that slide's notes"],
+      [content, 'style:font-name="Noto Sans"', "the words are in Noto Sans"],
+      [content, 'svg:font-face-uri xlink:href="Fonts/NotoSans-Regular.ttf"', "Noto Sans is carried in the file"],
+      [styles, 'fo:page-width="28cm"', "a 16:9 page"],
+      [styles, 'draw:fill-color="#000000"', "the slide's background is on the master slide"],
+      [manifest, 'manifest:full-path="Fonts/NotoSans-Bold.ttf"', "the font files are listed"],
+    ];
+    for (const [hay, needle, what] of want) if (!hay.includes(needle)) return {name, ok: false, error: what + ": no " + needle};
+    if (!files.has("Fonts/NotoSans-Regular.ttf") || !files.has("Fonts/NotoSans-Bold.ttf")) return {name, ok: false, error: "the font files are not in the zip"};
+    const clicks = content.split('<anim:par smil:begin="next">').length - 1;
+    if (clicks !== 2) return {name, ok: false, error: "the slide with two clicks has " + clicks};
+    if (!report.some(r => /2 hidden bullets/.test(r)) || !report.some(r => /Slide 2: a picture not found/.test(r)))
+      return {name, ok: false, error: "the report after saving says " + JSON.stringify(report)};
     return {name, ok: true};
   } catch (e) { return {name, ok: false, error: String(e && e.stack || e)}; }
 }

@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.241.0 - 2026-12-03
+
+- Present a page: ▾ › Save as Impress file (.odp) saves the whole talk as a
+  file for LibreOffice Impress (#543). Titles, bullets and tables stay words
+  you can edit; boxes stay boxes; charts and drawings come as pictures. Each
+  click lights and dims what it does in the talk, and slides come in as they
+  do here, by Impress's nearest transition. A hidden line with lines of its
+  own is a hidden slide; your notes are the speaker notes. The file carries
+  Noto Sans. GroupToDo-Exporter.html, next to the app, writes it.
+
 ## 1.240.2 - 2026-11-30
 
 - Settings: dates are in the app's language, not the browser's. English on a

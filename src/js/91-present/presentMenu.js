@@ -25,6 +25,12 @@ function presentMenu(path, root = null, anchor = null) {
     onclick: () => { close(); openPresentWait(path); },
     onkeydown: e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); anchor.focus(); } }},
     "Count down to the start…"));
+  // The deck as a file for LibreOffice Impress (#543).
+  menu.append(el("hr", {role: "separator"}));
+  menu.append(el("button", {role: "menuitem", title: "The whole deck as a file you can open in LibreOffice Impress",
+    onclick: () => { close(); slideExport(path, root); },
+    onkeydown: e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); anchor.focus(); } }},
+    "Save as Impress file (.odp)"));
   wrap.append(menu);
   anchor.setAttribute("aria-expanded", "true");
   document.addEventListener("click", away, true);

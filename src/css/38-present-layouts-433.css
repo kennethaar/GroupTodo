@@ -78,7 +78,8 @@
 :is(#deck,#deckpeek) .cards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.8em;height:100%;align-content:center}
 :is(#deck,#deckpeek) .lay-split .cards{grid-auto-rows:minmax(50%,auto)}
 :is(#deck,#deckpeek) .lay-quadrant .cards{grid-auto-rows:1fr;align-content:stretch}
-:is(#deck,#deckpeek) .card{min-width:0;padding:.6em .8em;border-radius:.4em;overflow-wrap:anywhere;
+/* A card is a tint of the slide's own colours (#544), never the app's card: that one is white in Paper and Linen, under white words. */
+:is(#deck,#deckpeek) .card{min-width:0;padding:.6em .8em;border-radius:.4em;overflow-wrap:anywhere;background:color-mix(in srgb,var(--slide-ink) 12%,var(--slide-bg));
   border:.08em solid color-mix(in srgb,var(--slide-ink) 35%,transparent);border-top:.25em solid var(--slide-accent)}
 :is(#deck,#deckpeek) .phead{font-weight:700;margin-bottom:.3em}
 :is(#deck,#deckpeek) .card ul{margin:0;padding-left:1.1em}
