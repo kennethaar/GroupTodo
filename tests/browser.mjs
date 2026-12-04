@@ -145,13 +145,17 @@ export async function openDemo({width = 1400, height = 900} = {}) {
     let seq = 0;
     const waiting = new Map();
     const pageErrors = [];
+    const listeners = new Map();   // CDP event name -> handlers, from on()
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data);
       if (m.id && waiting.has(m.id)) {
         const {ok, bad} = waiting.get(m.id);
         waiting.delete(m.id);
         m.error ? bad(new Error(m.error.message)) : ok(m.result);
-      } else if (m.method === "Runtime.exceptionThrown") {
+      } else if (m.method && listeners.has(m.method)) {
+        for (const fn of listeners.get(m.method)) fn(m.params);
+      }
+      if (m.method === "Runtime.exceptionThrown") {
         const d = m.params.exceptionDetails;
         pageErrors.push((d.exception && d.exception.description) || d.text);
       }
@@ -182,7 +186,9 @@ export async function openDemo({width = 1400, height = 900} = {}) {
       try { ready = await evaluate("typeof INIT_DONE !== 'undefined' && INIT_DONE && V.loaded"); } catch { /* still loading */ }
     }
     if (!ready) throw new Error("the app did not finish starting\n" + pageErrors.join("\n"));
-    return {evaluate, cdp, pageErrors, close};
+    // Hear a CDP event, such as Runtime.bindingCalled.
+    const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
+    return {evaluate, cdp, on, pageErrors, close};
   } catch (e) {
     await close();
     throw e;

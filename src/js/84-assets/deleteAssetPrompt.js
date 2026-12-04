@@ -26,6 +26,9 @@ function deleteAssetPrompt(path, b) {
     try { await V.backend.delAsset(asset); }
     catch (e) { notify("Could not delete " + nameOf(asset) + ": " + (e.message || e), "warn"); return; }
     const key = (V.space || "") + "|" + asset;
+    // Its words go with it (#546).
+    ATTACH_TEXT.delete(key);
+    try { await V.backend.delAsset(attachTextPath(asset)); } catch (_) { /* it had none */ }
     const url = ASSET_URLS.get(key);
     if (url) { try { URL.revokeObjectURL(url); } catch (_) {} ASSET_URLS.delete(key); }
     const link = new RegExp("!?\\[[^\\]]*\\]\\(" + asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\)", "g");

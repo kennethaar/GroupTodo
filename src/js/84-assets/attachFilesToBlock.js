@@ -52,7 +52,11 @@ async function attachFilesToBlock(path, b, files, txt) {
              Math.round(assetMax() / 1024 / 1024) + " MB, so it stays where it is.", "warn");
       continue;
     }
-    try { marks.push(assetMarkdown(f, await saveAsset(f))); }
+    try {
+      const asset = await saveAsset(f);
+      marks.push(assetMarkdown(f, asset));
+      saveAttachText(asset, f);   // its words, for Search (#546); not waited for
+    }
     catch (e) { notify("Could not save " + (f.name || "that file") + ": " + (e.message || e), "warn"); }
   }
   if (!marks.length) {

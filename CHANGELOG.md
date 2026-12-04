@@ -5,6 +5,18 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.244.0 - 2026-12-04
+
+- Search: words inside attached files are found too (#546). A line is a
+  hit when its files have the words, and under it you see which file and
+  the words around the find, marked. Text, Word, LibreOffice, PowerPoint,
+  Excel and PDF files are read once, when attached; files attached before
+  are read the first time you search. The words are kept beside each file,
+  in assets/.text, so they sync with the vault. A PDF is read in a tab of
+  its own, GroupToDo-PdfText.html next to the app, as the Exporter is: while
+  PDFs wait, a quiet line under the search box says how many, and Read them
+  reads them all and closes the tab.
+
 ## 1.243.0 - 2026-12-03
 
 - Search: a line with most of the words you typed, but not all, is no

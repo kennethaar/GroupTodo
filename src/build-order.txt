@@ -678,6 +678,15 @@ js/84-assets/vars-ASSET_DIR.js
 js/84-assets/assetStamp.js
 js/84-assets/assetFileName.js
 js/84-assets/saveAsset.js
+js/84-assets/vars-ATTACH_TEXT.js
+js/84-assets/attachTextPath.js
+js/84-assets/attachedFiles.js
+js/84-assets/unzipTexts.js
+js/84-assets/xmlWords.js
+js/84-assets/readAttachText.js
+js/84-assets/saveAttachText.js
+js/84-assets/attachTextLoad.js
+js/84-assets/readPdfsInTab.js
 js/84-assets/vars-PHOTO_MAX_PX.js
 js/84-assets/shrinkPhoto.js
 js/84-assets/vars-assetMarkdown.js
@@ -2501,6 +2510,7 @@ js/110-views/wordScore.js
 js/110-views/searchScore.js
 js/110-views/searchFound.js
 js/110-views/searchMark.js
+js/110-views/searchExcerpt.js
 js/110-views/searchHits.js
 js/110-views/vars-SEARCH_KEEP.js
 js/110-views/placeName.js

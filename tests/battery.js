@@ -662,6 +662,121 @@ var GTD_TEST = (() => {
       ok(s.length === 1 && s[0].rows.length === 2, "one word: " + JSON.stringify(s));
     } finally { V.pages.delete(path); go("today"); }
   });
+  /* #546: a zip as Word, LibreOffice and PowerPoint write them (deflated),
+     and a one-page PDF with a text layer, made here so no fixture file is needed. */
+  const zip546 = async files => {
+    const crc = b => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; } return ~c >>> 0; };
+    const parts = [], dir = [];
+    let at = 0;
+    for (const [name, text] of Object.entries(files)) {
+      const raw = new TextEncoder().encode(text), nm = new TextEncoder().encode(name);
+      const packed = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+      const head = (sig, extra) => { const h = new DataView(new ArrayBuffer(extra)); h.setUint32(0, sig, true); return h; };
+      const l = head(0x04034b50, 30);
+      l.setUint16(4, 20, true); l.setUint16(8, 8, true); l.setUint32(14, crc(raw), true);
+      l.setUint32(18, packed.length, true); l.setUint32(22, raw.length, true); l.setUint16(26, nm.length, true);
+      const c = head(0x02014b50, 46);
+      c.setUint16(6, 20, true); c.setUint16(10, 8, true); c.setUint32(16, crc(raw), true);
+      c.setUint32(20, packed.length, true); c.setUint32(24, raw.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, at, true);
+      parts.push(l.buffer, nm, packed); dir.push(c.buffer, nm);
+      at += 30 + nm.length + packed.length;
+    }
+    const size = dir.reduce((n, p) => n + (p.byteLength ?? p.length), 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, dir.length / 2, true); e.setUint16(10, dir.length / 2, true);
+    e.setUint32(12, size, true); e.setUint32(16, at, true);
+    return new Blob([...parts, ...dir, e.buffer]);
+  };
+  const pdf546 = words => {
+    const stream = "BT /F1 12 Tf 72 700 Td (" + words + ") Tj ET";
+    const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+      "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+    let out = "%PDF-1.4\n";
+    const offs = objs.map((o, i) => { const at = out.length; out += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; return at; });
+    const x = out.length;
+    out += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n" + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+    out += "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + x + "\n%%EOF";
+    return new Blob([out], {type: "application/pdf"});
+  };
+  const until546 = async cond => { for (let i = 0; i < 300 && !(await cond()); i++) await new Promise(r => setTimeout(r, 20)); };
+  test("#546 the words of Word, LibreOffice, PowerPoint, Excel and plain-text files are read, a paragraph apart", async () => {
+    const cases = [
+      ["a.docx", {"word/document.xml": "<w:document><w:body><w:p><w:r><w:t>Gravel for the</w:t></w:r><w:r><w:t xml:space=\"preserve\"> driveway.</w:t></w:r></w:p><w:p><w:r><w:t>Weeds &amp; moss</w:t></w:r></w:p></w:body></w:document>"}],
+      ["a.odt", {"mimetype": "application/vnd.oasis.opendocument.text", "content.xml": "<office:document-content><office:body><text:p>Gravel for the driveway.</text:p><text:p>Weeds &amp; moss</text:p></office:body></office:document-content>"}],
+      ["a.pptx", {"ppt/slides/slide2.xml": "<p:sld><a:p><a:r><a:t>Weeds &amp; moss</a:t></a:r></a:p></p:sld>", "ppt/slides/slide1.xml": "<p:sld><a:p><a:r><a:t>Gravel for the driveway.</a:t></a:r></a:p></p:sld>"}],
+      ["a.xlsx", {"xl/sharedStrings.xml": "<sst><si><t>Gravel for the driveway.</t></si><si><t>Weeds &amp; moss</t></si></sst>"}],
+    ];
+    for (const [name, files] of cases) {
+      const text = await readAttachText(await zip546(files), name);
+      ok(/Gravel for the driveway\.\s+Weeds & moss/.test(text || ""), name + ": " + JSON.stringify(text));
+    }
+    eq(await readAttachText(new Blob(["Gravel for the driveway.\nWeeds & moss"]), "a.md"), "Gravel for the driveway.\nWeeds & moss");
+    // A picture has no words to read: nothing, and nothing to try again.
+    eq(await readAttachText(new Blob([new Uint8Array([137, 80, 78, 71])]), "a.png"), "");
+  });
+  test("#546 a file attached to a line is read into assets/.text, out of every file list, and Search finds the line by it, the file named in an excerpt", async () => {
+    const path = scratchProject("attach text", [["TODO", "Compare the quotes"]]);
+    const b = getPage(path).blocks[0];
+    try {
+      await attachFilesToBlock(path, b, [new File([await zip546({"word/document.xml": "<w:p><w:r><w:t>Scaffolding for three weeks.</w:t></w:r></w:p><w:p><w:r><w:t>A deposit of thirty percent.</w:t></w:r></w:p>"})], "Quote.docx")]);
+      const asset = assetPathsOf(b)[0];
+      ok(asset, "the file is not on the line");
+      eq(attachTextPath(asset), "assets/.text/" + asset.slice("assets/".length) + ".txt");
+      await until546(async () => await V.backend.getAsset(attachTextPath(asset)));
+      const side = await V.backend.getAsset(attachTextPath(asset));
+      ok(side && /three weeks\.\s+A deposit/.test(await side.text()), "no text beside the file");
+      ok(!(await V.backend.assetsIn("assets")).some(n => n.startsWith(".")), "the text shows among the files");
+      go("search", {searchDraft: "scaffolding deposit", query: "scaffolding deposit"});
+      await settle();
+      const hit = [...content().querySelectorAll(".dash-item")].find(r => /Compare the quotes/.test(r.textContent));
+      ok(hit, "the line is not found by its file's words");
+      const ex = hit.querySelector(".ex");
+      ok(ex && /Quote\.docx/.test(ex.textContent), "no excerpt naming the file: " + (ex && ex.textContent));
+      eq([...ex.querySelectorAll("mark")].map(m => m.textContent.toLowerCase()).sort().join(), "deposit,scaffolding");
+      // A line found by its own words has no excerpt.
+      go("search", {searchDraft: "compare quotes", query: "compare quotes"});
+      await settle();
+      const own = [...content().querySelectorAll(".dash-item")].find(r => /Compare the quotes/.test(r.textContent));
+      ok(own && !own.querySelector(".ex"), "an excerpt on a line found by its own words");
+    } finally { V.pages.delete(path); go("today"); }
+  });
+  test("#546 a file attached before is read when Search opens; a PDF waits, said under the box, until Read them reads it in GroupToDo-PdfText.html's tab", async () => {
+    const asset = "assets/test-546-invoice.pdf";
+    await V.backend.putAsset(asset, pdf546("Chimney flashing replaced"));
+    const path = scratchProject("attach text old", [["TODO", "Pay the roofer [invoice.pdf](" + asset + ")"]]);
+    const old = "assets/test-546-old.md";
+    await V.backend.putAsset(old, new Blob(["Gutter brackets ordered"]));
+    const path2 = scratchProject("attach text older", [["", "Hardware list [old.md](" + old + ")"]]);
+    const was = PDF_TEXT_PAGE;
+    const hits = re => [...content().querySelectorAll(".dash-item")].filter(r => re.test(r.textContent));
+    const line = () => content().querySelector(".search-wait");
+    try {
+      // The demo is docs/demo.html: the page is one folder up.
+      PDF_TEXT_PAGE = "../" + PDF_TEXT_PAGE_NAME;
+      go("search", {searchDraft: "gutter brackets", query: "gutter brackets"});
+      await attachTextLoad();
+      await settle();
+      eq(hits(/Hardware list/).length, 1, "a text file attached before is not read");
+      ok(line() && /1 PDF is not searched yet/.test(line().textContent), "no word of the PDF waiting: " + (line() && line().textContent));
+      ok(!(await V.backend.getAsset(attachTextPath(asset))), "a PDF not read was marked as read");
+      go("search", {searchDraft: "chimney flashing", query: "chimney flashing"});
+      await settle();
+      eq(hits(/Pay the roofer/).length, 0);
+      // A tab opens only from a person's click: run.mjs makes one with the mouse.
+      const read = [...line().querySelectorAll("button")].find(b => /Read it/.test(b.textContent));
+      read.scrollIntoView({block: "center"});
+      const r = read.getBoundingClientRect();
+      ok(typeof gtdRealClick === "function", "run.mjs gives no gtdRealClick");
+      gtdRealClick(JSON.stringify({x: r.left + r.width / 2, y: r.top + r.height / 2}));
+      await until546(() => hits(/Pay the roofer/).length > 0);
+      ok(hits(/Pay the roofer/).length === 1 && /invoice\.pdf/.test(hits(/Pay the roofer/)[0].querySelector(".ex")?.textContent || ""), "the PDF was not read");
+      ok(!line(), "still says a PDF waits");
+      const side = await V.backend.getAsset(attachTextPath(asset));
+      ok(side && /Chimney flashing/.test(await side.text()), "the PDF's words are not kept beside it");
+    } finally { PDF_TEXT_PAGE = was; V.pages.delete(path); V.pages.delete(path2); go("today"); }
+  });
   test("#316 #319 the late badge, the @context pill and accent text reach AA in Paper, Linen, Ink and Night", async () => {
     const root = document.documentElement, keep = ["data-theme", "data-light", "data-dark"].map(a => [a, root.getAttribute(a)]);
     const rgb = s => {
@@ -15396,6 +15511,7 @@ var GTD_TEST = (() => {
   test("#391 Delete asset on the line menu warns, then deletes the file and its link on that line", async () => {
     const asset = "assets/test-391-plan.png";
     await V.backend.putAsset(asset, new Blob([new Uint8Array([137, 80, 78, 71])], {type: "image/png"}));
+    await V.backend.putAsset(attachTextPath(asset), new Blob(["words of the plan"]));   // #546
     const path = scratchProject("delete asset", [["TODO", "Look at ![plan.png](" + asset + ") today"], ["TODO", "Buy paint"]]);
     const other = scratchProject("delete asset elsewhere", [["", "Also ![plan.png](" + asset + ")"]]);
     const page = getPage(path), block = page.blocks[0];
@@ -15418,6 +15534,7 @@ var GTD_TEST = (() => {
       go.click();
       for (let i = 0; i < 20 && await V.backend.getAsset(asset); i++) await settle();
       ok(!(await V.backend.getAsset(asset)), "the file is still there");
+      ok(!(await V.backend.getAsset(attachTextPath(asset))), "the file's words for Search are still there (#546)");
       ok(!block.title.includes(asset), "the line still links the deleted file");
       has(block.title, "Look at", "the line lost its words");
       has(getPage(other).blocks[0].title, asset, "a link on another line was rewritten");

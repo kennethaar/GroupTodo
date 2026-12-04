@@ -164,6 +164,12 @@
   .dash-item .p{order:3;flex-basis:100%;max-width:none;padding-left:0}
 }
 .dash-item .p.where{font-family:inherit}
+/* A hit found in a file on the line (#546): which file, and a few of its words, on a line of their own. */
+.dash-item.has-ex{flex-wrap:wrap;row-gap:2px}
+.dash-item .ex{order:5;flex-basis:100%;font-size:12px;color:var(--fg2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-item .ex-f{color:var(--fg3)}
+/* PDFs not read yet, under the search box (#546). */
+.search-wait{margin:-6px 0 10px;font-size:13px;color:var(--fg3)}
 .dash-item .fix{margin-left:auto;font-size:11px;color:var(--accent);flex:none}
 
 .listblurb{color:var(--fg3);font-size:12.5px;line-height:1.5;padding:10px 16px 2px}

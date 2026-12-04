@@ -272,7 +272,11 @@ Use one clear control per action.
 
 ## Technical constraints
 
-1. No external runtime dependencies.
+1. No external runtime dependencies. One exception: a companion file kept in
+   this repo next to `grouptodo.html`, loaded only when its feature is used,
+   with the app working without it (`GroupToDo-Importer.html`,
+   `GroupToDo-Exporter.html`, `GroupToDo-PdfText.html`, built by
+   `docs/build-pdf-text.mjs` from a pinned, checksummed pdf.js).
 2. Preserve compatibility with existing vaults.
 3. Maintain WCAG AA across Paper, Linen, Ink and Night.
 4. Prefer existing CSS variables and `color-mix(in srgb, ...)`.

@@ -25,7 +25,18 @@ let exitCode = 1;
 let app = null;
 try {
   app = await openDemo();
-  const {evaluate, pageErrors} = app;
+  const {evaluate, pageErrors, cdp, on} = app;
+  /* A person's click, for the one thing a test's .click() cannot do: open a
+     tab (#546, GroupToDo-PdfText.html). The browser blocks a pop-up that no
+     real click asked for, so a test calls gtdRealClick('{"x":..,"y":..}') and
+     the click comes in through the mouse, as a person's would. */
+  await cdp("Runtime.addBinding", {name: "gtdRealClick"});
+  on("Runtime.bindingCalled", async p => {
+    if (p.name !== "gtdRealClick") return;
+    const {x, y} = JSON.parse(p.payload);
+    for (const type of ["mousePressed", "mouseReleased"])
+      await cdp("Input.dispatchMouseEvent", {type, x, y, button: "left", clickCount: 1});
+  });
   const bootErrors = pageErrors.splice(0);
 
   const battery = readFileSync(join(HERE, "battery.js"), "utf-8");

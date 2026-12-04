@@ -3,6 +3,75 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.244.0#546": `
+    cap | Search inside attached files
+    say | A word that is only in a file on a line now finds the line.
+    # Examples here (heating engineer, boiler pressure, service report,
+    # November) are used by no other animation. The stage is 190px: at most
+    # 6 lines at once. Every press comes right after a callout on that part.
+    + pg col
+    + h h > pg | Flat upkeep
+    + l1 ln task > pg
+    + l1a > l1 | Call the heating engineer
+    + l1b link > l1 | 📎 Service report.pdf
+    w 1200
+    o o l1b right
+    w 1200
+    o o l1b right | The file says the boiler pressure dropped
+    w 3800
+    - o
+    k /
+    w 900
+    k
+    - h
+    - l1
+    + f field > pg
+    ty f | boiler pressure
+    w 600
+    k Enter
+    w 700
+    k
+    + wl row > pg
+    s wl | font-size:12px;gap:4px
+    + wla quiet > wl | 1 PDF is not searched yet.
+    + rb link > wl | Read it
+    + h1 quiet > pg | RESULTS  0
+    + e1 quiet > pg | No line has every word.
+    w 1200
+    o o rb right
+    w 1200
+    o o rb right | A PDF is read in a tab of its own, once
+    w 4000
+    p rb
+    - o
+    - wl
+    - h1
+    - e1
+    + tb card > pg
+    + tb1 h > tb | Reading PDFs for Search
+    + tb2 quiet > tb | Reading Service report.pdf (1 of 1)…
+    w 1800
+    t tb1 | Done
+    t tb2 | 1 PDF read. Search finds its words now.
+    w 1800
+    - tb
+    + h1 quiet > pg | RESULTS  1
+    + r1 ln task > pg | Call the heating engineer
+    + x1 row > pg
+    s x1 | margin-left:24px;font-size:12px;gap:4px
+    + x1a quiet > x1 | 📎 Service report.pdf ·
+    + x1b > x1 | …the
+    + x1c mark > x1 | boiler
+    + x1d mark > x1 | pressure
+    + x1e > x1 | dropped twice in November…
+    w 1200
+    o o x1 below
+    w 1500
+    o o x1 below | New: which file, and its words around the find
+    w 4500
+    - o
+    say | Text, Word, LibreOffice, PowerPoint and Excel files are read when attached; PDFs when you say Read.
+    w 4500`,
   "1.243.0#545": `
     cap | Close matches in Search
     say | Search no longer leaves out a line that lacks one of your words.
@@ -611,126 +680,5 @@ const NEWS_ANIM = {
     w 1500
     o o lt right | What the last answer did, and Undo
     w 4500
-    - o`,
-  "1.233.0#540": `
-    cap | Getting started: learn each page by using it
-    say | Getting started sits at the foot of the sidebar: a short list of first jobs.
-    # Examples here (piano tuner) are used by no other animation.
-    # The stage is 190px: at most 6 lines at once. Every press comes right
-    # after a callout on the same button, and the way from page to page is shown.
-    + pg col
-    + lb btn > pg | Getting started · 0 of 10
-    s lb | align-self:flex-start
-    w 1500
-    o o lb right
-    w 1500
-    o o lb right | 10 first jobs. Click to see them
-    w 4200
-    p lb
-    - o
-    - lb
-    say | One job for each page. Each one ticks itself when you do it.
-    + h h > pg | Getting started
-    + i ln box > pg | Bring notes from another app
-    + io btn > i | Open
-    + ix btn > i | ✕
-    + a ln box > pg | Write a line and press Enter
-    + ag btn > a | Go
-    + b ln box > pg | Tick an action off
-    + bg btn > b | Go
-    + c ln box > pg | Chase one: ask for an update
-    + cg btn > c | Go
-    w 1500
-    o o i right
-    w 1500
-    o o i right | First, if you have notes in another app. ✕ if not
-    w 5100
-    o o a+ag right
-    w 1500
-    o o a+ag right | Go opens the page where the job is done
-    w 4800
-    p ag
-    - o
-    - h
-    - i
-    - a
-    - b
-    - c
-    say | The first time you open a page, it offers to show you round.
-    + dn h > pg | ‹  Monday 7 December  ›
-    + rq quiet > pg | This is your Journal. Due tasks are on top. Write your day below.
-    + rr row > pg
-    + rn btn > rr | Not now
-    + rs btn pri > rr | Show me round (3 parts)
-    w 1500
-    o o rs below
-    w 1500
-    o o rs below | Lights up the page's parts, one at a time
-    w 4500
-    p rs
-    - o
-    - rq
-    - rr
-    + du chip > pg | Due 2 · late 1
-    s du | align-self:flex-start
-    + jh quiet > pg | Work
-    w 900
-    o o dn below
-    w 1500
-    o o dn below | 1 of 3 · The day. Step back or forward, or tap the date.
-    w 5100
-    o o du right
-    w 1500
-    o o du right | 2 of 3 · Due and late: open, done and late counts.
-    w 5100
-    o o jh right
-    w 1500
-    o o jh right | 3 of 3 · One journal per area.
-    w 4200
-    - o
-    say | Now the job itself: write a line and press Enter.
-    + l1 ln > pg
-    ty l1 | Book the piano tuner
-    k Enter
-    w 700
-    k
-    + l2 ln > pg
-    + lb btn > pg | Getting started · 1 of 10
-    s lb | align-self:flex-start;margin-top:6px
-    w 1200
-    o o lb right
-    w 1500
-    o o lb right | Counted: 1 of 10. Open the list again
-    w 4500
-    p lb
-    - o
-    - dn
-    - du
-    - jh
-    - l1
-    - l2
-    - lb
-    say | Write a line is ticked. Nothing to press. The next job is waiting.
-    + h h > pg | Getting started
-    + i ln box > pg | Bring notes from another app
-    + io btn > i | Open
-    + ix btn > i | ✕
-    + a ln box done > pg | Write a line and press Enter
-    + ad quiet > a | Done · Journal
-    s ad | text-decoration:none;display:inline-block;margin-left:8px
-    + b ln box > pg | Tick an action off
-    + bg btn > b | Go
-    + sec quiet > pg | Lines inside lines
-    + r1 ln box > pg | Tab puts a line under the one above
-    + r1s btn > r1 | Show
-    w 1500
-    o o a right
-    w 1500
-    o o a right | Done when you did it, and it says where
-    w 4500
-    o o sec+r1 right
-    w 1500
-    o o sec+r1 right | The four outline rules. Show plays each on its page
-    w 5400
     - o`,
 };
