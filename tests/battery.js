@@ -628,6 +628,40 @@ var GTD_TEST = (() => {
     const hit = [...content().querySelectorAll(".dash-item")].find(i => /@computer/.test(i.textContent));
     ok(hit && !hit.querySelector(".chip.ctx"), "a hit says its context twice");
   });
+  test("#545 a line with most of the words is a close match under the results, its words marked, never a dead end", async () => {
+    const path = "pages/Allotment.md";
+    V.pages.set(path, {props: {title: "Allotment"}, blocks: [
+      newBlock({title: "Order the glimmer turnip seeds"}),
+      newBlock({title: "The turnip crop failed again"}),
+      newBlock({title: "Mend the shed door"})]});
+    const sections = () => [...content().querySelectorAll(".section")].map(s => ({
+      head: s.querySelector("h3").textContent,
+      rows: [...s.querySelectorAll(".dash-item")].map(r => r.textContent),
+      marks: [...s.querySelectorAll(".dash-item mark")].map(m => m.textContent.toLowerCase())}));
+    try {
+      go("search", {searchDraft: "glimmer turnip", query: "glimmer turnip"});
+      await settle();
+      let s = sections();
+      eq(s.length, 2, "sections: " + s.map(x => x.head));
+      ok(/^Results/.test(s[0].head) && s[0].rows.length === 1 && /glimmer turnip seeds/.test(s[0].rows[0]), "results: " + s[0].rows);
+      ok(/^Close matches/.test(s[1].head) && s[1].rows.length === 1 && /crop failed/.test(s[1].rows[0]), "close: " + s[1].rows);
+      eq(s[1].marks.join(), "turnip");
+      ok(s[0].marks.includes("glimmer") && s[0].marks.includes("turnip"), "results marks: " + s[0].marks);
+      // No line has all three: the results say so in a line, the close matches still show.
+      go("search", {searchDraft: "glimmer turnip bucket", query: "glimmer turnip bucket"});
+      await settle();
+      s = sections();
+      eq(s[0].rows.length, 0);
+      has(s[0].head + content().querySelector(".section .empty")?.textContent, "No line has every word");
+      // At least half the words: two of three, never one of three.
+      ok(s[1].rows.length === 1 && /glimmer turnip seeds/.test(s[1].rows[0]), "close of three: " + s[1].rows);
+      // One word: as before, no close matches.
+      go("search", {searchDraft: "turnip", query: "turnip"});
+      await settle();
+      s = sections();
+      ok(s.length === 1 && s[0].rows.length === 2, "one word: " + JSON.stringify(s));
+    } finally { V.pages.delete(path); go("today"); }
+  });
   test("#316 #319 the late badge, the @context pill and accent text reach AA in Paper, Linen, Ink and Night", async () => {
     const root = document.documentElement, keep = ["data-theme", "data-light", "data-dark"].map(a => [a, root.getAttribute(a)]);
     const rgb = s => {

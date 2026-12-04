@@ -3,6 +3,74 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.243.0#545": `
+    cap | Close matches in Search
+    say | Search no longer leaves out a line that lacks one of your words.
+    # Examples here (violin strings, recital, ukulele, Saturday) are used by
+    # no other animation. The stage is 190px: at most 6 lines at once.
+    + pg col
+    + f field > pg
+    ty f | violin strings
+    w 600
+    k Enter
+    w 700
+    k
+    + h1 quiet > pg | RESULTS  1
+    + r1 ln task > pg
+    + r1a > r1 | Buy
+    + r1b mark > r1 | violin
+    + r1c mark > r1 | strings
+    + r1d > r1 | before the recital
+    + h2 quiet > pg | CLOSE MATCHES  2 · most of the words
+    + c1 ln task > pg
+    + c1a > c1 | Spare
+    + c1b mark > c1 | strings
+    + c1c > c1 | for the ukulele
+    + c2 ln > pg
+    + c2a mark > c2 | Violin
+    + c2b > c2 | lesson moves to Saturday
+    w 1200
+    o o h2 below
+    w 1500
+    o o h2 below | New: lines with most of your words, under the results
+    w 4200
+    o o c1b right
+    w 1200
+    o o c1b right | The words each line has are marked
+    w 4200
+    - o
+    say | When no line has every word, Results says so and the close matches come right under it.
+    - r1
+    - c1
+    - c2
+    - h1
+    - h2
+    t f |
+    w 600
+    ty f | violin recital Saturday
+    w 600
+    k Enter
+    w 700
+    k
+    + h1 quiet > pg | RESULTS  0
+    + e1 quiet > pg | No line has every word.
+    + h2 quiet > pg | CLOSE MATCHES  2 · most of the words
+    + c1 ln task > pg
+    + c1a > c1 | Buy
+    + c1b mark > c1 | violin
+    + c1c > c1 | strings before the
+    + c1d mark > c1 | recital
+    + c2 ln > pg
+    + c2a mark > c2 | Violin
+    + c2b > c2 | lesson moves to
+    + c2c mark > c2 | Saturday
+    w 1200
+    o o e1 below
+    w 1200
+    o o e1 below | Never a dead end
+    w 4000
+    - o
+    w 1500`,
   "1.241.0#543": `
     cap | Save a talk as an Impress file
     say | Present ▾ now saves the whole talk as a file for LibreOffice Impress.

@@ -42,32 +42,42 @@ function viewSearch() {
   const q = trim(state.query).toLowerCase();
   if (!q) {
     c.append(el("div", {class: "empty"},
-      "Type what you are looking for and press Enter. Every word has to be there, in any " +
-      "order; the start of a word is enough, and a small typo is forgiven."));
+      "Type what you are looking for and press Enter. The start of a word is enough, and a " +
+      "small typo is forgiven. Lines with most of the words come under Close matches."));
     return c;
   }
   const keep = SEARCH_KEEP[state.searchFilter] || SEARCH_KEEP.all;
   const hits = searchHits(q).filter(keep);
+  const full = hits.filter(h => !h.close), close = hits.filter(h => h.close);
+  const row = h => {
+    const label = inSpace(h.space, () => h.block ? h.block.title : pageTitle(h.path));
+    // A page hit is already named by its title; a line says which page it is on.
+    const where = h.block || /^journals\//i.test(h.path) ? inSpace(h.space, () => placeName(h.path)) : null;
+    return el("button", {class: "dash-item",
+      onclick: () => h.block ? inSpace(h.space, () => openTaskDetail(h.path, h.block, h.space))
+                             : openPageIn(h.space, h.path)},
+      h.block ? stateChip(h.block.state, h.block) : null,
+      searchMark(el("span", {translate: "no", html: renderInline(label)}), h.found),
+      multiSpace() && h.space ? spaceBadge(h.space) : null,
+      h.archived ? el("span", {class: "chip"}, "archived") : null,
+      where ? el("span", {class: "p where"}, where) : null);
+  };
   const card = el("div", {class: "card"});
-  if (!hits.length) {
-    card.append(el("div", {class: "empty"}, state.searchFilter === "all"
+  if (!full.length) {
+    card.append(el("div", {class: "empty"}, close.length ? "No line has every word."
+      : state.searchFilter === "all"
       ? "No matches."
       : "No matches among " + (state.searchFilter === "todos" ? "todos" : "projects") +
         ". Try Everything."));
   }
-  for (const h of hits.slice(0, 300)) {
-    const label = inSpace(h.space, () => h.block ? h.block.title : pageTitle(h.path));
-    // A page hit is already named by its title; a line says which page it is on.
-    const where = h.block || /^journals\//i.test(h.path) ? inSpace(h.space, () => placeName(h.path)) : null;
-    card.append(el("button", {class: "dash-item",
-      onclick: () => h.block ? inSpace(h.space, () => openTaskDetail(h.path, h.block, h.space))
-                             : openPageIn(h.space, h.path)},
-      h.block ? stateChip(h.block.state, h.block) : null,
-      el("span", {translate: "no", html: renderInline(label)}),
-      multiSpace() && h.space ? spaceBadge(h.space) : null,
-      h.archived ? el("span", {class: "chip"}, "archived") : null,
-      where ? el("span", {class: "p where"}, where) : null));
+  for (const h of full.slice(0, 300)) card.append(row(h));
+  c.append(section("Results", full.length, card));
+  /* Lines with most of the words (#545), under the results and apart from
+     them, so a word misremembered still finds the line. */
+  if (close.length) {
+    const more = el("div", {class: "card"});
+    for (const h of close.slice(0, 100)) more.append(row(h));
+    c.append(section("Close matches", close.length, more, el("span", {class: "h3aside"}, "most of the words")));
   }
-  c.append(section("Results", hits.length, card));
   return c;
 }

@@ -2499,6 +2499,8 @@ js/110-views/vars-searchWords.js
 js/110-views/withinEdits.js
 js/110-views/wordScore.js
 js/110-views/searchScore.js
+js/110-views/searchFound.js
+js/110-views/searchMark.js
 js/110-views/searchHits.js
 js/110-views/vars-SEARCH_KEEP.js
 js/110-views/placeName.js

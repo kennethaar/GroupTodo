@@ -997,7 +997,7 @@ const HELP = {
     see: ["areas"], words: ["profile", "me", "name", "picture", "avatar"]},
   search: {part: "views", title: "Search", view: "search", gtd: "engage", shot: 1,
     what: "Find any task or page.",
-    steps: ["Press / and type.", "Enter runs the search.", "Paste a file path to open it."],
+    steps: ["Press / and type.", "Enter runs the search.", "Lines with most of the words come under Close matches, the words found marked.", "Paste a file path to open it."],
     keys: [["/", "Search"]],
     legend: [[".filterbox", "What to look for."], [".fbar", "Everything, projects or todos."]],
     see: ["pages-list"], words: ["find", "lookup", "search"]},

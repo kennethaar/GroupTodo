@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.243.0 - 2026-12-03
+
+- Search: a line with most of the words you typed, but not all, is no
+  longer left out (#545). It shows under Close matches, below the results,
+  with the words it has marked. When no line has every word, the results
+  say so and the close matches are right below. A one-word search is as
+  before.
+
 ## 1.242.0 - 2026-12-03
 
 - Present a page: ▾ › Save as PowerPoint file (.pptx) saves the whole talk
