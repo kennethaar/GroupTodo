@@ -291,15 +291,17 @@ asks for this section to be compacted: repeats merged, stale items dropped.
 
 Work happens on `main`.
 
-Newest areas, look here first for regressions: Present (`src/js/91-present/`):
-camera (`slideCam*`, #485), Alt+drag (`slideArr*`, #487), map slides (#488),
-waiting screen (`slideWait*`, #486), charts (#482), Copy for AI › Slides
-(`slideAi*`, #483), refs/embeds (#470), presenter window (#489, v1.223.0).
-Also: onboarding (#540): welcome `openOnboarding`/`startOwnList`, import `openImport`, Getting started `gs*` (`gsDid` hooks in commitLine, setBlockState, openAskForUpdate, addNextActionTo, openPersonPage, openRunChecklist, outlineBlock Tab), rule cards `gsRuleCard`, first-visit offer `roundOfferDraw`/`roundPlay`, `gsFolderBar`; review substeps (`reviewSubList`, `addReviewSub`, #539), review step strip (`reviewStrip*`, `goReviewDoor`, #537), What's new waits for Play
-(#537), Continue where you left off (`lastPlace*`, #492), pasted updates
-(`pastedUpdate`, #373).
+Newest areas, look here first for regressions: Search inside
+attached files (#546, `readPdfsInTab`, `GroupToDo-PdfText.html`), dates in the app language
+(v1.240.2), Copy with lines below (v1.240.0), chores/Again? (v1.239.0),
+Simple review steps (v1.238.x), onboarding (#540: `openOnboarding`,
+`openImport`, `gs*`/`gsDid`, `gsRuleCard`, `roundOffer*`), review substeps
+and strip (`reviewSubList`, `reviewStrip*`, #537/#539), Present
+(`src/js/91-present/`, #470-#489).
 
-Open: #456 (parked, do not start). Unfiled: pinned page dragged from the
-sidebar onto a line fails before the first click after reload (would reopen
-#448; not reproduced in the demo). Slow start (#181, closed): staged read
+In progress: PDF highlights #547 (mockup A with a comment box, picked
+2026-12-06; #548-#550 follow). Parked on local branch `park-542`: #542
+planned list pasted as projects (`parsePlanProjects`, `cuPlan*`). Parked: #456 (do not start). Unfiled:
+pinned page dragged from the sidebar onto a line fails before the first click
+after reload (would reopen #448). Slow start (#181, closed): staged read
 (`readDayFirst`, `readActiveFirst`, `readFolderBehind`); reopen if slow.
