@@ -71,7 +71,7 @@ function outlineBlock(path, page, b, opts = {}) {
     (b.body || []).forEach((l, i) => node.append(el("div", {class: "bodyline" + (i < rows ? " tblrow" : ""), translate: "no", html: renderInline(l)})));
     const shown = liveMacros(path, b);
     if (shown) node.append(shown);
-    node.append(...pdfViews(b));
+    node.append(...pdfViews(b, path, true));
     if (!b.collapsed) for (const k of shownLines(kids, opts)) node.append(outlineBlock(path, page, k, opts));
     return node;
   }
@@ -556,7 +556,7 @@ function outlineBlock(path, page, b, opts = {}) {
   tableWatch(node, txt, b, path);
   const shown = liveMacros(path, b);
   if (shown) node.append(shown);
-  node.append(...pdfViews(b));
+  node.append(...pdfViews(b, path));
 
   if (!b.collapsed) for (const k of shownLines(kids, opts)) node.append(outlineBlock(path, page, k, opts));
   // A long paste's offer stays under the pasted lines through a redraw (#449).

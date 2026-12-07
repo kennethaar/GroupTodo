@@ -1,5 +1,8 @@
 function lineMeta(b, path = null, readonly = false) {
   const out = [];
+  // A highlight says its page in the PDF (#547).
+  const hl = hlParse(b);
+  if (hl) out.push(hlChip(b, hl, path, readonly));
   const due = dueDate(b);
   if (b.state && due && OPEN_STATES[b.state]) {
     const {words, ago} = dueText(due, dueWhen(b)?.time);

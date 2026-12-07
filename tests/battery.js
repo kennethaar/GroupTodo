@@ -777,6 +777,66 @@ var GTD_TEST = (() => {
       ok(side && /Chimney flashing/.test(await side.text()), "the PDF's words are not kept beside it");
     } finally { PDF_TEXT_PAGE = was; V.pages.delete(path); V.pages.delete(path2); go("today"); }
   });
+  /* #547: text marked in a PDF becomes a line under the PDF's line. The PDF
+     is never changed; the line keeps where the quote came from. */
+  test("#547 a highlight becomes a line under the PDF's line: the quote, a note or a to do, your words under it, and a page chip", async () => {
+    const asset = "assets/test-547-terms.pdf";
+    const path = scratchProject("pdf marks", [["", "Upkeep terms ![terms.pdf](" + asset + ")"]]);
+    const pdfB = getPage(path).blocks[0], was = pdfB.title;
+    try {
+      const task = pdfMarkAdd(V.space, path, pdfB, asset, {kind: "task", quote: "Damage must be\n reported  in writing",
+        page: 4, before: "fittings | rooms", after: "within five days", box: [0.1, 0.25, 0.5, 0.04], words: "Ask who gets the report"});
+      const note = pdfMarkAdd(V.space, path, pdfB, asset, {kind: "note", quote: "Keys are returned", page: 6, before: "", after: "", box: [0.2, 0.5, 0.3, 0.02], words: ""});
+      eq(pdfB.title, was, "the PDF's own line changed");
+      eq(pdfB.children.slice(-2).map(k => k.id), [task.id, note.id], "not under the PDF's line, in order");
+      eq([task.state, task.title], ["TODO", "Damage must be reported in writing"]);
+      eq([note.state, note.title, note.children.length], [null, "Keys are returned", 0], "a note without words");
+      eq(task.children.map(k => [k.state, k.title]), [[null, "Ask who gets the report"]], "your words are not a line under the quote");
+      const at = hlParse(task);
+      eq([at.file, at.page, at.after, at.box], [asset, 4, "within five days", [0.1, 0.25, 0.5, 0.04]]);
+      ok(!at.before.includes("|") && /fittings/.test(at.before), "a | in the text around broke where it is: " + JSON.stringify(at));
+      eq(hlParse(pdfB), null, "a line without hl:: is an ordinary line");
+      openPage(path); await settle();
+      const row = id => content().querySelector('.blk[data-id="' + id + '"] > .line');
+      const chip = row(task.id).querySelector(".chip.hl");
+      ok(chip && chip.textContent.trim() === "p. 4", "no page chip: " + (chip && chip.textContent));
+      eq(row(note.id).querySelector(".chip.hl")?.textContent.trim(), "p. 6");
+      ok(!/hl::/.test(row(task.id).textContent), "the stored place shows as hl::");
+      const head = content().querySelector(".pdfview .pdfhead");
+      ok(head && [...head.querySelectorAll("button")].some(b => b.textContent.trim() === "Annotate"), "no Annotate beside Full size");
+    } finally { V.pages.delete(path); go("today"); }
+  });
+  test("#547 a quote is found by its words, whatever the spaces and line breaks, at the place whose text around it matches", async () => {
+    const text = "The tenant keeps the kitchen clean.\nThe tenant keeps\nthe hall clean.";
+    const second = text.indexOf("The tenant", 5);
+    eq(hlFind(text, "the tenant keeps the", "", ""), {start: 0, end: 20}, "the first without text around");
+    eq(hlFind(text, "The tenant  keeps the", "kitchen clean.", "hall"), {start: second, end: second + 20}, "not the place the text around says");
+    eq(hlFind(text, "garden shed", "", ""), null, "words that are not there were found");
+  });
+  test("#547 Annotate opens GroupToDo-PdfRead.html, which reads the PDF and finds each highlight; one it cannot find says so on its chip", async () => {
+    const asset = "assets/test-547-roof.pdf";
+    await V.backend.putAsset(asset, pdf546("Chimney flashing replaced"));
+    const path = scratchProject("pdf read", [["", "Roof report ![roof.pdf](" + asset + ")"]]);
+    const pdfB = getPage(path).blocks[0];
+    const here = pdfMarkAdd(V.space, path, pdfB, asset, {kind: "note", quote: "flashing replaced", page: 1, before: "Chimney", after: "", box: [0.1, 0.1, 0.3, 0.02], words: ""});
+    const gone = pdfMarkAdd(V.space, path, pdfB, asset, {kind: "task", quote: "Gutter brackets", page: 1, before: "", after: "", box: [0.1, 0.2, 0.3, 0.02], words: ""});
+    const was = PDF_READ_PAGE;
+    try {
+      PDF_READ_PAGE = "../" + PDF_READ_PAGE_NAME;   // the demo is docs/demo.html
+      openPage(path); await settle();
+      const btn = [...content().querySelectorAll(".pdfhead button")].find(b => b.textContent.trim() === "Annotate");
+      btn.scrollIntoView({block: "center"});
+      const r = btn.getBoundingClientRect();
+      gtdRealClick(JSON.stringify({x: r.left + r.width / 2, y: r.top + r.height / 2}));
+      await until546(() => PDF_HL_AT.has(here.id) && PDF_HL_MISS.has(gone.id));
+      eq(PDF_HL_AT.get(here.id), 1, "the quote that is there was not found");
+      ok(PDF_HL_MISS.has(gone.id) && !PDF_HL_MISS.has(here.id), "the reader did not say which it could not find");
+      await settle();
+      const chip = id => content().querySelector('.blk[data-id="' + id + '"] > .line .chip.hl')?.textContent.trim();
+      eq(chip(here.id), "p. 1");
+      ok(/not found/i.test(chip(gone.id) || ""), "a quote not in the PDF still points at a page: " + chip(gone.id));
+    } finally { PDF_READ_PAGE = was; if (PDF_READ.w) PDF_READ.w.close(); V.pages.delete(path); go("today"); }
+  });
   test("#316 #319 the late badge, the @context pill and accent text reach AA in Paper, Linen, Ink and Night", async () => {
     const root = document.documentElement, keep = ["data-theme", "data-light", "data-dark"].map(a => [a, root.getAttribute(a)]);
     const rgb = s => {

@@ -5,6 +5,17 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.245.0 - 2026-12-06
+
+- A page: Annotate, beside Full size on a PDF, opens it in a tab of its own
+  where you can mark its text (#547). Select some words, add your own if you
+  like, then Note or To do: the quote goes under the PDF's line, with your
+  words under it. In the PDF a note is yellow, a to do orange and a done one
+  green. The page chip on the line, such as p. 4, opens the PDF at the
+  quote; a quote no longer in the PDF says not found. The PDF itself is
+  never changed. It needs GroupToDo-PdfRead.html next to the app, as the
+  Exporter is.
+
 ## 1.244.0 - 2026-12-04
 
 - Search: words inside attached files are found too (#546). A line is a

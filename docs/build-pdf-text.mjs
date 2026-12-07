@@ -1,5 +1,6 @@
 // Builds GroupToDo-PdfText.html, the page that reads attached PDFs for Search
-// (#546). Like the Exporter, it is a page of its own beside grouptodo.html:
+// (#546), and GroupToDo-PdfRead.html, where text in a PDF is marked as a note
+// or a to do (#547; its source is docs/pdf-read-page.html). The first: like the Exporter, it is a page of its own beside grouptodo.html:
 // Search › Read them opens it in a tab, hands it the PDFs not read yet, takes
 // their words back, and the tab closes itself. pdf.js runs only there, apart
 // from the vault; grouptodo.html's Content-Security-Policy is untouched.
@@ -14,13 +15,19 @@
 // To move to another version, change both constants and run it again.
 import {createHash} from "node:crypto";
 import {gunzipSync} from "node:zlib";
-import {writeFileSync} from "node:fs";
+import {readFileSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 
 const PDFJS_VERSION = "3.11.174";
 const PDFJS_SHA512 = "TdTZPf1trZ8/UFu5Cx/GXB7GZM30LT+wWUNfsi6Bq8ePLnb+woNKtDymI2mxZYBpMbonNFqKmiz684DIfnd8dA==";
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "GroupToDo-PdfText.html");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = join(ROOT, "GroupToDo-PdfText.html");
+// The page that shows a PDF where text can be marked (#547): its own source,
+// with pdf.js and the app's hlFind put in, so both find a quote the same way.
+const READ_SRC = join(ROOT, "docs", "pdf-read-page.html");
+const READ_OUT = join(ROOT, "GroupToDo-PdfRead.html");
+const HLFIND = join(ROOT, "src", "js", "84-assets", "hlFind.js");
 
 const url = `https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-${PDFJS_VERSION}.tgz`;
 const res = await fetch(url);
@@ -136,3 +143,11 @@ ${safe(lib)}
 `;
 writeFileSync(OUT, page);
 console.log("wrote", OUT);
+
+const lf = s => s.replace(/\r\n/g, "\n");
+const read = lf(readFileSync(READ_SRC, "utf8"))
+  .replace("@@PDFJS_VERSION@@", () => PDFJS_VERSION)
+  .replace("@@PDFJS@@", () => safe(worker) + "\n;\n" + safe(lib))
+  .replace("@@HLFIND@@", () => safe(lf(readFileSync(HLFIND, "utf8"))));
+writeFileSync(READ_OUT, read);
+console.log("wrote", READ_OUT);

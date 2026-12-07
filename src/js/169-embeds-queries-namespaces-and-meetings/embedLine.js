@@ -13,7 +13,7 @@ function embedLine(path, b, seen, depth, budget) {
   for (const l of b.body || []) node.append(el("div", {class: "ebodyline", translate: "no", html: renderInline(l)}));
   const inner = liveMacros(path, b, seen, depth);
   if (inner) node.append(inner);
-  node.append(...pdfViews(b));
+  node.append(...pdfViews(b, path, true));
   const kids = b.children || [];
   if (kids.length && b.collapsed) node.append(el("div", {class: "eempty"}, svgIcon(ICON_CHEVRON_RIGHT), " " + kids.length + " folded"));
   else for (const k of kids) node.append(embedLine(path, k, seen, depth, budget));
