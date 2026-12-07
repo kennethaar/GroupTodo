@@ -300,8 +300,11 @@ Simple review steps (v1.238.x), onboarding (#540: `openOnboarding`,
 and strip (`reviewSubList`, `reviewStrip*`, #537/#539), Present
 (`src/js/91-present/`, #470-#489).
 
-In progress: PDF highlights #547 (mockup A with a comment box, picked
-2026-12-06; #548-#550 follow). Parked on local branch `park-542`: #542
+In progress: PDF comments #551 (mockup B2 in `docs/ux/pdf-comments-mockup.html`:
+margin boxes, arrow on point/focus; export writes highlights itself, pdf.js
+3.11 cannot; #552 later moves to a newer pdf.js). #547 done (v1.245.0);
+What's new animation for #547 dropped, one animation when #551 lands.
+#548-#550 follow. Parked on local branch `park-542`: #542
 planned list pasted as projects (`parsePlanProjects`, `cuPlan*`). Parked: #456 (do not start). Unfiled:
 pinned page dragged from the sidebar onto a line fails before the first click
 after reload (would reopen #448). Slow start (#181, closed): staged read
