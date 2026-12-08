@@ -90,7 +90,7 @@ function renderInline(text) {
     if (pfx === "go") {
       const id = raw.slice(3);
       const shown = esc(given != null ? given : tourLabel(id));
-      return `<span class="wikilink go" data-link="${target}">${shown} ↗</span>`;
+      return `<span class="wikilink go" spellcheck="false" data-link="${target}">${shown} ↗</span>`;
     }
     const known = pfx === "c" || pfx === "z" || pfx === "p" || pfx === "o" || (pfx && STATUS_DIRS[pfx]);
     let label = given != null ? given : (known || pfx === "m" ? raw.slice(pfx.length + 1) : raw);
@@ -109,20 +109,21 @@ function renderInline(text) {
       else if (orgs.length) at = `<span class="porg"> · ${esc(orgs.join(", "))}</span>`;
     } else if (short) tip = nameByRef(raw)?.title || raw.replace(/^[^/]+\//, "");
     const cls = pfx === "c" ? " ctx" : pfx === "z" ? " zet" : (pfx && STATUS_DIRS[pfx]) ? " proj" : "";
-    return `<span class="wikilink${cls}" data-link="${target}"${tip ? ` title="${esc(tip)}"` : ""}>${env}${esc(label)}${at}</span>`;
+    return `<span class="wikilink${cls}" spellcheck="false" data-link="${target}"${tip ? ` title="${esc(tip)}"` : ""}>${env}${esc(label)}${at}</span>`;
   });
   h = h.replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu, (all, sp, t) =>
-    `${sp}<span class="tag" data-link="${esc(t)}">#${esc(t)}</span>`);
+    `${sp}<span class="tag" spellcheck="false" data-link="${esc(t)}">#${esc(t)}</span>`);
   /* Code, \* and a bare address are set aside before the marks, so a mark in
      them stays a character: `**x**` is code, \* a star, and the _ in an
      address is part of it (#348). A mark at the end of an address closes
      the formatting round it. */
-  h = h.replace(/`([^`]+)`/g, (all, c) => hold("<code>" + c + "</code>"));
+  h = h.replace(/`([^`]+)`/g, (all, c) => hold("<span spellcheck=\"false\"><code>" + c + "</code></span>"));
   h = h.replace(/\\([*_=~`])/g, (all, c) => hold(c));
   h = h.replace(/\bhttps?:\/\/[^\s<]+/g, all => {
     const tail = (/[*=~]+$/.exec(all) || [""])[0], u = tail ? all.slice(0, -tail.length) : all;
     return hold(`<a href="${u}" target="_blank" rel="noopener">${u}</a>`) + tail;
   });
   h = inlineMarks(h);
-  return h.replace(/\u0000(\d+)\u0000/g, (all, i) => held[i]);
+  // Names, tags, code and addresses are not words to check (#553).
+  return h.replace(/\u0000(\d+)\u0000/g, (all, i) => held[i]).replace(/<a /g, '<a spellcheck="false" ');
 }

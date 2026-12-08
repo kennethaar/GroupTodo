@@ -13,7 +13,7 @@ function bodyLineEl(path, b, i) {
   const draw = () => { if (code) txt.textContent = b.body[i]; else { txt.innerHTML = renderInline(b.body[i]); resolveAssets(txt); } };
   const txt = el("div", {
     class: "bodyline" + (i < tableRows(b) ? " tblrow" : "") + (code === 1 ? " codefence" : code === 2 ? " codeline" : ""),
-    contenteditable: "true", spellcheck: "false", data: {bi: String(i)}, translate: "no",
+    contenteditable: "true", spellcheck: "true", data: {bi: String(i)}, translate: "no",
   });
   if (code) txt.textContent = b.body[i]; else txt.innerHTML = renderInline(b.body[i]);
   // Same bargain as a bullet's own line: a click on a [[link]] follows it

@@ -806,6 +806,22 @@ var GTD_TEST = (() => {
       ok(head && [...head.querySelectorAll("button")].some(b => b.textContent.trim() === "Annotate"), "no Annotate beside Full size");
     } finally { V.pages.delete(path); go("today"); }
   });
+  test("#553 the browser checks spelling in lines, titles, notes and the capture box, not in links, tags, code or addresses", async () => {
+    const path = scratchProject("spelling", [["TODO", "Ring the plumbr [[c/phone]] about #leak `npm ci` https://example.org"]]);
+    try {
+      openPage(path); await settle();
+      const txt = content().querySelector(".blk .txt");
+      eq(txt.getAttribute("spellcheck"), "true", "a line is not checked");
+      eq(content().querySelector(".ptitle").getAttribute("spellcheck"), "true", "the page title is not checked");
+      eq(document.getElementById("cap").getAttribute("spellcheck"), "true", "the capture box is not checked");
+      for (const s of [".wikilink", ".tag", "code", "a"]) {
+        const n = txt.querySelector(s);
+        ok(n, "no " + s + " in the line");
+        eq(n.closest("[spellcheck]").getAttribute("spellcheck"), "false", s + " is checked as words");
+      }
+      for (const f of [noteBoxEl, openNotepad, newFactLine]) has(f.toString(), 'spellcheck: "true"', f.name + " is not checked");
+    } finally { V.pages.delete(path); closeModal(); go("today"); }
+  });
   test("#547 a quote is found by its words, whatever the spaces and line breaks, at the place whose text around it matches", async () => {
     const text = "The tenant keeps the kitchen clean.\nThe tenant keeps\nthe hall clean.";
     const second = text.indexOf("The tenant", 5);

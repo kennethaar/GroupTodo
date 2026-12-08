@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.246.0 - 2026-12-08
+
+- Keys on a line: your browser now checks spelling in lines, page titles,
+  notes and the capture box (#553). Misspelled words get a red line, with
+  suggestions on right-click. Links, tags, code and addresses are not checked.
+
 ## 1.245.1 - 2026-12-08
 
 - Keys on a line: a drag that starts on a line's words now selects words,

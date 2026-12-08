@@ -22,7 +22,7 @@ function noteBoxEl(path, b, from, to) {
         el("span", {class: "nbarrow", "aria-hidden": "true"}, "▸"),
         el("span", {}, "┄ " + n + (n === 1 ? " line" : " lines") + " ┄")));
   }
-  const pad = el("textarea", {class: "nbtext", spellcheck: "false", wrap: "off",
+  const pad = el("textarea", {class: "nbtext", spellcheck: "true", wrap: "off",
     "aria-label": "Note under the line"});
   pad.value = b.body.slice(from + 1, to).join("\n");
   const where = el("span", {class: "npcaret", "aria-live": "polite"});

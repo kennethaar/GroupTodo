@@ -11,7 +11,7 @@ function factLine(path, f) {
   const raw = false;
   const txt = el("div", {
     class: "ftxt" + (f.save ? "" : " ro"),
-    contenteditable: f.save ? "true" : "false", spellcheck: "false",
+    contenteditable: f.save ? "true" : "false", spellcheck: "true",
     title: f.save ? (raw ? "Click a link to follow it, or beside it to type the line"
                          : "Click a pill for what to do with it, or beside it to type the line") : "",
   });

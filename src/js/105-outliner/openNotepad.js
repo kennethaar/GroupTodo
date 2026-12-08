@@ -3,7 +3,7 @@
    stay its header. The note is kept in a ``` fence, as the box keeps it. at
    is the caret's offset in the note. */
 function openNotepad(path, b, at = 0) {
-  const pad = el("textarea", {class: "notepad", spellcheck: "false", wrap: "off",
+  const pad = el("textarea", {class: "notepad", spellcheck: "true", wrap: "off",
     "aria-label": "Note under the line"});
   pad.value = [...(b.body || []).filter(l => !/^\s*```/.test(l))].join("\n");
   const where = el("span", {class: "npcaret", "aria-live": "polite"});

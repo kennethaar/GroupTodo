@@ -21,7 +21,7 @@ function viewPage() {
   // A tracker is renamed on every line it is on, so its page's name goes with Rename below.
   const named = !isJournalPath(path) && !tracker;
   const titleEl = el("h1", {
-    class: "ptitle", contenteditable: named ? "true" : "false", spellcheck: "false",
+    class: "ptitle", contenteditable: named ? "true" : "false", spellcheck: "true",
     title: named ? "Click to rename" : "",
     onkeydown: e => {
       if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }

@@ -2679,6 +2679,7 @@ Missing: =>
 Missing: click to fill it in. =>
 Mission & mandate =>
 Mission complete. Your @Computer context is calling. =>
+Misspelled words get a red line. Right-click one for suggestions. Links, tags, code and addresses are not checked. Your browser's settings pick the language, or turn the check off. =>
 Modtaget, tak. =>
 Mon =>
 Monday =>

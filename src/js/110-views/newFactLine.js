@@ -2,7 +2,7 @@
    are typing "key:: value". */
 function newFactLine(path) {
   const line = el("div", {class: "pfact"});
-  const txt = el("div", {class: "ftxt new", contenteditable: "true", spellcheck: "false",
+  const txt = el("div", {class: "ftxt new", contenteditable: "true", spellcheck: "true",
     title: "Type  key:: value"});
   const paint = () => { txt.textContent = ""; txt.append(el("span", {class: "fkey", contenteditable: "false"}, "+ value")); };
   paint();

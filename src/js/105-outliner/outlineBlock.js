@@ -58,7 +58,7 @@ function outlineBlock(path, page, b, opts = {}) {
   const lead = meetLead(b);
   if (lead) line.append(lead);
   const txt = el("div", {
-    class: "txt", contenteditable: ro ? "false" : "true", spellcheck: "false",
+    class: "txt", contenteditable: ro ? "false" : "true", spellcheck: "true",
     html: lineHtml(b),
   });
   if (crowd) txt.setAttribute("aria-description", crowd);
