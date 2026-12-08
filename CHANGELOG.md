@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.245.1 - 2026-12-08
+
+- Keys on a line: a drag that starts on a line's words now selects words,
+  even when it leaves the line (#272). To pick whole lines, start the drag
+  beside the words or on an empty line.
+
 ## 1.245.0 - 2026-12-06
 
 - A page: Annotate, beside Full size on a PDF, opens it in a tab of its own

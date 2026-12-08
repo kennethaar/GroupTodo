@@ -6297,6 +6297,38 @@ var GTD_TEST = (() => {
       ok(clicked, "a click long after a drag was swallowed");
     } finally { lineSelClear(); go("today"); }
   });
+  test("#272 a drag that starts on a line's words selects words, not lines; one that starts beside them picks lines", async () => {
+    const path = scratchProject("word drag", [["TODO", "Water the ferns"], ["TODO", "Sort the receipts"], ["TODO", "Mend the gate"]]);
+    openPage(path);
+    await settle();
+    const bl = getPage(path).blocks;
+    const txt = b => document.querySelector('.blk[data-id="' + b.id + '"] .txt');
+    const real = document.elementsFromPoint;
+    const drag = (from, x, y, onto) => {
+      document.elementsFromPoint = () => [onto];
+      try {
+        from.dispatchEvent(new MouseEvent("mousedown", {bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y}));
+        document.dispatchEvent(new MouseEvent("mousemove", {bubbles: true, cancelable: true, clientX: x, clientY: y + 60}));
+        document.dispatchEvent(new MouseEvent("mouseup", {bubbles: true}));
+      } finally { document.elementsFromPoint = real; }
+    };
+    try {
+      const first = txt(bl[0]);
+      first.focus();
+      const r = document.createRange();
+      r.selectNodeContents(first);
+      const words = r.getBoundingClientRect();
+      // Pressed on the words of the line being edited, then dragged below it.
+      drag(first, words.left + 3, words.top + words.height / 2, txt(bl[2]));
+      eq(LINE_SEL.ids.length, 0, "a drag from the words picked whole lines");
+      ok(!document.body.classList.contains("lselecting"), "the word selection was switched off");
+      // Pressed past the end of the words, the same drag picks the lines.
+      const box = first.closest(".blk").getBoundingClientRect();
+      ok(box.right - words.right > 20, "no room beside the words to press");
+      drag(first, words.right + 12, words.top + words.height / 2, txt(bl[2]));
+      eq(LINE_SEL.ids.join(), bl.map(b => b.id).join(), "a drag from beside the words did not pick the lines");
+    } finally { lineSelClear(); go("today"); }
+  });
   test("#374 a mockup pasted under a line keeps its lines and spacing in a fence, drawn monospace, and survives the file", async () => {
     const path = scratchProject("ascii paste", [["TODO", "Sketch the Waiting for view"]]);
     const b = getPage(path).blocks[0];
@@ -13460,8 +13492,11 @@ var GTD_TEST = (() => {
         let c = await showClarify();
         // The drag itself, from one line in the day page onto the next.
         const txt = t => [...pane.querySelectorAll(".blk .txt")].find(n => n.textContent.includes(t));
-        const a = txt("Order tiles").getBoundingClientRect(), z = txt("Buy paint").getBoundingClientRect();
-        txt("Order tiles").dispatchEvent(new MouseEvent("mousedown", {bubbles: true, button: 0, clientX: a.left + 4, clientY: a.top + 3}));
+        // It starts just past the words: a press on them selects words (#272).
+        const words = document.createRange();
+        words.selectNodeContents(txt("Order tiles"));
+        const a = words.getBoundingClientRect(), z = txt("Buy paint").getBoundingClientRect();
+        txt("Order tiles").dispatchEvent(new MouseEvent("mousedown", {bubbles: true, button: 0, clientX: a.right + 12, clientY: a.top + 3}));
         document.dispatchEvent(new MouseEvent("mousemove", {bubbles: true, clientX: z.left + 4, clientY: z.top + z.height / 2}));
         document.dispatchEvent(new MouseEvent("mouseup", {bubbles: true}));
         await settle();

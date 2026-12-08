@@ -1322,7 +1322,7 @@ const HELP = {
       ["Alt+R", "Repeat"], ["Alt+S", "Move to an area"], ["Alt+I", "Responsibility"], ["Alt+G", "Refile"],
       ["Alt+B", "Copy embed"], ["Alt+X", "Copy text"], ["Alt+K", "Insert tracker"], ["Alt+A", "Copy for AI"],
       ["Enter", "Accept or new line"], ["Tab", "Indent"], ["Shift+Tab", "Outdent"], ["Esc", "Pick the line"], ["Shift+↑ ↓", "Pick more lines"],
-      ["Ctrl+click", "Pick or drop one line"], ["Alt+Shift+↑ ↓", "Move lines"], ["Ctrl+.", "Line menu"], ["( [ {", "Brackets in pairs"],
+      ["Ctrl+click", "Pick or drop one line"], ["Drag beside the words", "Pick lines"], ["Alt+Shift+↑ ↓", "Move lines"], ["Ctrl+.", "Line menu"], ["( [ {", "Brackets in pairs"],
       ["* _ = ~ \" '", "Marks in pairs"], ["Ctrl+B", "Bold"], ["Ctrl+I", "Italics"], ["Ctrl+Shift+H", "Highlight"],
       ["|a|b| Enter", "Start a table"], ["Shift+Enter", "Note box under the line"]],
     more: ["Write three backticks on a line, then paste a sketch drawn in characters, or draw one with Enter. It keeps its lines and spaces, in a fixed-width font. The file keeps it in a code fence.",

@@ -22,6 +22,9 @@ function attachLineSelect(outline, path) {
     // A plain line under a bullet is a line too: leaving it is leaving the line.
     const unitOf = n => n && n.closest ? n.closest(".txt, .bodyline") : null;
     const startUnit = unitOf(e.target);
+    // A press on the words themselves selects words, wherever the drag goes;
+    // lines are picked by a drag that starts beside or between them.
+    if (onWords(startUnit, e.clientX, e.clientY)) return;
     let live = false;
 
     const move = ev => {
