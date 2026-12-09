@@ -3055,6 +3055,75 @@ var GTD_TEST = (() => {
       getPage(today).blocks.splice(before); touch(today);
     }
   });
+  test("#555 the Report shows projects only: finished, and still going with done and to do", async () => {
+    const day = T();
+    const done = t => stampAuthor(newBlock({state: "DONE", title: t, props: {done_by: "Person Q " + day + "T09:00:00.000Z"}}));
+    const going = scratchProject("555 going", [["TODO", "Sand the porch steps"], ["TODO", "Oil the gate hinge"]]);
+    getPage(going).blocks.push(done("Paint the hallway fence")); touch(going);
+    const shut0 = scratchProject("555 shut", []);
+    getPage(shut0).blocks.push(done("Return the ladder rental")); touch(shut0);
+    const idle = scratchProject("555 idle", [["TODO", "Sort the attic boxes"]]);
+    setProjectStatus(shut0, "0", {ask: false});
+    const shut = join(STATUS_DIRS["0"], baseName(shut0) + ".md");
+    ok(getPage(shut), "the finished project moved to the completed shelf");
+    const was = copyText, seen = PREF.get("report.seen", ""), tipped = PREF.get("report.projectsTip", "");
+    let copied = "";
+    try {
+      // Somebody who used the Report before Projects was its default.
+      PREF.set("report.seen", "1"); PREF.set("report.projectsTip", "");
+      clearMemo();
+      go("projects", {sub: "report", reportRange: "week", reportWho: "", reportSpace: "", reportShow: ""});
+      await settle();
+      const sec = name => [...content().querySelectorAll(".section")].find(s => s.querySelector("h3")?.firstChild?.textContent === name);
+      const rowOf = (s, path) => [...(s?.querySelectorAll(".projrow") || [])].find(r => r.textContent.includes(pageTitle(path)));
+      const seg = content().querySelector(".seg[aria-label='Show']");
+      ok(seg, "a Tasks | Projects switch");
+      eq([...seg.querySelectorAll("button")].map(b => [b.textContent.replace(/\d+$/, ""), b.getAttribute("aria-pressed")]),
+        [["Tasks", "false"], ["Projects", "true"]], "Projects is the default");
+      const tip = () => content().querySelector(".reporttip");
+      ok(tip(), "who used the Report before is told it opens on Projects now");
+      has(tip().textContent, "Tasks");
+      [...tip().querySelectorAll("button")].find(b => b.textContent === "Got it").click(); await settle();
+      ok(!tip(), "Got it closes the callout");
+      render(); await settle();
+      ok(!tip(), "and it does not come back");
+      const fin = rowOf(sec("Finished"), shut), still = rowOf(sec("Still going"), going);
+      ok(fin, "the finished project is under Finished");
+      has(fin.textContent, "Finished " + humanDate(day));
+      ok(!/\d+ done/.test(fin.textContent), "a finished row does not count its done tasks: " + fin.textContent);
+      ok(still, "the project worked on is under Still going");
+      has(still.textContent, "1 done · 2 to do");
+      ok(still.querySelector(".freshbar"), "a progress bar");
+      const count = [...still.querySelectorAll("*")].find(x => x.children.length === 0 && x.textContent === "1 done · 2 to do");
+      ok(count.getBoundingClientRect().top >= still.querySelector(".what").getBoundingClientRect().bottom - 1,
+        "the counts sit on a line under the title");
+      ok(!rowOf(sec("Still going"), shut) && !rowOf(sec("Finished"), going), "each project is in one section");
+      ok(!content().textContent.includes(pageTitle(idle)), "a project with no work in the period is not listed");
+      has(content().querySelector(".reportsum").textContent, "projects worked on");
+      window.copyText = t => { copied = t; };
+      [...content().querySelectorAll(".reportsum button")].find(b => b.textContent === "Copy as text").click();
+      has(copied, "Finished");
+      has(copied, pageTitle(shut));
+      has(copied, pageTitle(going) + "  - 1 done, 2 to do");
+      ok(!copied.includes("Paint the hallway fence"), "the copy lists projects, not tasks");
+      still.click(); await settle();
+      eq([state.view, state.pagePath], ["page", going], "a project row opens the project");
+      go("projects", {sub: "report", reportRange: "week", reportShow: "projects"}); await settle();
+      [...content().querySelectorAll(".seg[aria-label='Show'] button")].find(b => b.textContent.startsWith("Tasks")).click();
+      await settle();
+      ok([...content().querySelectorAll(".reprow")].some(r => r.textContent.includes("Paint the hallway fence")), "Tasks shows the finished tasks again");
+      // Somebody new to the Report never knew another default, so gets no callout.
+      PREF.set("report.seen", ""); PREF.set("report.projectsTip", "");
+      go("projects", {sub: "report", reportRange: "week", reportShow: ""}); await settle();
+      await new Promise(r => setTimeout(r, 120)); closeModal(); render(); await settle();
+      ok(!tip(), "no callout for somebody new to the Report");
+    } finally {
+      window.copyText = was;
+      PREF.set("report.seen", seen); PREF.set("report.projectsTip", tipped);
+      for (const p of [going, shut, idle]) V.pages.delete(p);
+      clearMemo(); go("today");
+    }
+  });
   test("#50 hours typed after a start on the clock are the hours", async () => {
     const form = () => document.querySelector("#modalRoot .modal");
     const set = (i, v) => { i.value = v; i.dispatchEvent(new Event("input")); i.dispatchEvent(new Event("change")); };

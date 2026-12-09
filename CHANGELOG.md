@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.247.0 - 2026-12-09
+
+- Projects › Report: opens on the projects worked on in the period (#555).
+  Finished ones say the day; those still going show what was done and what
+  is left, on a line under the name. Tasks, beside Projects, shows each task
+  as before; the first time, a note points there. Copy as text and Export
+  to Excel give the list shown.
+
 ## 1.246.1 - 2026-12-09
 
 - Settings: a calendar always comes into the private area you chose (#218).

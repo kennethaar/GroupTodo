@@ -169,3 +169,10 @@ details>summary:hover{color:var(--fg2)}
 .seg.sensedays{margin-top:6px;flex-wrap:wrap;gap:4px}
 .seg.sensedays button{padding:4px 8px;min-width:0}
 
+.projrow{flex-direction:column;align-items:stretch;gap:3px}
+.projrow .projtop{display:flex;gap:10px;align-items:baseline}
+.projrow .projsub{display:flex;gap:8px;align-items:center;font-size:12.5px}
+.projrow .what{color:var(--fg);font-weight:500}
+.reporttip{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:8px 10px;border-radius:6px;background:var(--accent-soft);color:var(--fg);font-size:12.5px}
+.reporttip span{flex:1}
+.projrow .projok{color:color-mix(in srgb, var(--ok) 70%, var(--fg))}

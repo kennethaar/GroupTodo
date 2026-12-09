@@ -1453,6 +1453,10 @@ js/145-horizons-view/burndownChart.js
 js/145-horizons-view/burndownSection.js
 js/145-horizons-view/reportRow.js
 js/145-horizons-view/copyReport.js
+js/145-horizons-view/reportProjects.js
+js/145-horizons-view/reportProjectRow.js
+js/145-horizons-view/copyReportProjects.js
+js/145-horizons-view/exportReportProjectsCsv.js
 js/145-horizons-view/allThreadsHere.js
 js/145-horizons-view/vars-allThreads.js
 js/145-horizons-view/viewChat.js

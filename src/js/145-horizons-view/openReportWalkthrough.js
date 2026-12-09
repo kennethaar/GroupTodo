@@ -7,9 +7,9 @@ function openReportWalkthrough() {
   modal({
     center: true, title: "Reporting",
     body: el("div", {},
-      line("What it shows", "Everything closed in a window of time."),
+      line("What it shows", "The projects worked on in a window of time, or each task closed."),
       line("The window", "This week, last quarter, or dates you type."),
-      line("Grouped", "By customer to invoice, by person to review, by project to catch up."),
+      line("Grouped", "Tasks by customer to invoice, by person to review, by project to catch up."),
       line("Out", "Copy it, print it, or take it to Excel.")),
     foot: [el("button", {class: "btn primary", onclick: () => closeModal()}, "Got it")],
   });

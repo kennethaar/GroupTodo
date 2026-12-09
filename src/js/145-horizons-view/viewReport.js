@@ -1,17 +1,24 @@
 function viewReport() {
   // First time in, four lines on what it is for.
-  if (PREF.get("report.seen", "") !== "1") setTimeout(openReportWalkthrough, 60);
+  /* Somebody new never knew the Report open on tasks, so they need no word
+     that it opens on projects now (#555). */
+  if (PREF.get("report.seen", "") !== "1") {
+    PREF.set("report.projectsTip", "1");
+    setTimeout(openReportWalkthrough, 60);
+  }
   const c = el("div", {});
   const key = state.reportRange || "week";
   const win = reportWindow();
   const by = state.reportBy || "customer";
+  // The projects worked on, or each task (#555). Projects first: that is the status update.
+  const show = state.reportShow === "tasks" ? "tasks" : "projects";
   const all = completedSince(win.from);
   const dated = all.filter(r => !r.undated && r.when >= win.from && r.when <= win.to);
   const undated = all.filter(r => r.undated).length;
   const approxShown = dated.filter(r => r.approx).length;
 
   const goReport = patch => go("projects", Object.assign({sub: "report"},
-    {reportRange: key, reportWho: state.reportWho, reportSpace: state.reportSpace, reportBy: by}, patch));
+    {reportRange: key, reportWho: state.reportWho, reportSpace: state.reportSpace, reportBy: by, reportShow: show}, patch));
 
   const spaces = visibleSpaces();
   const space = state.reportSpace || "";
@@ -42,18 +49,43 @@ function viewReport() {
     to.onchange   = () => goReport({reportRange: "custom", reportFrom: from.value || win.from, reportTo: to.value || win.to});
     row.append(from, el("span", {class: "say"}, "to"), to);
   }
+  row.append(el("div", {class: "seg", role: "group", "aria-label": "Show"},
+    fchip("Tasks", show === "tasks", () => { PREF.set("report.projectsTip", "1"); goReport({reportShow: "tasks"}); }),
+    fchip("Projects", show === "projects", () => { PREF.set("report.projectsTip", "1"); goReport({reportShow: "projects"}); })));
   row.append(el("span", {class: "gap"}));
   if (byWho.size > 1 || who)
     row.append(fselect("Person", who, [["", "Everyone"], ...Array.from(byWho.keys()).sort().map(n => [n, n])],
       v => goReport({reportWho: v})));
   if (spaces.length > 1)
     row.append(fselect("Area", space, [["", "All areas"], ...spaces.map(n => [n, n])], v => goReport({reportSpace: v})));
-  row.append(fselect("Group by", by, REPORT_GROUPS.map(([k, label]) => [k, "By " + label.toLowerCase()]),
+  // Projects come as Finished and Still going, so grouping is for tasks only.
+  if (show === "tasks") row.append(fselect("Group by", by, REPORT_GROUPS.map(([k, label]) => [k, "By " + label.toLowerCase()]),
     v => goReport({reportBy: v})));
   c.append(row);
+  // Who used the Report before finds the way back to the list of tasks.
+  if (PREF.get("report.projectsTip", "") !== "1")
+    c.append(el("div", {class: "reporttip", role: "note"},
+      el("span", {}, "The Report now opens on Projects. Pick ", el("b", {}, "Tasks"), " above to see each task, as before."),
+      el("button", {class: "btn sm", onclick: () => { PREF.set("report.projectsTip", "1"); render(); }}, "Got it")));
 
   const window_ = humanDate(win.from) + " to " + humanDate(win.to);
-  c.append(el("div", {class: "section"},
+  const projects = show === "projects" ? reportProjects(rows, win, space, who) : null;
+  if (projects) {
+    const n = projects.finished.length + projects.going.length;
+    c.append(el("div", {class: "section"},
+      el("div", {class: "reportsum"},
+        el("b", {}, String(n)),
+        " projects worked on, " + window_ +
+        (who ? ", by " + who : "") +
+        (space ? ", in " + space : "") +
+        " · " + projects.finished.length + " finished" +
+        " · " + rows.length + " tasks done" +
+        " · " + projects.going.reduce((s, p) => s + p.todo, 0) + " still to do",
+        el("button", {class: "btn sm ghost", style: "margin-left:auto",
+          onclick: () => copyReportProjects(projects, window_, who)}, "Copy as text"),
+        el("button", {class: "btn sm ghost", title: "Download as a CSV file, which Excel opens",
+          onclick: () => exportReportProjectsCsv(projects, "projects-" + win.from + "-to-" + win.to)}, "Export to Excel"))));
+  } else c.append(el("div", {class: "section"},
     el("div", {class: "reportsum"},
       el("b", {}, String(rows.length)),
       " finished, " + window_ +
@@ -96,7 +128,14 @@ function viewReport() {
   const burn = burndownSection(win, space);
   if (burn) c.append(burn);
 
-  if (!rows.length) {
+  if (projects) {
+    if (!projects.finished.length && !projects.going.length)
+      c.append(section("Projects", 0, emptyCard("No project was worked on in this window.")));
+    if (projects.finished.length)
+      c.append(section("Finished", projects.finished.length, pagedCard(projects.finished, reportProjectRow)));
+    if (projects.going.length)
+      c.append(section("Still going", projects.going.length, pagedCard(projects.going, reportProjectRow)));
+  } else if (!rows.length) {
     c.append(section("Finished", 0, emptyCard(
       "Nothing ticked off in this window. Tick a task and it lands here.")));
   } else {
