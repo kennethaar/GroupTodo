@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.246.1 - 2026-12-09
+
+- Settings: a calendar always comes into the private area you chose (#218).
+  Before, when that area was not on screen, its meetings could land in the
+  area that was, so they showed in both.
+
 ## 1.246.0 - 2026-12-08
 
 - Keys on a line: your browser now checks spelling in lines, page titles,

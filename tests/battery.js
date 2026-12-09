@@ -8262,7 +8262,17 @@ var GTD_TEST = (() => {
           PREF.set(CAL_HOME_KEY, back);
           sp.joined = true; delete sp.onlyMe;
           eq(calHome(), n, "#218 a remembered shared area does not win over the private area you are on");
-        } finally { sp.joined = j; if (o) sp.onlyMe = o; PREF.set(CAL_HOME_KEY, was); }
+          // #218 The private area you chose stays your own area while it is not read in and another area of yours alone is on screen.
+          PREF.set(CAL_HOME_KEY, n);
+          sp.onlyMe = todayISO(); delete sp.joined;
+          await openSpace(back);
+          const rec = LOADED.get(n);
+          LOADED.delete(n);
+          try {
+            ok(!calAreaShared(back), "the area on screen is yours alone");
+            eq(calHome(), n, "#218 the chosen private area is the calendar's own area, not the area on screen");
+          } finally { if (rec && !LOADED.has(n)) LOADED.set(n, rec); }
+        } finally { sp.joined = j; if (o) sp.onlyMe = o; else delete sp.onlyMe; PREF.set(CAL_HOME_KEY, was); }
       } finally { await openSpace(back); await removeArea(n); go("today"); }
     });
   }
