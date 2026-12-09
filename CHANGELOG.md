@@ -5,6 +5,11 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.247.1 - 2026-12-09
+
+- Projects › Report: What's new shows the Report opening on projects as a
+  short animation (#555).
+
 ## 1.247.0 - 2026-12-09
 
 - Projects › Report: opens on the projects worked on in the period (#555).
