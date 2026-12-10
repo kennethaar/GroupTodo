@@ -14260,6 +14260,35 @@ var GTD_TEST = (() => {
       eq(dateIn(getSetting("last_review")), todayISO(), "Mark the review done did not log it");
     } finally { setSetting("last_review", was); PREF.set("review.celebrate", cel); }
   }));
+  test("#508 Chase waiting for shows its own list on the step's screen: never asked and oldest first, Got it, and no second list on the start page", () => withBuiltInReview(async () => {
+    const J = n => journalPath(shiftISO(todayISO(), -n));
+    await withPages({
+      [J(21)]: "- WAIT Hear about the long quote\n", [J(16)]: "- WAIT Hear about the signed form\n",
+      [J(30)]: "- WAIT Hear about the asked slides\n",
+    }, async () => {
+      const asked = getPage(J(30)).blocks[0];
+      setBlockProp(asked, ASKED_PROP, "Me " + shiftISO(todayISO(), -2)); clearMemo();
+      const step = allSteps().find(s => s.text === "Chase waiting for");
+      goReviewStep(step); await settle();
+      eq([state.view, subNow()], ["review", "step"], "the step opens another view instead of its own screen");
+      const c = () => content().querySelector(".rstepview");
+      ok(!content().querySelector(".rstrip"), "another view under a strip");
+      has(c().querySelector(".rwhere").textContent, reviewDoorCount("waiting"), "the count is not the start page's");
+      const more = [...c().querySelectorAll("button")].find(b => /^Show all/.test(b.textContent));
+      if (more) { more.click(); await settle(); }
+      const rows = () => [...c().querySelectorAll(".rwait-row")];
+      const mine = rows().map(r => r.textContent).filter(t => /Hear about the/.test(t));
+      eq(mine.map(t => /the (\w+ \w+)/.exec(t)[1]), ["long quote", "signed form", "asked slides"], "never asked and oldest first");
+      has(mine[0], "21 days · never asked");
+      has(mine[2], "asked 2 days ago");
+      const row = rows().find(r => r.textContent.includes("long quote"));
+      [...row.querySelectorAll("button")].find(b => b.textContent === "Got it").click(); await settle();
+      eq(getPage(J(21)).blocks[0].state, "DONE", "Got it did not close it");
+      ok(!rows().some(r => r.textContent.includes("long quote")), "a closed one stays on the list");
+      go("review", {sub: "steps"}); await settle();
+      ok(![...content().querySelectorAll("summary")].some(s => /^Waiting for/.test(s.textContent.trim())), "a second Waiting for list on the start page");
+    });
+  }));
   test("#539 a step's substeps: checkboxes on the step's own screen, the last one ticks it, + Add a substep writes the list", async () => {
     const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;

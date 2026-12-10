@@ -1,8 +1,8 @@
 /* What the review page lists, each under the part of the review it is done
    in (phase), in David Allen's order: the journal's loose actions are the
-   inbox (get clear); the action lists, the birthdays beside the calendar,
-   waiting for and then the projects (get current); someday/maybe (get
-   creative). An action list is kind: "actions", so the weeks go after them. */
+   inbox (get clear); the action lists, the birthdays beside the calendar
+   and then the projects (get current); someday/maybe (get creative).
+   Waiting for is shown on its own step instead (#508). An action list is kind: "actions", so the weeks go after them. */
 function reviewSections() {
   const acts = leafActions();
   return [
@@ -18,9 +18,6 @@ function reviewSections() {
     {phase: "current", id: "birthdays", title: "Birthdays coming up", hint: "the next two weeks - a card, a call, a present?",
      items: upcomingBirthdays(14).map(x => ({text: x.name, sub: birthdayWhen(x), path: x.path, space: x.space,
        fix: "open", act: () => { closeModal(); openPageIn(x.space, x.path); }}))},
-    {phase: "current", title: "Waiting for", hint: "chase anything older than " + CFG.waitFollowUpDays + " days",
-     items: acts.filter(a => a.state === "WAIT").map(a => ({text: a.title, sub: (a.age != null ? a.age + "d" : "") + " · " + a.path,
-       path: a.path, block: a.block, fix: "open", act: () => { closeModal(); openTaskDetail(a.path, a.block); }}))},
     {phase: "current", id: "stuck", title: "Stuck active projects", hint: "no next action - define one or park it",
      items: stuckActiveProjects().map(s => ({text: pageTitle(s.path), sub: s.reason, path: s.path,
        fix: "+ next action", act: () => { closeModal(); openAddNextAction(s.path); }}))},

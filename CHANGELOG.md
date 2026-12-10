@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.249.0 - 2026-12-10
+
+- Weekly review › Steps: Chase waiting for shows what you are owed on the
+  step itself, never asked and oldest first, with Ask now and Got it. The
+  start page no longer lists waiting for a second time (#508).
+
 ## 1.248.0 - 2026-12-10
 
 - Weekly review › Steps: the review is one path, one step at a time, in
