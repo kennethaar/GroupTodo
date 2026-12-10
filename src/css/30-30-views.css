@@ -685,10 +685,18 @@ body.solview #content{padding-bottom:14px}
 .dayprojects .dayproj-list .textbtn{text-align:left}
 /* #539 a step's substeps: a checklist on the step you are on */
 .rsubs{list-style:none;margin:6px 0 2px;padding:0}
-.rsubs li{display:flex;align-items:center;gap:8px;min-height:32px}
+.rsubs li,.rsubline{display:flex;align-items:center;gap:8px;min-height:32px}
+.rsubs li.rsubrow{display:block}
+.rsubkids{margin:0 0 2px 26px}
+.rsubs .rsubline label{flex:0 1 auto}
+.rsubn{font-size:.85em}
+/* + on a substep's row (#539): quiet until the row is hovered or focused; on touch always there, faint. */
+.rsubplus{opacity:0;min-width:28px;min-height:28px;font-size:1.1em}
+.rsubline:hover .rsubplus,.rsubplus:focus-visible{opacity:1}
+@media (hover:none){.rsubplus{opacity:.6}}
 .rsubs input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
 .rsubs label{cursor:pointer;flex:1}
 .rsubs li.on label{color:var(--fg3);text-decoration:line-through}
 .rsubbtn{margin-top:2px}
 .rsubadd input{width:100%;max-width:340px;font:inherit;padding:4px 8px;margin-top:4px;border:1px solid var(--border);border-radius:6px;background:var(--bg2);color:var(--fg)}
-@media (pointer:coarse){.rsubs li{min-height:44px}}
+@media (pointer:coarse){.rsubs li,.rsubline{min-height:44px}.rsubs li.rsubrow{min-height:0}}

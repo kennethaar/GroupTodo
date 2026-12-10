@@ -2,10 +2,12 @@
 function reviewSteps() {
   const page = ownReviewList() ? getPage(REVIEW_LIST_PATH) : reviewListPage();
   /* The first line under a step is its note; each line after it is a
-     substep, a checklist ticked on the step (#539). */
+     substep, a checklist ticked on the step, and the lines under a substep
+     its own, such as one per chat app (#539). */
   const step = b => {
-    const [note, ...subs] = (b.children || []).map(k => trim(k.title || "")).filter(Boolean);
-    return {title: b.title, note: note || "", subs};
+    const [note, ...subs] = (b.children || []).filter(k => trim(k.title || ""));
+    return {title: b.title, note: note ? trim(note.title) : "",
+      subs: subs.map(k => ({text: trim(k.title), kids: (k.children || []).map(x => trim(x.title || "")).filter(Boolean)}))};
   };
   const groups = [];
   for (const b of page.blocks || []) {
@@ -22,7 +24,10 @@ function reviewSteps() {
     s.doors = [...s.title.matchAll(/\[\[go\/([A-Za-z0-9_-]+)(?:\]\[[^\]]*)?\]\]/g)].map(m => m[1]).filter(id => tourDest(id));
     s.text = trim(s.title.replace(/\s*\[\[go\/[^\]]+(?:\]\[[^\]]*)?\]\]/g, ""));
     s.key = s.text.toLowerCase();
-    s.subs = (s.subs || []).map(t => ({text: t, key: s.key + " › " + t.toLowerCase()}));
+    s.subs = (s.subs || []).map(x => {
+      const key = s.key + " › " + x.text.toLowerCase();
+      return {text: x.text, key, kids: (x.kids || []).map(t => ({text: t, key: key + " › " + t.toLowerCase()}))};
+    });
     return s;
   };
   for (const g of groups) g.steps.forEach(fill);

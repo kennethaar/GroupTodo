@@ -14493,6 +14493,46 @@ var GTD_TEST = (() => {
       go("today");
     }
   });
+  test("#539 lines under a substep: nested checkboxes, n of m, the substep ticks when all its lines are, + on its row adds one", () => withBuiltInReview(async () => {
+    putPage(REVIEW_LIST_PATH, parsePage("- CLEAR\n  - Empty your inboxes\n    - Bring each one to zero.\n    - Email\n    - Texts and chat apps\n      - App A\n      - App B\n"), {silent: true});
+    clearMemo();
+    const step = () => allSteps().find(s => s.text === "Empty your inboxes");
+    eq(step().note, "Bring each one to zero.");
+    eq(step().subs.map(s => s.text), ["Email", "Texts and chat apps"], "a line under a substep is read as another substep");
+    const chat = () => step().subs[1];
+    eq(chat().kids.map(k => k.text), ["App A", "App B"], "the lines under a substep");
+    goReviewStep(step()); await settle();
+    const now = () => content().querySelector(".rstepview");
+    const box = t => [...now().querySelectorAll(".rsubs label")].find(l => trim(l.textContent) === t).previousElementSibling;
+    eq(now().querySelectorAll(".rsubs input[type=checkbox]").length, 4, "a checkbox for each substep and each line under one");
+    ok(box("App A").closest("ul") !== box("Email").closest("ul"), "the lines are not nested under their substep");
+    has(box("Texts and chat apps").closest("li").textContent, "0 of 2", "the substep does not say how many of its lines are done");
+    box("App A").click(); await settle();
+    box("App B").click(); await settle();
+    ok(reviewTicks().has(chat().key), "the last line does not tick its substep");
+    ok(!reviewTicks().has(step().key), "the step ticked with a substep left");
+    box("Email").click(); await settle();
+    ok(reviewTicks().has(step().key), "the last substep does not tick the step");
+    box("App B").click(); await settle();
+    ok(!reviewTicks().has(chat().key) && !reviewTicks().has(step().key), "taking a line back leaves its substep and step ticked");
+    box("Texts and chat apps").click(); await settle();
+    ok(chat().kids.every(k => reviewTicks().has(k.key)), "ticking the substep does not tick its lines");
+    const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
+    now().querySelector('button[aria-label="Add a line under Texts and chat apps"]').click();
+    await frame();
+    const field = now().querySelector(".rsubadd input");
+    ok(field && document.activeElement === field, "+ gives a field with the focus");
+    ok(field.closest("ul") === box("App A").closest("ul"), "the field is not under its substep");
+    field.value = "App C";
+    field.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+    await frame();
+    eq(chat().kids.map(k => k.text), ["App A", "App B", "App C"], "the new line is last under its substep");
+    eq(step().subs.length, 2, "the new line became a substep");
+    ok(!reviewTicks().has(chat().key), "a new line leaves its substep ticked");
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+    await settle();
+    ok(!now().querySelector(".rsubadd"), "Esc closes the field");
+  }));
   test("#537 #508 a review step's door keeps the step in sight: the rail, Step n of N, Done · next names the next step, and the way back", () => withBuiltInReview(async () => {
     // Every built-in step with a door shows it in the review itself, so a list of one's own has the two doors.
     putPage(REVIEW_LIST_PATH, {props: {title: "Weekly review"}, blocks: reviewListBlocks([["CURRENT", [

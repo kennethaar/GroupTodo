@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.253.0 - 2026-12-10
+
+- Weekly review › Steps: a substep can have lines of its own, such as
+  one per chat app under Texts and chat apps. The + on its row adds one;
+  they are ticked under it, the substep says how many are done and ticks
+  itself when all are (#539).
+
 ## 1.252.1 - 2026-12-10
 
 - Weekly review › Clarify: the help for the All answers | Simple switch
