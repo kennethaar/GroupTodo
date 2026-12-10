@@ -1,7 +1,10 @@
 function viewSolitaire() {
   solUse("p");
   const c = el("div", {class: "wrap wide"});
-  if (simpleOn("projects.quick") && !CU_RUN) return viewQuickProjects();
+  /* Simple is the quick way through the questions passes. A pass that is a
+     game of its own (someday, on hold with no date, loose actions) is dealt
+     as itself: the review's Someday step opens it (#556). */
+  if (simpleOn("projects.quick") && !CU_RUN && !SOL_PASSES[solPassNo()].k?.match(/^(someday|holdopen|loose)$/)) return viewQuickProjects();
   c.append(vhead("Review projects", null, viewSeg("review")));
   /* The deck is dealt again whenever the areas on show change, or while it is
      empty because they were still opening. Cards already reviewed this session

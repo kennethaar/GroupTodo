@@ -19,9 +19,12 @@ function viewQuickActions(head) {
   }
   const r = deck[0], f = fs[lacks(r)[0]];
   const ranked = solRanked(r, f, f.opts(r), () => false);
-  const best = ranked[0];
-  // The line's own first word is offered in N's list, never on T: taken by reflex it would teach "Quarterly".
-  const more = (f.k === "verb" && f.tail ? f.tail(r) : []).concat(ranked.slice(1, 6)).slice(0, 5);
+  /* A line that starts with a word the lexicon does not know is asked about
+     that word first: "Is “Give” what you do?" Enter learns it, A adds another
+     verb. Never a second verb put in front of the first (#556). */
+  const own = f.k === "verb" ? actOwnVerb(r) : null;
+  const best = own ? ["teach:" + own] : ranked[0];
+  const more = (own ? ranked : ranked.slice(1)).slice(0, 5);
   const bare = plainTitle(r.block.title).replace(/\s+$/, "");
   const say = v => f.k === "verb" ? capitalise(v) + " " + bare : "@" + v;
   const take = v => {
@@ -57,12 +60,15 @@ function viewQuickActions(head) {
   const out = inS(r, () => qcOutline(r.path, r.block, heading));
   const missing = lacks(r);
   c.append(...[out,
-    el("p", {class: "aqask"}, "Missing: ", el("b", {}, f.k === "verb" ? "a verb" : "a context"),
-      missing.length > 1 ? " · then a context" : ""),
+    own ? el("p", {class: "aqask"}, "Is ", el("b", {translate: "no"}, "“" + capitalise(own) + "”"), " what you do?",
+      missing.length > 1 ? " · then a context" : "")
+      : el("p", {class: "aqask"}, "Missing: ", el("b", {}, f.k === "verb" ? "a verb" : "a context"),
+        missing.length > 1 ? " · then a context" : ""),
     el("div", {class: "qcdock"},
-      qkBig(QK_KEYS.a[1], f.k === "verb" ? "Another verb…" : "Another context…",
+      qkBig(QK_KEYS.a[1], own ? "No, add a verb…" : f.k === "verb" ? "Another verb…" : "Another context…",
         more.slice(0, 4).map(([v, label]) => v.startsWith("teach:") ? capitalise(v.slice(6)) : label).join(", "), () => QK_VIEW.a.take("n")),
-      best ? qkBig(QK_KEYS.a[0], f.k === "verb" ? capitalise(best[0]) : "@" + best[0],
+      own ? qkBig(QK_KEYS.a[0], "Yes, “" + capitalise(own) + "” is a verb", "learned for every line", () => QK_VIEW.a.take("t"), true)
+      : best ? qkBig(QK_KEYS.a[0], f.k === "verb" ? capitalise(best[0]) : "@" + best[0],
         f.k === "verb" ? "“" + say(best[0]) + "”" : f.sub(r, best[0]), () => QK_VIEW.a.take("t"), true) : null),
     qkLast("a"),
     el("p", {class: "qcmore"},

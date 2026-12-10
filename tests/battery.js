@@ -3857,6 +3857,42 @@ var GTD_TEST = (() => {
       eq(PREF.get("actions.quick", ""), "", "and remembered");
     } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); clearMemo(); }
   });
+  test("#556 Review actions Simple: a line that starts with a word the app does not know as a verb asks about that word, and never puts a second verb in front", async () => {
+    const was = PREF.get("actions.quick", "");
+    const path = scratchProject("556 cables", [["TODO", "Wrangle the cables under the desk"]]);
+    const verbPage = join(DIRS.verbs, verbLang(), "wrangle.md");
+    const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+    try {
+      ok(!startsWithVerb("Wrangle x"), "the fixture's first word is already a verb");
+      PREF.set("actions.quick", "1");
+      go("review", {sub: "actions"}); await settle();
+      for (let i = 0; i < 300 && here() !== "Wrangle the cables under the desk"; i++) { press(" "); await settle(); }
+      eq(here(), "Wrangle the cables under the desk", "the action is not dealt");
+      const c = content();
+      has(c.querySelector(".aqask").textContent, "“Wrangle”", "the question does not name the line's first word");
+      const main = c.querySelector(".qcdo"), other = c.querySelector(".qcnote");
+      has(main.textContent, "“Wrangle” is a verb", "the main answer is not: the word is the verb");
+      ok(!/\w+ Wrangle the cables/.test(main.textContent), "the main answer puts a verb in front: " + main.textContent);
+      has(other.textContent, "add a verb", "the other answer is not: add a verb");
+      ok(!/Wrangle/.test(other.textContent), "the line's own word is offered again as another verb: " + other.textContent);
+      press("Enter"); await settle();
+      eq(getPage(path).blocks[0].title.replace(/\s*@\S+$/, ""), "Wrangle the cables under the desk", "Enter changed the words of the line");
+      ok(startsWithVerb("Wrangle x"), "Enter did not learn the word as a verb");
+      has(content().querySelector(".aqask")?.textContent || "", "a context", "the same action does not go on to its context");
+    } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); if (V.pages.has(verbPage)) removePage(verbPage); scanVerbs(); clearMemo(); }
+  });
+  test("#556 the Someday and On hold steps of the review deal their own pass, also in Simple", async () => {
+    const was = PREF.get("projects.quick", "");
+    try {
+      PREF.set("projects.quick", "1");
+      for (const [door, pass] of [["duel", SD_PASS], ["holdduel", HD_PASS]]) {
+        goTour(door); await settle();
+        eq(solPassNo(), pass, door + " did not deal its pass");
+        ok(!content().querySelector(".pqquick"), door + " shows the quick review of active projects");
+        has(trim(content().querySelector(".solpass.now")?.textContent || ""), SOL_PASSES[pass].name, door + " does not show its pass");
+      }
+    } finally { PREF.set("projects.quick", was); solGoPass(0); }
+  });
   test("#533 Review projects Quick: one project at a time in its page; what done looks like, Enter, then S Someday or A Active, not N or T (#541); new from Clarify first", async () => {
     const was = PREF.get("projects.quick", ""), wasNew = PREF.get("clarify.newproj", "");
     const path = scratchProject("533 shed", [["TODO", "Clear the corner"], ["TODO", "Pour the base"]]);

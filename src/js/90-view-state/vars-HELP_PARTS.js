@@ -842,7 +842,7 @@ const HELP = {
     what: "Your next actions, one card at a time, oldest first.",
     steps: ["Still to do: keep, done, waiting, later or drop. Not an action? A project, a note or a responsibility.",
       ["Many steps that can all go now? Say what waits for what. Only each next step is dealt.", "?.actsort"],
-      ["Verb and Context: a verb first, then a context. Simple asks only what is missing: Enter the likeliest, A another.", "?.clmode"],
+      ["Verb, then context. Simple asks what is missing: Enter the likeliest, A another. Unknown first word: is it what you do?", "?.clmode"],
       "Project: file loose actions.",
       "Open the page shows each card's page on the right, at its line."],
     keys: [["7–9", "Aim at a box"], ["Enter", "Take it"], ["Enter or →, A or ←", "Simple: the likeliest, or another"], ["Space", "Simple: skip the action"]],
