@@ -56,6 +56,7 @@ css/50-onboarding-540.css
 css/51-slides-window-515.css
 css/52-quick-clarify-523.css
 css/53-review-strip.css
+css/54-review-path.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -2234,6 +2235,21 @@ js/110-views/vars-attention.js
 js/110-views/isOldStarterList.js
 js/110-views/vars-ownReviewList.js
 js/110-views/reviewListPage.js
+js/110-views/reviewListBlocks.js
+js/110-views/reviewOutline.js
+js/110-views/reviewMonthly.js
+js/110-views/vars-reviewInFrame.js
+js/110-views/goReviewStep.js
+js/110-views/reviewNextAfter.js
+js/110-views/reviewPhaseName.js
+js/110-views/reviewRail.js
+js/110-views/reviewWhere.js
+js/110-views/reviewDoneButton.js
+js/110-views/viewReviewStep.js
+js/110-views/reviewStepBody.js
+js/110-views/reviewCatchUpStep.js
+js/110-views/viewReviewFinish.js
+js/110-views/markReviewDone.js
 js/110-views/ensureReviewList.js
 js/110-views/addReviewSub.js
 js/110-views/vars-editReviewSteps.js

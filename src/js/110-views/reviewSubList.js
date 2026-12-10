@@ -13,12 +13,12 @@ function reviewSubList(step, ticks) {
     ? el("div", {class: "rsubadd", onclick: keep},
         el("input", {type: "text", placeholder: "Another substep", "aria-label": "Add a substep to " + step.text,
           onkeydown: e => {
-            if (e.key === "Escape" || (e.key === "Enter" && !trim(e.target.value))) { REVIEW_SUB_ADD = null; keepFocus(".rstep.now .rsubbtn"); render(); }
-            else if (e.key === "Enter") { addReviewSub(step, e.target.value); keepFocus(".rstep.now .rsubadd input"); render(); }
+            if (e.key === "Escape" || (e.key === "Enter" && !trim(e.target.value))) { REVIEW_SUB_ADD = null; keepFocus(".rsubbtn"); render(); }
+            else if (e.key === "Enter") { addReviewSub(step, e.target.value); keepFocus(".rsubadd input"); render(); }
             else return;
             e.preventDefault(); e.stopPropagation();
           }}))
     : el("button", {class: "textbtn rsubbtn", type: "button",
-        onclick: e => { keep(e); REVIEW_SUB_ADD = step.key; keepFocus(".rstep.now .rsubadd input"); render(); }}, "+ Add a substep");
+        onclick: e => { keep(e); REVIEW_SUB_ADD = step.key; keepFocus(".rsubadd input"); render(); }}, "+ Add a substep");
   return el("div", {}, step.subs.length ? list : null, add);
 }

@@ -16,7 +16,7 @@ function go(view, opts = {}) {
      happens to have the most links in the vault. */
   const sub = opts.sub || (view === state.view ? state.sub : defaultSub(view));
   // Back on the review's own steps, the step you went out for is in sight there.
-  if (view === "review" && !["days", "actions", "projects", "reflect", "calendar"].includes(sub)) REVIEW_STEP = null;
+  if (view === "review" && !["days", "actions", "projects", "reflect", "calendar", "step"].includes(sub)) REVIEW_STEP = null;
   if (view === "pages" && sub === "mindmap" && opts.graphFocus == null &&
       state.view === "page" && state.pagePath)
     opts = Object.assign({graphFocus: (V.space || "") + "\u0000" + state.pagePath}, opts);

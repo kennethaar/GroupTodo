@@ -33,6 +33,10 @@ function reviewSteps() {
   /* Reflect is a step only where there is something to reflect on: intentions,
      or an event or a feeling this week. Then it is one even in a list written
      before the step was, under CREATIVE, so nobody has to set it up (#185). */
+  /* Higher horizons, in the built-in list, only in the first review of a
+     month (#508). A list of your own keeps it as you wrote it. */
+  if (!ownReviewList() && !reviewMonthly())
+    for (const g of groups) g.steps = g.steps.filter(s => s.title !== HORIZONS_STEP[0]);
   const isReflect = s => s.doors.includes("reflect");
   if (!reflectWanted()) for (const g of groups) g.steps = g.steps.filter(s => !isReflect(s));
   else if (!groups.some(g => g.steps.some(isReflect)) && groups.length) {

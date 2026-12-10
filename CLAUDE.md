@@ -300,7 +300,14 @@ Simple review steps (v1.238.x), onboarding (#540: `openOnboarding`,
 and strip (`reviewSubList`, `reviewStrip*`, #537/#539), Present
 (`src/js/91-present/`, #470-#489).
 
-In progress: PDF comments #551 (mockup B2 in `docs/ux/pdf-comments-mockup.html`:
+In progress: weekly review as one guided path #508 on branch `WR` (mockup
+`docs/ux/weekly-review-mockup.html`; `goReviewStep`, `reviewRail`,
+`viewReviewStep`, `viewReviewFinish`). Increment 1 done (Allen's order, start
+page, step screen, rail on the strip, finish, no tabs). Next: Waiting for,
+Projects and Someday inside the step frame and the lists merged into their
+steps, look back/ahead split, starfield and Worth a look out of the review,
+What's new animation (show the user first), then merge to `main`.
+PDF comments #551 (mockup B2 in `docs/ux/pdf-comments-mockup.html`:
 margin boxes, arrow on point/focus; export writes highlights itself, pdf.js
 3.11 cannot; #552 later moves to a newer pdf.js). #547 done (v1.245.0);
 What's new animation for #547 dropped, one animation when #551 lands.

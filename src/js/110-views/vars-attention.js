@@ -16,11 +16,45 @@ const attention = () => memo("attention", () => computeNudges().filter(n => n.id
 const REVIEW_LIST_PATH = join(DIRS.lists, "Weekly review.md");
 const REFLECT_STEP = ["Reflect: toward and away from your intentions [[go/reflect]]",
   "Look back on the week's events and feelings. Which moved you toward what you want, and which away?"];
-/* In David Allen's order. Get clear: loose papers, the inboxes to zero, then
-   your head. Get current: the action lists, the calendar back and ahead,
-   waiting for, the projects, the checklists. Get creative: someday/maybe,
-   then the higher horizons. */
+// Once a month, in the first review of the month (reviewMonthly): Allen looks at the higher horizons less often.
+const HORIZONS_STEP = ["Higher horizons [[go/horizons]]", "Once a month: areas, goals, vision and purpose."];
+/* David Allen's weekly review checklist, in his order (#508). Get clear:
+   loose papers, the inboxes to zero, then your head, which the first two
+   have jogged; then everything collected is clarified to zero. Get current:
+   the action lists, the calendar back, then ahead, waiting for, the
+   projects, the checklists. Get creative: someday/maybe and on hold, then
+   new ideas. Higher horizons come once a month (reviewMonthly); Reflect only
+   with something to reflect on. No celebration: the finish screen says what
+   got done (P24). */
 const REVIEW_STEPS = [
+  ["CLEAR", [
+    // A third item: the step's substeps, a checklist under its note (#539).
+    ["Collect loose papers", "Gather them in one place. Don't decide yet.",
+     ["Inbox tray", "Notebook or paper journal", "Wallet and pockets", "Bag", "Desk and car"]],
+    ["Empty your inboxes", "Bring each one to zero: move what matters to the Journal.",
+     ["Email", "Texts and chat apps", "Voice messages", "Downloads and desktop", "Screenshots on the phone"]],
+    ["Empty your head [[go/today]]", "Write down every open loop still on your mind."],
+    ["Clarify to zero [[go/days]]",
+     "Each Journal line of the last two weeks, one at a time: a to do, a waiting for, a project, an idea for later, or a note."],
+  ]],
+  ["CURRENT", [
+    ["Review next actions [[go/actions]]", "Done? Still yours? Then: what do you do, and where?"],
+    ["Look back: last 2 weeks [[go/weeks]]", "Anything from these days that still needs doing?"],
+    ["Look ahead: next 4 weeks [[go/agenda]]", "What needs preparing, booking or asking for?"],
+    ["Chase waiting for [[go/waiting]]", "Got it? Mark it. Waited too long? Ask now."],
+    ["Review projects [[go/solitaire]]", "For each: still on, what done looks like, and what is next?"],
+    ["Run your checklists [[go/checklists]]", "Go through the routines and checklists that are due."],
+  ]],
+  ["CREATIVE", [
+    ["Someday/Maybe and on hold [[go/duel]] [[go/holdduel]]", "Is it time to start any of these?"],
+    ["New ideas [[go/capture]]", "Anything new you want to start, try or change? Write it down."],
+    HORIZONS_STEP,
+    REFLECT_STEP,
+  ]],
+];
+/* The built-in list before #508, word for word. A vault that wrote it out
+   unchanged (Edit the steps, + Add a substep) follows the new one. */
+const PREV_REVIEW_STEPS = [
   ["CLEAR", [
     /* Empty your head first, onto today's page; Clarify last, so it sorts
        that and everything the other steps turned up. */

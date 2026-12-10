@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.248.0 - 2026-12-10
+
+- Weekly review › Steps: the review is one path, one step at a time, in
+  David Allen's order: collect papers, empty your inboxes, empty your head,
+  clarify; next actions, look back, look ahead, waiting for, projects,
+  checklists; someday/maybe and on hold, new ideas. A rail on every screen
+  shows where you are and goes to any step. Done · next names the next step.
+  No tabs. A step done away from the app has its own screen; Finish shows
+  what got done and the steps you skipped (#508).
+
 ## 1.247.2 - 2026-12-10
 
 - Weekly review › Actions: a line that starts with a word the app does not

@@ -10270,10 +10270,11 @@ var GTD_TEST = (() => {
     getPage(day).blocks.push(loose);
     const was = PREF.get("catchup.back:" + (V.space || ""), "");
     const open = async () => {
-      go("review"); await settle();
+      // #508: on the inboxes step of Get clear: mail and meetings are collection.
+      goReviewStep(reviewSteps().flatMap(g => g.steps).find(s => /inboxes/i.test(s.text))); await settle();
       const b = [...$$("#content button")].find(x => x.textContent === "Catch up with an AI");
       ok(b, "the Weekly review offers Catch up with an AI");
-      ok(/clear/i.test(b.closest(".rphase").querySelector("summary").textContent), "under Get clear: mail and meetings are collection");
+      has(b.closest(".rstepview").querySelector(".rwhere").textContent, "Get clear", "under Get clear: mail and meetings are collection");
       b.click(); await settle();
     };
     const set = (n, v) => { n.value = v; n.dispatchEvent(new Event(n.tagName === "INPUT" ? "input" : "change", {bubbles: true})); };
@@ -13144,23 +13145,27 @@ var GTD_TEST = (() => {
       await settle();
     }
   });
-  test("#192 the review's calendar step goes to the weeks on the review page, also in a list written before it", async () => {
-    const step = () => reviewSteps().flatMap(g => g.steps).find(s => /^Calendar/.test(s.text));
+  test("#192 #508 the review's calendar steps show the weeks on the step's own screen, also in a list written before them", async () => {
+    const step = re => reviewSteps().flatMap(g => g.steps).find(s => re.test(s.text));
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
+    const plain = PREF.get("calendar.quick", "");
     V.pages.delete(REVIEW_LIST_PATH);
     clearMemo();
-    eq(step().doors, ["weeks", "agenda"], "the list the app starts with");
+    eq(step(/^Look back/).doors, ["weeks"], "the list the app starts with");
+    eq(step(/^Look ahead/).doors, ["weeks", "agenda"], "the list the app starts with");
     putPage(REVIEW_LIST_PATH, parsePage("- CURRENT\n  - Calendar two weeks back and four weeks forward [[go/agenda]]\n"), {silent: true});
     try {
-      eq(step().doors, ["weeks", "agenda"], "an older list");
+      PREF.set("calendar.quick", "");
+      clearMemo();
+      eq(step(/^Calendar/).doors, ["weeks", "agenda"], "an older list");
       go("review", {sub: "steps"});
       await settle();
       const row = [...content().querySelectorAll(".rstep")].find(n => /Calendar/.test(n.textContent));
       row.click();
       await settle();
-      eq([state.view, state.sub], ["review", "steps"]);
-      ok(content().querySelector("#rsec-weeks .wkgrid"), "the weeks are on the review page");
-    } finally { if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH); clearMemo(); }
+      eq([state.view, state.sub], ["review", "step"]);
+      ok(content().querySelector(".rstepview #rsec-weeks .wkgrid"), "the weeks are not on the step's screen");
+    } finally { PREF.set("calendar.quick", plain); if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH); REVIEW_STEP = null; clearMemo(); }
   });
   test("#192 the weekly review page: what is left from past weeks, oldest first, then this week and the two after, in Get current (#95)", async () => {
     const old = shiftWeek(weekOf(T()), -3), path = journalPath(old);
@@ -13173,7 +13178,7 @@ var GTD_TEST = (() => {
         await settle();
         // David Allen's order: the calendar is looked at in get current, after the action lists (#95).
         const weeks = content().querySelector("#rsec-weeks");
-        has(weeks && weeks.closest(".rphase").querySelector("summary").textContent, "Get current", "the weeks are in get current");
+        has(weeks && weeks.closest(".rphase").querySelector(".rphase-h").textContent, "Get current", "the weeks are in get current");
         ok(!SUBS.review.some(s => s[0] === "weeks"), "no tab of their own");
         const rows = [...content().querySelectorAll(".card > .wkitem")].map(n => n.textContent);
         const at = t => rows.findIndex(r => r.includes(t));
@@ -14147,98 +14152,140 @@ var GTD_TEST = (() => {
       eq(fromNote.title, "Order tiles [[1/Refile back A]]", "a refile from a page that is no day changed the line");
     });
   });
-  test("#95 the review's tabs follow its steps, and only the step you are on says what it means", async () => {
-    eq(SUBS.review.map(s => s[0]), ["steps", "days", "actions", "projects", "reflect"]);
-    eq(SUBS.review[1][1], "Clarify");
-    go("review", {sub: "steps"});
-    await settle();
-    const notes = [...content().querySelectorAll(".rstep .rnote")];
-    ok(notes.length <= 1 && notes.every(n => n.closest(".rstep.now")), "a note on a step you are not on");
-    ok(content().querySelectorAll(".rstep.now").length <= 1, "one step at a time");
-    eq(content().querySelectorAll(".rstep:not(.now) .textbtn").length, 0, "buttons on a step you are not on");
-    go("today");
-  });
-  test("#95 the review follows David Allen: get clear, get current, get creative, each with its lists", async () => {
-    const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
+  /* The weekly review as one guided path (#508): David Allen's checklist in
+     his order, a start page with every step in sight, a screen per step with
+     the same rail on top, and a finish screen. */
+  const withBuiltInReview = async fn => {
+    const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null, ticks = PREF.get("review.ticks", "");
     try {
-      putPage(REVIEW_LIST_PATH, {props: {title: "Weekly review"}, blocks: OLD_STARTER_STEPS.map(t => newBlock({title: t}))}, {silent: true});
-      clearMemo();
-      ok(!ownReviewList(), "the old starter list is read as somebody's own");
-      eq(reviewSteps().map(g => g.title), ["CLEAR", "CURRENT", "CREATIVE"]);
-      // #538: empty your head first, onto the day page; Clarify last, so it sorts that too.
-      const clear = reviewSteps()[0].steps.map(s => s.text);
-      ok(/^Mind dump/.test(clear[0]), "Get clear starts with the mind dump: " + clear[0]);
-      ok(/^Clarify/.test(clear[clear.length - 1]), "Get clear ends with Clarify: " + clear[clear.length - 1]);
-      go("review", {sub: "steps"});
-      await settle();
-      eq([...content().querySelectorAll(".rphase > summary")].map(s => s.firstChild.textContent), ["Get clear", "Get current", "Get creative"]);
-      const fold = t => [...content().querySelectorAll(".rgroup")].find(f => f.querySelector("summary").textContent.startsWith(t));
-      const part = t => fold(t)?.parentElement.closest(".rphase")?.querySelector("summary").firstChild.textContent;
-      for (const [t, p] of [["Journal actions", "Get clear"], ["Actions without", "Get current"], ["Waiting for", "Get current"],
-        ["Someday / maybe", "Get creative"]]) if (fold(t)) eq(part(t), p, t);
-      eq(content().querySelectorAll(".wrap > p.hint").length, 0, "a line left open between the folds");
-      getPage(REVIEW_LIST_PATH).blocks[0].title = "Empty the inboxes";
-      clearMemo();
-      ok(ownReviewList(), "a changed list is not somebody's own");
+      V.pages.delete(REVIEW_LIST_PATH); PREF.set("review.ticks", ""); REVIEW_STEP = null; clearMemo();
+      await fn();
     } finally {
       if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH);
-      clearMemo();
-      go("today");
+      PREF.set("review.ticks", ticks); REVIEW_STEP = null; clearMemo(); go("today");
     }
-  });
-  test("#95 every headline of the review folds, all folded until you open one", async () => {
-    const keep = PREF.get("review.open", "");
+  };
+  const allSteps = () => reviewSteps().flatMap(g => g.steps);
+  test("#508 the built-in review is David Allen's checklist in his order; a list still word for word an older built-in one is read as built-in", () => withBuiltInReview(async () => {
+    eq(reviewSteps().map(g => g.title), ["CLEAR", "CURRENT", "CREATIVE"]);
+    const texts = i => reviewSteps()[i].steps.map(s => s.text);
+    eq(texts(0), ["Collect loose papers", "Empty your inboxes", "Empty your head", "Clarify to zero"], "Get clear");
+    eq(texts(1), ["Review next actions", "Look back: last 2 weeks", "Look ahead: next 4 weeks", "Chase waiting for",
+      "Review projects", "Run your checklists"], "Get current");
+    eq(texts(2).slice(0, 2), ["Someday/Maybe and on hold", "New ideas"], "Get creative");
+    ok(!texts(2).some(t => /celebrate/i.test(t)), "a Celebrate step (P24)");
+    eq(texts(2).some(t => /horizons/i.test(t)), reviewMonthly(), "Higher horizons only in the first review of a month");
+    ok(reviewSteps()[0].steps[1].subs.some(s => s.text === "Email"), "no email inbox under Empty your inboxes");
+    eq(allSteps().find(s => s.text === "Chase waiting for").doors, ["waiting"], "Waiting for shares its step");
+    // Older built-in lists, written out unchanged, follow the new one; a changed one is somebody's own (P7).
+    for (const old of [OLD_STARTER_STEPS.map(t => newBlock({title: t})), reviewListBlocks(PREV_REVIEW_STEPS)]) {
+      putPage(REVIEW_LIST_PATH, {props: {title: "Weekly review"}, blocks: old}, {silent: true});
+      clearMemo();
+      ok(!ownReviewList(), "an older built-in list is read as somebody's own");
+      eq(texts(0)[0], "Collect loose papers");
+      getPage(REVIEW_LIST_PATH).blocks[0].title = "My own first part";
+      clearMemo();
+      ok(ownReviewList(), "a changed list is not somebody's own");
+    }
+  }));
+  test("#508 the start page: every step in sight, one counter, no tabs, one button that goes on where you are", () => withBuiltInReview(async () => {
+    const all = allSteps();
+    go("review"); await settle();
+    const c = content();
+    eq(c.querySelectorAll(".vswitch").length, 0, "the review has tabs");
+    eq(c.querySelectorAll("details .rstep").length, 0, "a step folded away");
+    eq(c.querySelectorAll(".rstep").length, all.length, "every step in sight");
+    has(c.querySelector(".vhead, h1, .wrap").textContent, "0 of " + all.length + " done", "one counter");
+    eq([...c.querySelectorAll(".rphase-h")].map(h => h.firstChild.textContent), ["Get clear", "Get current", "Get creative"]);
+    ok(c.querySelector(".rrail"), "no rail");
+    eq(c.querySelectorAll(".rrail .rdot").length, all.length, "a dot for each step");
+    const go1 = () => content().querySelector(".btn.primary.rgo");
+    eq(go1().textContent, "Start with step 1 ›");
+    ok(![...c.querySelectorAll("button")].some(b => /mark the review done/i.test(b.textContent)), "Mark the review done before the finish");
+    ok(![...c.querySelectorAll("button")].some(b => /^Celebration/.test(b.textContent)), "a celebration switch");
+    setReviewTick(all[0].key, true); setReviewTick(all[1].key, true); await settle();
+    eq(go1().textContent, "Continue at step 3 ›");
+    for (const s of reviewSteps()[0].steps) setReviewTick(s.key, true);
+    await settle();
+    const clear = content().querySelector(".rphase.done");
+    ok(clear && /Get clear/.test(clear.textContent), "a finished part does not shrink to one line");
+    eq(clear.querySelectorAll(".rstep").length, 0, "a finished part still lists its steps one by one");
+    eq(go1().textContent, "Continue at step 5 ›");
+    go1().click(); await settle();
+    eq([state.view, subNow()], ["review", "actions"], "Continue opens the step's first door");
+    for (const s of all) setReviewTick(s.key, true);
+    go("review", {sub: "steps"}); await settle();
+    eq(go1().textContent, "Finish ›", "all done, the button finishes");
+  }));
+  test("#508 a step done away from the app has a screen of its own: its note, its substeps, Back, Skip, and Done · next names the next step", () => withBuiltInReview(async () => {
+    const all = allSteps();
+    go("review"); await settle();
+    content().querySelector(".btn.primary.rgo").click(); await settle();
+    eq([state.view, subNow()], ["review", "step"]);
+    const c = () => content();
+    ok(c().querySelector(".rrail"), "no rail");
+    has(c().querySelector(".rwhere").textContent, "Step 1 of " + all.length + " · Get clear");
+    eq(trim(c().querySelector(".rstep-h").textContent), "Collect loose papers");
+    has(c().textContent, all[0].note, "the note");
+    eq(c().querySelectorAll(".rsubs input[type=checkbox]").length, all[0].subs.length, "the substeps");
+    eq(c().querySelectorAll(".vswitch").length, 0, "tabs on a step");
+    const btn = t => [...c().querySelectorAll("button")].find(b => b.textContent.trim().startsWith(t));
+    eq(btn("Done").textContent, "Done · next: Empty your inboxes");
+    btn("Skip").click(); await settle();
+    ok(!reviewTicks().has(all[0].key), "Skip ticked the step");
+    eq(trim(c().querySelector(".rstep-h").textContent), "Empty your inboxes", "Skip did not go on");
+    ok(btn("Catch up with an AI"), "Catch up with an AI is not on the inboxes step");
+    btn("◂ Back").click(); await settle();
+    eq(trim(c().querySelector(".rstep-h").textContent), "Collect loose papers", "Back did not go back");
+    btn("Done").click(); await settle();
+    ok(reviewTicks().has(all[0].key), "Done did not tick the step");
+    eq(trim(c().querySelector(".rstep-h").textContent), "Empty your inboxes", "Done did not go on");
+    has(c().querySelector(".rwhere").textContent, "Step 2 of ");
+    c().querySelectorAll(".rrail .rdot")[3].click(); await settle();
+    eq([state.view, subNow()], ["review", "days"], "a dot on the rail does not go to its step");
+  }));
+  test("#508 the finish screen: the steps done, the skipped ones a click away, the next review's date, and Mark the review done", () => withBuiltInReview(async () => {
+    const all = allSteps(), was = getSetting("last_review"), cel = PREF.get("review.celebrate", "on");
     try {
-      PREF.set("review.open", "");
-      go("review", {sub: "steps"});
-      await settle();
-      const folds = () => [...content().querySelectorAll(".rgroup")];
-      ok(folds().length && folds().every(f => !f.open), "a headline open by itself");
-      const loose = [...content().querySelectorAll(".group")].filter(g => g.tagName !== "SUMMARY").map(g => g.textContent);
-      eq(loose, [], "headlines that do not fold");
-      ok(content().querySelector("#rsec-weeks .rgroup"), "the weeks fold too");
-      eq(folds().reduce((k, f) => k + f.querySelectorAll(".rstep").length, 0),
-        reviewSteps().reduce((k, g) => k + g.steps.length, 0), "every step is in a section");
-      const now = content().querySelector(".rstep.now");
-      if (now) has(now.closest(".rgroup").querySelector("summary").textContent, "next: ", "the folded line says the next step");
-      folds()[0].open = true;
-      folds()[0].dispatchEvent(new Event("toggle"));
-      render();
-      await settle();
-      ok(folds()[0].open, "an opened section stays open");
-      goReviewSection("weeks");
-      await settle();
-      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
-      ok([...content().querySelectorAll("#rsec-weeks details")].every(d => d.open), "going to a headline opens it");
-    } finally { PREF.set("review.open", keep); go("today"); }
-  });
-  test("#539 a step's substeps: checkboxes on the step you are on, the last one ticks it, + Add a substep writes the list", async () => {
+      PREF.set("review.celebrate", "off");
+      for (const s of all.slice(1)) setReviewTick(s.key, true);
+      go("review", {sub: "finish"}); await settle();
+      const c = content();
+      has(c.textContent, (all.length - 1) + " of " + all.length + " steps done");
+      const skipped = [...c.querySelectorAll(".rskip")];
+      eq(skipped.length, 1, "the skipped steps");
+      has(skipped[0].textContent, all[0].text);
+      has(c.textContent, "Next review", "the next review's date");
+      [...c.querySelectorAll("button")].find(b => b.textContent === "Mark the review done").click(); await settle();
+      eq(dateIn(getSetting("last_review")), todayISO(), "Mark the review done did not log it");
+    } finally { setSetting("last_review", was); PREF.set("review.celebrate", cel); }
+  }));
+  test("#539 a step's substeps: checkboxes on the step's own screen, the last one ticks it, + Add a substep writes the list", async () => {
     const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
     try {
       PREF.set("review.ticks", "");
-      PREF.set("review.open", "phase:clear");
       V.pages.delete(REVIEW_LIST_PATH);
       clearMemo();
       const find = t => reviewSteps().flatMap(g => g.steps).find(s => s.text.startsWith(t));
-      const papers = find("Papers");
-      eq(papers.note, "Process all loose physical papers and notes to zero.", "the first line under a step is still its note");
+      const papers = find("Collect loose papers");
+      eq(papers.note, "Gather them in one place. Don't decide yet.", "the first line under a step is still its note");
       eq(papers.subs.map(s => s.text), ["Inbox tray", "Notebook or paper journal", "Wallet and pockets", "Bag", "Desk and car"]);
-      eq(find("Phone messages").subs.length, 3);
+      eq(find("Empty your inboxes").subs.length, 5);
       // Every built-in step done outside the app (no door) has a checklist of its own.
       for (const s of reviewSteps().flatMap(g => g.steps).filter(s => !s.doors.length))
         ok(s.subs.length >= 2, s.text + " has no substeps");
-      eq(find("Mind dump").subs, [], "a step with only a note has no substeps");
-      setReviewTick(find("Mind dump").key, true);
+      eq(find("Empty your head").subs, [], "a step with only a note has no substeps");
       go("review", {sub: "steps"});
       await settle();
-      const now = () => content().querySelector(".rstep.now");
+      const inboxes = [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes("Empty your inboxes"));
+      has(inboxes.textContent, "0 of 5", "another step says how many of its substeps are done");
+      goReviewStep(papers);
+      await settle();
+      const now = () => content().querySelector(".rstepview");
       const boxes = () => [...now().querySelectorAll(".rsubs input[type=checkbox]")];
-      has(now().textContent, "Papers");
-      eq(boxes().length, 5, "the step you are on lists its substeps as checkboxes");
-      eq(content().querySelectorAll(".rsubs").length, 1, "only the step you are on lists them");
-      const phone = [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes("Phone messages"));
-      has(phone.textContent, "0 of 3", "another step says how many of its substeps are done");
+      has(now().querySelector(".rstep-h").textContent, "Collect loose papers");
+      eq(boxes().length, 5, "the step's screen lists its substeps as checkboxes");
       for (let i = 0; i < 4; i++) { boxes()[i].click(); await settle(); }
       ok(!reviewTicks().has(papers.key), "the step ticked before its last substep");
       eq(boxes().filter(b => b.checked).length, 4, "the ticked substeps stay ticked");
@@ -14249,7 +14296,7 @@ var GTD_TEST = (() => {
       ok(!reviewTicks().has(papers.key), "taking a substep back unticks the step");
       render();
       await settle();
-      has(now().textContent, "Papers");
+      has(now().textContent, "Collect loose papers");
       const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
       [...now().querySelectorAll("button")].find(b => /Add a substep/.test(b.textContent)).click();
       await frame();
@@ -14259,8 +14306,8 @@ var GTD_TEST = (() => {
       field.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
       await frame();
       ok(ownReviewList(), "the list is written out to hold it");
-      eq(find("Papers").subs.map(s => s.text).slice(-1), ["Glovebox"], "the new substep is last");
-      eq(find("Papers").note, papers.note, "the note stays the note");
+      eq(find("Collect loose papers").subs.map(s => s.text).slice(-1), ["Glovebox"], "the new substep is last");
+      eq(find("Collect loose papers").note, papers.note, "the note stays the note");
       ok(document.activeElement === now().querySelector(".rsubadd input"), "the field stays, with the focus, for the next one");
       document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
       await settle();
@@ -14273,46 +14320,45 @@ var GTD_TEST = (() => {
       go("today");
     }
   });
-  test("#537 a review step's door keeps the step in sight: where you are, Done next step, and the way back", async () => {
-    const keep = PREF.get("review.ticks", "");
-    try {
-      PREF.set("review.ticks", "");
-      const all = reviewSteps().flatMap(g => g.steps);
-      const i = all.findIndex(s => s.doors[0] === "context" && s.doors.includes("waiting"));
-      ok(i >= 0, "the built-in list has a step with Contexts and Waiting for");
-      const s = all[i];
-      go("review", {sub: "steps"});
-      await settle();
-      ok(!content().querySelector(".rstrip"), "a strip on the review itself");
-      [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes(s.text)).click();
-      await settle();
-      eq(state.view, "contexts", "the step's first door");
-      const strip = () => content().querySelector(".rstrip");
-      ok(strip(), "no strip after a review door");
-      has(strip().textContent, (i + 1) + " of " + all.length, "the strip says which step");
-      has(strip().textContent, s.text, "the strip names the step");
-      ok(!content().querySelector(".vback"), "a second way back beside the strip");
-      const btn = t => [...strip().querySelectorAll("button")].find(b => b.textContent.includes(t));
-      ok(btn("Waiting for"), "the step's other door");
-      ok(!btn("Contexts"), "a door to where you already are");
-      btn("Waiting for").click();
-      await settle();
-      eq(state.view, "waiting");
-      ok(btn("Contexts"), "the strip stays through the step's other door");
-      btn("Done, next step").click();
-      await settle();
-      ok(reviewTicks().has(s.key), "Done did not tick the step");
-      const next = all.slice(i + 1).find(x => !reviewTicks().has(x.key));
-      has(strip()?.textContent || "", next.text, "the strip moved to the next step");
-      btn("Review").click();
-      await settle();
-      eq([state.view, subNow()], ["review", "steps"]);
-      ok(!strip(), "a strip on the review itself");
-      go("contexts");
-      await settle();
-      ok(!strip(), "the strip came back without a review door");
-    } finally { PREF.set("review.ticks", keep); go("today"); }
-  });
+  test("#537 #508 a review step's door keeps the step in sight: the rail, Step n of N, Done · next names the next step, and the way back", () => withBuiltInReview(async () => {
+    const all = allSteps();
+    const i = all.findIndex(s => s.doors.length > 1 && !s.doors.includes("weeks"));
+    ok(i >= 0, "the built-in list has a step with two doors");
+    const s = all[i], [d1, d2] = s.doors;
+    go("review", {sub: "steps"});
+    await settle();
+    ok(!content().querySelector(".rstrip"), "a strip on the review itself");
+    [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes(s.text)).click();
+    await settle();
+    const strip = () => content().querySelector(".rstrip");
+    ok(strip(), "no strip after a review door");
+    ok(strip().querySelector(".rrail"), "no rail on the strip");
+    has(strip().textContent, "Step " + (i + 1) + " of " + all.length, "the strip says which step");
+    has(strip().textContent, s.text, "the strip names the step");
+    ok(!content().querySelector(".vback"), "a second way back beside the strip");
+    eq(content().querySelectorAll(".vswitch").length, 0, "the review's tabs under the strip");
+    const btn = t => [...strip().querySelectorAll("button")].find(b => b.textContent.includes(t));
+    ok(btn(tourLabel(d2)), "the step's other door");
+    ok(!btn(tourLabel(d1)), "a door to where you already are");
+    btn(tourLabel(d2)).click();
+    await settle();
+    ok(btn(tourLabel(d1)), "the strip stays through the step's other door");
+    const next = all.slice(i + 1).find(x => !reviewTicks().has(x.key));
+    eq(btn("Done").textContent, "Done · next: " + next.text, "Done does not name the next step");
+    btn("Weekly review").click();
+    await settle();
+    eq([state.view, subNow()], ["review", "steps"]);
+    ok(!strip(), "a strip on the review itself");
+    go("contexts");
+    await settle();
+    ok(!strip(), "the strip came back without a review door");
+    goReviewStep(s);
+    await settle();
+    btn("Done").click();
+    await settle();
+    ok(reviewTicks().has(s.key), "Done did not tick the step");
+    has(content().querySelector(".rwhere")?.textContent || "", "Step " + (all.indexOf(next) + 1) + " of ", "Done did not go on to the next step");
+  }));
 
   /* ============================================================
      The sidebar, as a page in 8/ (#238)
@@ -14421,7 +14467,7 @@ var GTD_TEST = (() => {
         let shown = null;
         const markDone = async () => {
           shown = null;
-          go("review"); await settle();
+          go("review", {sub: "finish"}); await settle();
           [...content().querySelectorAll(".btn.primary")].find(b => /mark the review done/i.test(b.textContent)).click();
           await settle();
         };

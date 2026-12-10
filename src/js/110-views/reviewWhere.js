@@ -1,0 +1,6 @@
+// "Step 7 of 12 · Get current": the one counter of where you are, the same on every screen (#508).
+function reviewWhere(step) {
+  const groups = reviewSteps(), all = groups.flatMap(g => g.steps);
+  const i = all.findIndex(s => s.key === step.key), g = groups.find(x => x.steps.some(s => s.key === step.key));
+  return el("div", {class: "rwhere"}, el("b", {}, "Step " + (i + 1) + " of " + all.length), g ? " · " + reviewPhaseName(g) : "");
+}
