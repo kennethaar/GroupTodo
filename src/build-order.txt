@@ -2247,6 +2247,10 @@ js/110-views/reviewWhere.js
 js/110-views/reviewDoneButton.js
 js/110-views/viewReviewStep.js
 js/110-views/reviewWaitList.js
+js/110-views/vars-REVIEW_PSKIP.js
+js/110-views/reviewProjectDeck.js
+js/110-views/reviewProjectCard.js
+js/110-views/reviewProjectWhere.js
 js/110-views/reviewStepBody.js
 js/110-views/reviewCatchUpStep.js
 js/110-views/viewReviewFinish.js

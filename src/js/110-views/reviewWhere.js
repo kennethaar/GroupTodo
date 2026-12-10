@@ -4,5 +4,6 @@ function reviewWhere(step) {
   const i = all.findIndex(s => s.key === step.key), g = groups.find(x => x.steps.some(s => s.key === step.key));
   return el("div", {class: "rwhere"}, el("b", {}, "Step " + (i + 1) + " of " + all.length), g ? " · " + reviewPhaseName(g) : "",
     // A list shown on the step says how much is on it, as the start page does.
-    step.doors.includes("waiting") && reviewDoorCount("waiting") ? " · " + reviewDoorCount("waiting") : "");
+    step.doors.includes("waiting") && reviewDoorCount("waiting") ? " · " + reviewDoorCount("waiting") : "",
+    step.doors.includes("solitaire") ? reviewProjectWhere() : "");
 }

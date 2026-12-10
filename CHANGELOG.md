@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.250.0 - 2026-12-10
+
+- Weekly review › Steps: Review projects shows one active project at a time
+  on the step itself: its outcome, next action and progress, with Keep
+  going, On hold, Someday and Done (Enter, H, S, D). Each answer marks it
+  reviewed. The start page's lists of stuck projects, projects without an
+  outcome and projects not reviewed lately are gone: the card asks all
+  three (#508).
+
 ## 1.249.0 - 2026-12-10
 
 - Weekly review › Steps: Chase waiting for shows what you are owed on the

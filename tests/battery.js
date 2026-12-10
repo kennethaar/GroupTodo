@@ -14289,6 +14289,50 @@ var GTD_TEST = (() => {
       ok(![...content().querySelectorAll("summary")].some(s => /^Waiting for/.test(s.textContent.trim())), "a second Waiting for list on the start page");
     });
   }));
+  test("#508 Review projects asks each active project on one card on the step's screen: outcome, next action, progress; Keep going, H, S, D; Skip this one", () => withBuiltInReview(async () => {
+    const P = n => join(DIRS.active, "Card review " + n + ".md"), moved = join(STATUS_DIRS["2"], "Card review Old.md");
+    // Every other project reviewed this week, so these two are the deck.
+    const others = visibleProjects("1").map(r => [r, inS(r, () => getPage(r.path).props.reviewed)]);
+    try {
+      for (const [r] of others) inS(r, () => { getPage(r.path).props.reviewed = todayStamp(); });
+      await withPages({
+        [P("Never")]: "- Notes\n",
+        [P("Old")]: "outcome:: Tiles laid in the hall\nreviewed:: " + shiftISO(todayISO(), -30) + "\n\n- DONE Pick the tiles\n- TODO Call the tiler\n",
+      }, async () => {
+        const n = visibleProjects("1").filter(r => !inS(r, () => projectHold(r.path))).length;
+        goReviewStep(allSteps().find(s => s.text === "Review projects")); await settle();
+        eq([state.view, subNow()], ["review", "step"], "the step opens another view instead of its own screen");
+        const c = () => content().querySelector(".rstepview"), card = () => c().querySelector(".rproj");
+        const btn = t => [...c().querySelectorAll("button")].find(b => b.textContent.trim().startsWith(t));
+        has(c().querySelector(".rwhere").textContent, "Project " + (n - 1) + " of " + n);
+        has(card().querySelector("h3").textContent, "Card review Never", "never reviewed first");
+        has(card().textContent, "never reviewed");
+        ok(btn("+ What does done look like?"), "no way to state the outcome");
+        ok(btn("+ Add physical next action"), "no way to add a next action");
+        btn("Skip this one").click(); await settle();
+        has(card().querySelector("h3").textContent, "Card review Old", "Skip this one did not go on");
+        has(card().textContent, "reviewed 30 days ago");
+        has(card().textContent, "Tiles laid in the hall", "the outcome");
+        has(card().textContent, "Call the tiler", "the next action");
+        has(card().textContent, "1 of 2 done", "the progress");
+        card().dispatchEvent(new KeyboardEvent("keydown", {key: "s", bubbles: true})); await settle();
+        eq(inS({space: V.space}, () => statusDirOf(moved)), "2", "S did not move it to Someday");
+        has(card().querySelector("h3").textContent, "Card review Never", "a skipped card does not come back");
+        btn("Keep going").click(); await settle();
+        eq(dateIn(getPage(P("Never")).props.reviewed), todayISO(), "Keep going did not mark it reviewed");
+        ok(!card(), "a card after the last");
+        has(c().textContent, "All " + (n - 1) + " reviewed");
+        ok(c().querySelector(".rdone"), "no way on");
+        go("review", {sub: "steps"}); await settle();
+        ok(![...content().querySelectorAll("summary")].some(s => /Stuck active projects|not reviewed lately|not stated as an outcome/.test(s.textContent)),
+          "the start page still asks about projects in lists of its own");
+      });
+    } finally {
+      if (V.pages.has(moved)) V.pages.delete(moved);
+      for (const [r, was] of others) inS(r, () => { const p = getPage(r.path).props; if (was == null) delete p.reviewed; else p.reviewed = was; });
+      clearMemo();
+    }
+  }));
   test("#539 a step's substeps: checkboxes on the step's own screen, the last one ticks it, + Add a substep writes the list", async () => {
     const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;

@@ -11,6 +11,10 @@ function viewReviewStep() {
   REVIEW_STEP = {key: all[i].key, door: null};
   const step = all[i];
   const others = step.doors.filter(id => !reviewInFrame(id));
+  /* While a project card waits for its answer, that is the main button:
+     Done · next turns blue once every project is answered (#508). */
+  const done = reviewDoneButton(step);
+  if (step.doors.includes("solitaire") && reviewInFrame("solitaire") && reviewProjectDeck().left.length) done.classList.remove("primary");
   return el("div", {class: "wrap rstepview"},
     el("div", {class: "vback"}, el("button", {class: "textbtn", type: "button",
       onclick: () => { REVIEW_STEP = null; go("review", {sub: "steps"}); }}, "‹ Weekly review")),
@@ -26,5 +30,5 @@ function viewReviewStep() {
       el("button", {class: "textbtn", type: "button", onclick: () => i ? goReviewStep(all[i - 1]) : (REVIEW_STEP = null, go("review", {sub: "steps"}))}, "◂ Back"),
       el("button", {class: "textbtn", type: "button", onclick: () => goReviewStep(reviewNextAfter(step, all, ticks))}, "Skip"),
       el("span", {class: "rfoot-sp"}),
-      reviewDoneButton(step)));
+      done));
 }
