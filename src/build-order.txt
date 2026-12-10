@@ -2257,6 +2257,10 @@ js/110-views/reviewSomedayDeck.js
 js/110-views/reviewSomedayCard.js
 js/110-views/reviewSomedayWhere.js
 js/110-views/reviewStepLeft.js
+js/110-views/vars-MIND_DUMP.js
+js/110-views/mindDumpHead.js
+js/110-views/addMindDumpLine.js
+js/110-views/reviewMindDump.js
 js/110-views/reviewStepBody.js
 js/110-views/reviewCatchUpStep.js
 js/110-views/viewReviewFinish.js

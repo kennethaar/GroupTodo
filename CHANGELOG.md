@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.252.0 - 2026-12-10
+
+- Weekly review › Steps: Empty your head is a write box on the step itself,
+  with a plain instruction: one thing per line, don't sort yet. Each line
+  goes under a Mind dump bullet in today's Journal, and Clarify to zero asks
+  about it in the same review. Stuck? Think of… holds a few prompts (#508).
+
 ## 1.251.0 - 2026-12-10
 
 - Weekly review › Steps: Someday/Maybe and on hold shows one project at a

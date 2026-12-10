@@ -33,7 +33,7 @@ const REVIEW_STEPS = [
      ["Inbox tray", "Notebook or paper journal", "Wallet and pockets", "Bag", "Desk and car"]],
     ["Empty your inboxes", "Bring each one to zero: move what matters to the Journal.",
      ["Email", "Texts and chat apps", "Voice messages", "Downloads and desktop", "Screenshots on the phone"]],
-    ["Empty your head [[go/today]]", "Write down every open loop still on your mind."],
+    ["Empty your head [[go/today]]", "What is still on your mind? One thing per line. Don't sort yet."],
     ["Clarify to zero [[go/days]]",
      "Each Journal line of the last two weeks, one at a time: a to do, a waiting for, a project, an idea for later, or a note."],
   ]],

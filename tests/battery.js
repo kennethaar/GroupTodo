@@ -14384,6 +14384,37 @@ var GTD_TEST = (() => {
       clearMemo();
     }
   }));
+  test("#508 Empty your head is a write box on the step: each line goes under Mind dump on today's Journal, and Clarify asks about it today", () => withBuiltInReview(async () => {
+    const jp = journalPath(todayISO()), had = V.pages.has(jp) ? structuredClone(getPage(jp)) : null, caught = PREF.get(CATCHUP_CAPTURED, "");
+    try {
+      goReviewStep(allSteps().find(s => s.text === "Empty your head")); await settle();
+      eq([state.view, subNow()], ["review", "step"], "the step opens the Journal instead of its own screen");
+      const c = () => content().querySelector(".rstepview");
+      ok(!content().querySelector(".rstrip"), "the Journal under a strip");
+      has(c().querySelector(".rwhy").textContent, "One thing per line", "no plain instruction");
+      const field = () => c().querySelector(".rdump input");
+      for (const t of ["Book the car service", "Fix the squeaky door"]) {
+        field().focus(); field().value = t;
+        field().dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+      }
+      const head = getPage(jp).blocks.find(b => plainTitle(b.title) === "Mind dump");
+      ok(head, "no Mind dump bullet on today's Journal");
+      eq(head.children.map(b => plainTitle(b.title)), ["Book the car service", "Fix the squeaky door"], "one line each, in order");
+      eq([document.activeElement === field(), field().value], [true, ""], "the field is not empty and ready for the next");
+      eq([...c().querySelectorAll(".rdump-line")].map(n => n.textContent.trim()), ["Book the car service", "Fix the squeaky door"], "the lines written");
+      has(c().querySelector(".rwhere").textContent, "2 written");
+      ok(c().querySelector("details.rdump-think summary"), "no prompts for a blank head");
+      ok(daysToClarify().includes(jp), "Clarify waits until tomorrow for them");
+      // A second visit adds to the same bullet.
+      goReviewStep(allSteps()[0]); await settle();
+      goReviewStep(allSteps().find(s => s.text === "Empty your head")); await settle();
+      field().value = "Ask about the budget"; field().dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+      eq(getPage(jp).blocks.filter(b => plainTitle(b.title) === "Mind dump").length, 1, "a second Mind dump bullet");
+    } finally {
+      if (had) putPage(jp, had, {silent: true}); else V.pages.delete(jp);
+      PREF.set(CATCHUP_CAPTURED, caught); clearMemo();
+    }
+  }));
   test("#539 a step's substeps: checkboxes on the step's own screen, the last one ticks it, + Add a substep writes the list", async () => {
     const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;

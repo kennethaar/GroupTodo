@@ -305,8 +305,9 @@ In progress: weekly review as one guided path #508 on branch `WR` (mockup
 `viewReviewStep`, `viewReviewFinish`). Increment 1 done (Allen's order, start
 page, step screen, rail on the strip, finish, no tabs). Increment 2 so far:
 Waiting for (`reviewWaitList`) and Review projects (`reviewProjectCard`,
-`reviewProjectDeck`) and Someday/Maybe and on hold (`reviewSomedayCard`)
-shown in the step frame (`reviewInFrame`), their start-page lists gone.
+`reviewProjectDeck`), Someday/Maybe and on hold (`reviewSomedayCard`) and
+Empty your head as a write box (`reviewMindDump`, lines under Mind dump on
+today's Journal, marked for Clarify) shown in the step frame (`reviewInFrame`), their start-page lists gone.
 Next: the remaining start-page lists into their steps, starfield and
 Worth a look out,
 What's new animation (show the user first), then merge to `main`.
