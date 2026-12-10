@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.253.2 - 2026-12-10
+
+- Weekly review › Actions: a line that starts with a verb of two
+  letters, such as Norwegian "be" (ask) or "se", is asked about that
+  word and can teach it as a verb, in Simple and All answers. Short
+  words that are never verbs, such as "on" or "om", are not asked about.
+
 ## 1.253.1 - 2026-12-10
 
 - Weekly review › Steps: the start page no longer repeats the action

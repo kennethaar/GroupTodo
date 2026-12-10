@@ -3879,7 +3879,21 @@ var GTD_TEST = (() => {
       eq(getPage(path).blocks[0].title.replace(/\s*@\S+$/, ""), "Wrangle the cables under the desk", "Enter changed the words of the line");
       ok(startsWithVerb("Wrangle x"), "Enter did not learn the word as a verb");
       has(content().querySelector(".aqask")?.textContent || "", "a context", "the same action does not go on to its context");
-    } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); if (V.pages.has(verbPage)) removePage(verbPage); scanVerbs(); clearMemo(); }
+      // A verb of two letters, such as Norwegian "be" (ask), is asked about too; a word that never is, such as "on", is not.
+      ok(!startsWithVerb("Be x"), "the two-letter word is already a verb");
+      getPage(path).blocks.push(parsePage("- TODO Be the neighbour for a ladder\n").blocks[0]); clearMemo();
+      ok(!actOwnVerb({block: {title: "On the shelf by the door"}}), "a two-letter word that is never a verb is asked about");
+      go("review", {sub: "actions"}); await settle();
+      for (let i = 0; i < 300 && here() !== "Be the neighbour for a ladder"; i++) { press(" "); await settle(); }
+      eq(here(), "Be the neighbour for a ladder", "the two-letter action is not dealt");
+      has(content().querySelector(".qcdo").textContent, "“Be” is a verb", "a two-letter first word is not offered as the verb");
+      press("Enter"); await settle();
+      ok(startsWithVerb("Be x"), "Enter did not learn the two-letter word as a verb");
+    } finally {
+      closeModal(); PREF.set("actions.quick", was); removePage(path);
+      for (const w of ["wrangle", "be"]) { const p = join(DIRS.verbs, verbLang(), w + ".md"); if (V.pages.has(p)) removePage(p); }
+      scanVerbs(); clearMemo();
+    }
   });
   test("#556 the Someday and On hold steps of the review deal their own pass, also in Simple", async () => {
     const was = PREF.get("projects.quick", "");
