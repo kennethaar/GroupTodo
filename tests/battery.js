@@ -14402,6 +14402,30 @@ var GTD_TEST = (() => {
       clearMemo();
     }
   }));
+  test("#508 no action lists on the start page: Review next actions counts what its cards ask, the loose nudge opens them, and birthdays are on Look ahead", () => withBuiltInReview(async () => {
+    const lars = getPage(personPath("Lars Haugen")), wasProps = Object.assign({}, lars.props);
+    lars.props = Object.assign({}, lars.props, {birthday: "1980-" + shiftISO(todayISO(), 10).slice(5)});
+    try {
+      await withPages({[journalPath(shiftISO(todayISO(), -2))]: "- TODO Phone the gutter company\n"}, async () => {
+        clearMemo();
+        go("review", {sub: "steps"}); await settle();
+        const folds = [...content().querySelectorAll("summary")].map(s => s.textContent.trim());
+        ok(!folds.some(t => /^(Journal actions without|Actions without|Birthdays coming up)/.test(t)), "a list the steps already go through: " + folds.join(" | "));
+        const row = t => [...content().querySelectorAll(".rstep")].find(n => n.querySelector(".t-title").textContent.startsWith(t));
+        has(row("Review next actions").textContent, "without a home", "the cards' own count");
+        const n = upcomingBirthdays(28).length;
+        has(row("Look ahead").textContent, n + (n === 1 ? " birthday" : " birthdays"));
+        goReviewStep(allSteps().find(s => /^Look ahead/.test(s.text))); await settle();
+        const bday = [...content().querySelectorAll(".rstepview .rbday")].find(r => r.textContent.includes("Lars Haugen"));
+        ok(bday, "the birthday is not on Look ahead");
+        ok([...bday.querySelectorAll("button")].some(b => b.textContent === "open"), "no way to the person");
+        const loose = computeNudges().find(x => x.id === "loose");
+        ok(loose, "no loose nudge");
+        loose.act(); await settle();
+        eq([state.view, subNow(), REVIEW_STEP && REVIEW_STEP.door], ["review", "actions", "actions"], "the nudge does not open the cards of Review next actions");
+      });
+    } finally { lars.props = wasProps; clearMemo(); }
+  }));
   test("#508 Empty your head is a write box on the step: each line goes under Mind dump on today's Journal, and Clarify asks about it today", () => withBuiltInReview(async () => {
     const jp = journalPath(todayISO()), had = V.pages.has(jp) ? structuredClone(getPage(jp)) : null, caught = PREF.get(CATCHUP_CAPTURED, "");
     try {

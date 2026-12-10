@@ -301,10 +301,10 @@ In progress on branch `WR`: weekly review as one guided path #508 (mockup
 `viewReviewStep`, `viewReviewFinish`, `reviewInFrame`). Done: Allen's order,
 step and finish screens, Waiting for (`reviewWaitList`), Review projects
 (`reviewProjectDeck`), Someday/on hold (`reviewSomedayCard`), Empty your
-head (`reviewMindDump`), help rows `{only: true}` (`helpRowShown`). Next:
-start-page lists left in `reviewSections` (loose Journal actions, no verb,
-no context, birthdays) into their steps; starfield and Worth a look out;
-What's new animation (show the user first); merge to `main`. Each WR
+head (`reviewMindDump`), help rows `{only: true}` (`helpRowShown`), action
+lists off the start page (the deck asks; birthdays on Look ahead,
+`reviewBirthdays`; nudges via `goReviewStepFor`). Next: starfield and Worth
+a look out; What's new animation (show the user first); merge to `main`. Each WR
 changelog entry pushes an old animation out; merging the WR entries into one
 at the merge was suggested, not decided.
 

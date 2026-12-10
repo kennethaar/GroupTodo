@@ -20,9 +20,10 @@ function viewReview() {
   if (sub === "health") { c.append(viewHealth()); return c; }
   /* The start page (#508): David Allen's three parts, every step in sight,
      the one you are on lit; a part all done is one line. One button goes on
-     where you are. Each part keeps the lists it is done with, folded, below
-     its steps -- in get current the action lists, the calendar back and
-     ahead. Waiting for, the projects and someday are on their own steps. */
+     where you are. Get current keeps the calendar back and ahead, folded,
+     below its steps. Every other list is on its own step: the actions with
+     no verb, context or home are what Review next actions' cards ask, the
+     birthdays are on Look ahead. */
   const now = all.find(s => !ticks.has(s.key));
   c.append(reviewRail(now), el("div", {class: "rfoot rgo-row"},
     el("button", {class: "btn primary rgo", type: "button", onclick: () => goReviewStep(now)},
@@ -49,16 +50,7 @@ function viewReview() {
           s.subs.length && !on ? el("span", {class: "chip"}, subsDone + " of " + s.subs.length) : null) : null),
       el("span", {class: "rnum", "aria-hidden": "true"}, "›"));
   };
-  const listFold = s => reviewFold("@" + s.title, {id: s.id ? "rsec-" + s.id : null},
-    [s.title, el("span", {class: "plain"}, "· " + s.items.length + " · " + s.hint)],
-    pagedCard(s.items, it => el("div", {class: "dash-item",
-      onclick: () => it.block ? openTaskDetail(it.path, it.block) : previewPage(it.space || V.space, it.path)},
-      el("span", {style: "flex:1;min-width:0", translate: "no", html: renderInline(it.text)}),
-      // Where it is written, by the page's name rather than its file.
-      el("span", {class: "p"}, /\.md$/.test(it.sub || "") ? baseName(it.sub) : it.sub || ""),
-      el("button", {class: "fix", onclick: e => { e.stopPropagation(); it.act(); }}, it.fix)), "", 8));
   const phaseOf = g => REVIEW_PHASES.find(([k]) => new RegExp("\\b" + k + "\\b", "i").test(g.title || ""))?.[0];
-  const lists = reviewSections().filter(s => s.items.length);
   const part = (label, steps, mine, first) => {
     const left = steps.filter(s => !ticks.has(s.key)).length, over = steps.length && !left;
     return el("section", {class: "rphase" + (over ? " done" : "")},
@@ -74,16 +66,11 @@ function viewReview() {
     const k = phaseOf(g);
     if (k && groups.find(x => phaseOf(x) === k) !== g) continue;
     const steps = k ? groups.filter(x => phaseOf(x) === k).flatMap(x => x.steps) : g.steps;
-    const mine = k ? lists.filter(s => s.phase === k).map(listFold) : [];
-    if (k === "current") mine.splice(lists.filter(s => s.phase === k && s.kind === "actions").length, 0, reviewWeeks());
-    c.append(part(k ? REVIEW_PHASES.find(p => p[0] === k)[1] : g.title || "Steps", steps, mine, all.indexOf(steps[0])));
+    c.append(part(k ? REVIEW_PHASES.find(p => p[0] === k)[1] : g.title || "Steps", steps,
+      k === "current" ? [reviewWeeks()] : [], all.indexOf(steps[0])));
   }
-  // A part of Allen's with lists but no steps in your list still shows its lists.
-  for (const [k, label] of REVIEW_PHASES) if (!groups.some(g => phaseOf(g) === k)) {
-    const mine = lists.filter(s => s.phase === k).map(listFold);
-    if (k === "current") mine.push(reviewWeeks());
-    if (mine.length) c.append(part(label, [], mine, 0));
-  }
+  // A list of your own with no get current part still shows the calendar.
+  if (!groups.some(g => phaseOf(g) === "current")) c.append(part(REVIEW_PHASES.find(p => p[0] === "current")[1], [], [reviewWeeks()], 0));
 
   // "The review is due" only leads back here, so it is not said on the review itself.
   const worth = attention().filter(nd => nd.id !== "review");

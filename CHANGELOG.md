@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.253.1 - 2026-12-10
+
+- Weekly review › Steps: the start page no longer repeats the action
+  lists. Actions with no verb, no context or no home are what the cards
+  of Review next actions ask, and its row counts them. The birthdays of
+  the next four weeks are on Look ahead, on Quick each on its own week.
+  The nudges for loose, verb-less and stuck lead to their step.
+
 ## 1.253.0 - 2026-12-10
 
 - Weekly review › Steps: a substep can have lines of its own, such as

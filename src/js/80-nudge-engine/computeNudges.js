@@ -15,16 +15,16 @@ function computeNudges() {
   push("late", "danger", "overdue", overdue.length, () => go("today", {jz: "due"}));
 
   const stuck = stuckActiveProjects();
-  push("stuck", "danger", "projects with no next action", stuck.length, () => goReviewSection("stuck"));
+  push("stuck", "danger", "projects with no next action", stuck.length, () => goReviewStepFor("solitaire"));
 
   const days = daysToClarify();
   push("days", "warn", "day pages nobody has gone through", days.length, () => go("review", {sub: "days"}));
 
   const loose = looseActions(acts);
-  push("loose", "warn", "journal actions not tied to a project or responsibility", loose.length, () => goReviewSection("loose"));
+  push("loose", "warn", "journal actions not tied to a project or responsibility", loose.length, () => goReviewStepFor("actions"));
 
   const noVerb = acts.filter(a => a.state === "TODO" && a.missingVerb);
-  push("verb", "warn", "actions without a physical verb", noVerb.length, () => goReviewSection("verb"));
+  push("verb", "warn", "actions without a physical verb", noVerb.length, () => goReviewStepFor("actions"));
 
   const noCtx = acts.filter(a => a.state === "TODO" && a.missingContext);
   push("ctx", "warn", "actions without a context", noCtx.length, () => go("next", {sub: "board"}));

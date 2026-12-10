@@ -2241,6 +2241,7 @@ js/110-views/reviewOutline.js
 js/110-views/reviewMonthly.js
 js/110-views/vars-reviewInFrame.js
 js/110-views/goReviewStep.js
+js/110-views/goReviewStepFor.js
 js/110-views/reviewNextAfter.js
 js/110-views/reviewPhaseName.js
 js/110-views/reviewRail.js
@@ -2262,6 +2263,7 @@ js/110-views/vars-MIND_DUMP.js
 js/110-views/mindDumpHead.js
 js/110-views/addMindDumpLine.js
 js/110-views/reviewMindDump.js
+js/110-views/reviewBirthdays.js
 js/110-views/reviewStepBody.js
 js/110-views/reviewCatchUpStep.js
 js/110-views/viewReviewFinish.js
@@ -2942,7 +2944,6 @@ js/140-project-lifecycle/renamePrompt.js
 js/140-project-lifecycle/movePrompt.js
 js/140-project-lifecycle/deletePrompt.js
 js/145-weeding-review-dashboards/openWeeding.js
-js/145-weeding-review-dashboards/reviewSections.js
 js/146-spaces-wizard/openSpacesWizard.js
 js/146-spaces-wizard/clearFlatStorage.js
 js/146-spaces-wizard/finishSpaceSetup.js

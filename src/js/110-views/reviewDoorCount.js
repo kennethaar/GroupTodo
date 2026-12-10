@@ -23,9 +23,12 @@ function reviewDoorCount(id) {
     case "holdduel": { const n = SD_KINDS.hold.items().length; return n ? n + " on hold, no date" : ""; }
     case "context": { const n = myOpen().filter(a => !a.context && a.state !== "WAIT").length; return n ? n + " without a context" : ""; }
     case "actions": {
-      const d = actDeck(), verb = d.filter(a => a.missingVerb).length, ctx = d.filter(a => a.missingContext).length;
-      return [verb ? verb + " without a verb" : "", ctx ? ctx + " without a context" : ""].filter(Boolean).join(", ");
+      // What the cards will ask: a home for a Journal action, a verb, a context (#508).
+      const d = actDeck(), home = looseActions(d).length, verb = d.filter(a => a.missingVerb).length, ctx = d.filter(a => a.missingContext).length;
+      return [home ? home + " without a home" : "", verb ? verb + " without a verb" : "", ctx ? ctx + " without a context" : ""]
+        .filter(Boolean).join(", ");
     }
+    case "agenda": { const n = upcomingBirthdays(28).length; return n ? n + (n === 1 ? " birthday" : " birthdays") : ""; }
     default: return "";
   }
 }
