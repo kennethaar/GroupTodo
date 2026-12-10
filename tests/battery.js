@@ -11846,6 +11846,24 @@ var GTD_TEST = (() => {
     keyDown("Escape");
     ok(!helpOpen() && pane.hidden, "Esc closes it");
   });
+  test("#508 #171 the help for Clarify's All answers | Simple switch speaks only of the mode that is on", async () => {
+    const was = PREF.get("clarify.quick", "");
+    // A line to clarify, or Clarify has nothing to switch.
+    try { await withPages({[journalPath(shiftISO(todayISO(), -1))]: "- Look into the noisy fridge\n"}, async () => {
+      helpReset();
+      go("review", {sub: "days"}); await settle();
+      keyDown("?");
+      const rows = () => [...document.querySelectorAll("#pagePane .helplegend li")].map(li => li.textContent);
+      const pick = t => [...content().querySelectorAll(".clmode button")].find(b => b.textContent === t).click();
+      pick("Simple"); await settle();
+      ok(rows().some(r => /^\d+Simple: one question at a time/.test(r)), "no row for Simple in Simple");
+      ok(!rows().some(r => /All answers/.test(r)), "a row speaks of All answers in Simple");
+      pick("All answers"); await settle();
+      ok(rows().some(r => /^\d+All answers: every choice at once/.test(r)), "no row for All answers in All answers");
+      ok(!rows().some(r => /Simple/.test(r)), "a row speaks of Simple in All answers");
+      keyDown("Escape");
+    }); } finally { PREF.set("clarify.quick", was); go("today"); }
+  });
   test("#171 Show me puts numbers on the screen that match the legend, and Esc takes them off", async () => {
     helpReset();
     go("next", {sub: "board"});

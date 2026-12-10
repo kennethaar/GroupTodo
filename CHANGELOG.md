@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.252.1 - 2026-12-10
+
+- Weekly review › Clarify: the help for the All answers | Simple switch
+  speaks only of the mode you are in, in plain words: Simple asks one
+  question at a time, shows where the line comes from, and E edits it
+  (#508).
+
 ## 1.252.0 - 2026-12-10
 
 - Weekly review › Steps: Empty your head is a write box on the step itself,

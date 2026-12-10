@@ -1098,6 +1098,7 @@ js/90-view-state/vars-helpSubHere.js
 js/90-view-state/helpSearch.js
 js/90-view-state/helpShot.js
 js/90-view-state/vars-helpKeys.js
+js/90-view-state/helpRowShown.js
 js/90-view-state/helpTopicNode.js
 js/90-view-state/vars-HELP_NEWS.js
 js/90-view-state/newsEntries.js

@@ -20,7 +20,7 @@ function helpTopicNode(id, {here = false, read = openHelp} = {}) {
   if (t.code && t.code.length) box.append(el("h3", {}, "Written as"), helpCode(t.code));
   if (t.legend && t.legend.length) {
     box.append(el("h3", {}, "What you see"));
-    box.append(el("ol", {class: "helplegend"}, ...t.legend.map(([sel, text], i) => el("li", {data: {n: String(i)}},
+    box.append(el("ol", {class: "helplegend"}, ...t.legend.map(([sel, text], i) => !helpRowShown(id, t.legend[i]) ? null : el("li", {data: {n: String(i)}},
       el("button", {class: "hnum", title: here || helpOnScreen(id) ? "Show it on the screen" : "Show it on its page",
         onclick: () => helpOnScreen(id) && helpOpen() ? helpExplain(i) : helpGoShow(id, i)}, String(i + 1)), el("span", {}, text)))));
   }
