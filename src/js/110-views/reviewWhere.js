@@ -5,5 +5,6 @@ function reviewWhere(step) {
   return el("div", {class: "rwhere"}, el("b", {}, "Step " + (i + 1) + " of " + all.length), g ? " · " + reviewPhaseName(g) : "",
     // A list shown on the step says how much is on it, as the start page does.
     step.doors.includes("waiting") && reviewDoorCount("waiting") ? " · " + reviewDoorCount("waiting") : "",
-    step.doors.includes("solitaire") ? reviewProjectWhere() : "");
+    step.doors.includes("solitaire") ? reviewProjectWhere() : "",
+    step.doors.includes("duel") || step.doors.includes("holdduel") ? reviewSomedayWhere() : "");
 }

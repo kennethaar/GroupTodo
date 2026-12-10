@@ -22,7 +22,7 @@ function viewReview() {
      the one you are on lit; a part all done is one line. One button goes on
      where you are. Each part keeps the lists it is done with, folded, below
      its steps -- in get current the action lists, the calendar back and
-     ahead. Waiting for and the projects are on their own steps. */
+     ahead. Waiting for, the projects and someday are on their own steps. */
   const now = all.find(s => !ticks.has(s.key));
   c.append(reviewRail(now), el("div", {class: "rfoot rgo-row"},
     el("button", {class: "btn primary rgo", type: "button", onclick: () => goReviewStep(now)},

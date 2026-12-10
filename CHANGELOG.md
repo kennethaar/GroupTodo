@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.251.0 - 2026-12-10
+
+- Weekly review › Steps: Someday/Maybe and on hold shows one project at a
+  time on the step itself and asks one question: is it time to start it?
+  Start it now, Not yet or Let it go (A, Enter, X); on hold also Hold
+  until. Two at a time is a link away. The start page no longer lists
+  someday/maybe a second time (#508).
+
 ## 1.250.0 - 2026-12-10
 
 - Weekly review › Steps: Review projects shows one active project at a time

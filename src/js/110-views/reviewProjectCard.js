@@ -24,17 +24,11 @@ function reviewProjectCard(step) {
     s: () => inS(r, () => setProjectStatus(r.path, "2", {ask: false})),
     d: () => inS(r, () => setProjectStatus(r.path, "0")),
   };
-  const ans = (label, key, act, cls) => el("button", {class: cls || "btn", type: "button",
-    "aria-keyshortcuts": key === "Enter" ? null : key, onclick: act}, label, " ", el("kbd", {}, key));
+  const ans = reviewAnsBtn;
   const keep = ans("Keep going", "Enter", answers.keep, "btn primary");
   const row = (label, ...v) => el("div", {class: "rproj-row"}, el("span", {class: "rproj-k"}, label), el("span", {}, ...v));
   const add = (label, fn) => el("button", {class: "textbtn", type: "button", onclick: () => inS(r, fn)}, label);
-  const card = el("div", {class: "card rproj",
-    onkeydown: e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-      const act = answers[e.key.toLowerCase()];
-      if (act && e.key.length === 1) { e.preventDefault(); e.stopPropagation(); act(); }
-    }},
+  const card = el("div", {class: "card rproj", onkeydown: reviewCardKeys({h: answers.h, s: answers.s, d: answers.d})},
     el("div", {class: "rproj-up"}, parentLine(r.space, r.path), el("span", {class: "plain"}, days == null ? "never reviewed" : "reviewed " + days + (days === 1 ? " day" : " days") + " ago")),
     el("h3", {translate: "no"}, el("button", {class: "textbtn", type: "button", title: "Open the page",
       onclick: () => previewPage(r.space, r.path, true)}, name)),

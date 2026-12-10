@@ -1,4 +1,4 @@
-/* What a step's screen shows besides its substeps: the weeks, what you wait for, the projects one by one, the capture
+/* What a step's screen shows besides its substeps: the weeks, what you wait for, the projects and someday one by one, the capture
    box, and on the inboxes step Catch up with an AI, which reads your mail
    and meetings: collection, part of getting clear (#516, #508). */
 function reviewStepBody(step) {
@@ -6,6 +6,7 @@ function reviewStepBody(step) {
   if (step.doors.includes("weeks") && reviewInFrame("weeks")) out.push(reviewWeeks());
   if (step.doors.includes("waiting")) out.push(reviewWaitList(step));
   if (step.doors.includes("solitaire")) out.push(reviewProjectCard(step));
+  if (step.doors.includes("duel") || step.doors.includes("holdduel")) out.push(reviewSomedayCard(step));
   if (step.doors.includes("capture")) out.push(el("p", {}, el("button", {class: "btn", type: "button", onclick: () => focusCapture()}, "Write it down ›")));
   if (reviewCatchUpStep()?.key === step.key) out.push(el("p", {class: "rcatch"},
     el("button", {class: "textbtn", type: "button", onclick: () => openCatchUp()}, "Catch up with an AI"),

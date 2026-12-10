@@ -305,9 +305,10 @@ In progress: weekly review as one guided path #508 on branch `WR` (mockup
 `viewReviewStep`, `viewReviewFinish`). Increment 1 done (Allen's order, start
 page, step screen, rail on the strip, finish, no tabs). Increment 2 so far:
 Waiting for (`reviewWaitList`) and Review projects (`reviewProjectCard`,
-`reviewProjectDeck`) shown in the step frame (`reviewInFrame`), their
-start-page lists gone. Next: Someday/Maybe and on hold in the frame, the
-remaining start-page lists into their steps, starfield and Worth a look out,
+`reviewProjectDeck`) and Someday/Maybe and on hold (`reviewSomedayCard`)
+shown in the step frame (`reviewInFrame`), their start-page lists gone.
+Next: the remaining start-page lists into their steps, starfield and
+Worth a look out,
 What's new animation (show the user first), then merge to `main`.
 PDF comments #551 (mockup B2 in `docs/ux/pdf-comments-mockup.html`:
 margin boxes, arrow on point/focus; export writes highlights itself, pdf.js

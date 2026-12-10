@@ -14333,6 +14333,57 @@ var GTD_TEST = (() => {
       clearMemo();
     }
   }));
+  test("#508 Someday/Maybe and on hold asks each on one card on the step's screen: Start it now (A), Not yet (Enter), Let it go (X); on hold also Hold until", () => withBuiltInReview(async () => {
+    const S = n => join(DIRS.someday, "Someday card " + n + ".md"), held = join(DIRS.active, "Someday card Paused.md");
+    const gone = join(STATUS_DIRS["-"], "Someday card Drop.md"), woke = join(DIRS.active, "Someday card Dream.md");
+    // Everything else on the shelf looked at this week, so these three are the deck.
+    const others = [...visibleProjects("2"), ...["1", "3"].flatMap(visibleProjects).filter(solOpenHold)]
+      .map(r => [r, inS(r, () => getPage(r.path).props.reviewed)]);
+    try {
+      for (const [r] of others) inS(r, () => { getPage(r.path).props.reviewed = todayStamp(); });
+      await withPages({
+        [S("Dream")]: "created:: 2026-03-02\noutcome:: Can order dinner in the language\n\n- Notes\n",
+        [S("Drop")]: "created:: 2026-06-01\n\n- Notes\n",
+        [held]: "hold:: " + HOLD_OPEN + "\ncreated:: 2026-05-01\n\n- TODO Sand the frame\n",
+      }, async () => {
+        goReviewStep(allSteps().find(s => s.text === "Someday/Maybe and on hold")); await settle();
+        eq([state.view, subNow()], ["review", "step"], "the step opens another view instead of its own screen");
+        const c = () => content().querySelector(".rstepview"), card = () => c().querySelector(".rproj");
+        const btn = t => [...c().querySelectorAll("button")].find(b => b.textContent.trim().startsWith(t));
+        const key = k => card().dispatchEvent(new KeyboardEvent("keydown", {key: k, bubbles: true}));
+        ok(!content().querySelector(".rstrip"), "another view under a strip");
+        // The others count too, already looked at: these three are the last of them.
+        has(c().querySelector(".rwhere").textContent, (others.length + 1) + " of " + (others.length + 3));
+        has(card().querySelector("h3").textContent, "Someday card Dream", "someday, longest unlooked first");
+        has(card().textContent, "Someday/Maybe");
+        has(card().textContent, "Can order dinner in the language", "the outcome");
+        ok(btn("Start it now") && btn("Not yet") && btn("Let it go"), "the three answers");
+        ok(!btn("Hold until"), "Hold until on a someday card");
+        ok(btn("Two at a time"), "the duel is gone");
+        btn("Skip this one").click(); await settle();
+        has(card().querySelector("h3").textContent, "Someday card Drop");
+        key("x"); await settle();
+        ok(V.pages.has(gone), "X did not let it go to Cancelled");
+        has(card().querySelector("h3").textContent, "Someday card Paused", "on hold after someday");
+        has(card().textContent, "On hold");
+        ok(btn("Hold until"), "no Hold until on an on-hold card");
+        key("a"); await settle();
+        ok(!getPage(held).props.hold, "A did not take it off hold");
+        has(card().querySelector("h3").textContent, "Someday card Dream", "a skipped card does not come back");
+        btn("Not yet").click(); await settle();
+        eq([dateIn(getPage(S("Dream")).props.reviewed), statusDirOf(S("Dream"))], [todayISO(), "2"], "Not yet does not keep it, looked at");
+        ok(!card(), "a card after the last");
+        has(c().textContent, "All " + (others.length + 1) + " looked at", "Dream and the others; Drop let go, Paused started");
+        ok(c().querySelector(".rdone.primary"), "no blue way on");
+        go("review", {sub: "steps"}); await settle();
+        ok(![...content().querySelectorAll("summary")].some(s => /Someday \/ maybe/.test(s.textContent)), "a second someday list on the start page");
+      });
+    } finally {
+      for (const p of [gone, woke]) if (V.pages.has(p)) V.pages.delete(p);
+      for (const [r, was] of others) inS(r, () => { const p = getPage(r.path).props; if (was == null) delete p.reviewed; else p.reviewed = was; });
+      clearMemo();
+    }
+  }));
   test("#539 a step's substeps: checkboxes on the step's own screen, the last one ticks it, + Add a substep writes the list", async () => {
     const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
@@ -14394,9 +14445,13 @@ var GTD_TEST = (() => {
     }
   });
   test("#537 #508 a review step's door keeps the step in sight: the rail, Step n of N, Done · next names the next step, and the way back", () => withBuiltInReview(async () => {
+    // Every built-in step with a door shows it in the review itself, so a list of one's own has the two doors.
+    putPage(REVIEW_LIST_PATH, {props: {title: "Weekly review"}, blocks: reviewListBlocks([["CURRENT", [
+      ["Clarify and go through the actions [[go/days]] [[go/actions]]", "Each line, then each action."], ["Then this one", "A step."]]]])}, {silent: true});
+    clearMemo();
     const all = allSteps();
     const i = all.findIndex(s => s.doors.length > 1 && !s.doors.includes("weeks"));
-    ok(i >= 0, "the built-in list has a step with two doors");
+    ok(i >= 0, "the list has a step with two doors");
     const s = all[i], [d1, d2] = s.doors;
     go("review", {sub: "steps"});
     await settle();
