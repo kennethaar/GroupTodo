@@ -5,6 +5,17 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.1 - 2026-12-11
+
+- Contexts: context names are matched without regard to case, preferring
+  the existing context page over a task link in another case, so sensing
+  and links do not create duplicate files. Numbered copies left beside a
+  context page are folded back into it and removed (#559).
+- The line menu and toolbar: Plan it with an AI uses hyphen bullets with
+  two-space indentation inside a fenced code block, fixes stray asterisks
+  in its headings, and reads answers wrapped in prose around a fenced
+  code block (#560).
+
 ## 1.257.0 - 2026-12-11
 
 - Weekly review › Clarify: in Simple, a line with lines under it has a

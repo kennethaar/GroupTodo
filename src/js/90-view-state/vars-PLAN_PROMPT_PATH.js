@@ -29,15 +29,17 @@ The action is plain text. After "TODO " comes a verb in plain letters, never "[[
 - one context, at the very end
 The sentence itself is never inside [[ ]].
 
-Answer ONLY with the plan in one code block, nothing before or after it. Keep the headings exactly as written here:
+Answer ONLY with the plan in one plain code block (\`\`\` ... \`\`\`), nothing before or after it. Start every bullet line with "- " and indent sub-bullets with two spaces ("  - "). Keep the headings in English, exactly as written here:
 
+\`\`\`
 <Project name>
 
-* Stakeholders (Person or customers): <links>
-* Purpose(Why & What standards)*: <text>
-* Vision(Wild success & all deets done ??)*: <text>
-* Decide(Next phys-viz ? w all u need in 1 go):
-   * TODO <Verb> <the rest of the action> <context>
+- Stakeholders (Person or customers): <links>
+- Purpose (Why & What standards): <text>
+- Vision (Wild success & all details done): <text>
+- Decide (Next physical, visible action with everything needed in one go):
+  - TODO <Verb> <the rest of the action> <context>
+\`\`\`
 
 How to fill it in:
 - Project name: short and outcome-focused, verb first if it helps. Plain text, no [[ ]].
@@ -45,12 +47,13 @@ How to fill it in:
 - Purpose: why it matters, what drives it, the standards and limits.
 - Vision: what complete success looks like, concretely. Use names, numbers and dates from the text. Where the text does not say, write a short guess marked (?) rather than making something up.
 - Decide: one physical, visible action that can be done in one sitting, with everything needed for it on the line. If {name} is waiting on somebody, write instead:
-   * WAIT for [[p/First Last]] to <specific outcome> <context>
-  A due date only if the text gives one, on the line under the action: DEADLINE:: [[YYYY-MM-DD]]
+  - WAIT for [[p/First Last]] to <specific outcome> <context>
+  A due date only if the text gives one, on the line under the action:
+    DEADLINE:: [[YYYY-MM-DD]]
 - Context: exactly one of these: {contexts}
 
 A right action line looks like this:
-   * TODO Call [[p/Ola Nordmann]] about when the release reaches production <context>
+  - TODO Call [[p/Ola Nordmann]] about when the release reaches production <context>
 
 CHECK BEFORE YOU ANSWER: if your action line has "TODO [[" or "WAIT for [[" followed by anything but p/ or o/, rewrite it as plain text where only names and the context are linked.
 

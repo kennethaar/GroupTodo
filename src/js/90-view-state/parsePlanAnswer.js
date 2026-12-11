@@ -10,9 +10,11 @@ function parsePlanAnswer(raw) {
       ? plan.fields[plan.fields.length - 1].actions : plan.actions).push(last);
     return true;
   };
-  for (const line of String(raw || "").replace(/\r\n?/g, "\n").split("\n")) {
+  const src = String(raw || "").replace(/\r\n?/g, "\n");
+  const fenced = /```[^\n]*\n([\s\S]*?)```/.exec(src);
+  for (const line of (fenced ? fenced[1] : src).split("\n")) {
     if (/^\s*```/.test(line)) continue;
-    const t = trim(line.replace(/^\s*(?:[-*+•]\s+)+/, "").replace(/\*\*/g, ""));
+    const t = trim(line.replace(/^\s*(?:[-*+•]\s+)+/, "").replace(/\*\*/g, "").replace(/^\*([^*\n]+)\*(?=:)/, "$1"));
     if (!t) continue;
     const prop = /^([A-Za-z][\w-]*)::\s*(.*)$/.exec(t);
     if (prop) {
