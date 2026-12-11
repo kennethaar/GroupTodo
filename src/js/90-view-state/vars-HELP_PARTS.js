@@ -910,6 +910,7 @@ const HELP = {
     more: ["On a computer, Focus is a teleprompter. The line you write in stays in the middle of the screen. Scroll, and the paragraph in the middle lights up.",
       "A picture shows small. Click it to see it full size; ✕ or Esc closes it. Click beside it to write.",
       "A PDF has a caret beside it: it shows the PDF under the line. Written ![name](file.pdf), it shows from the start.",
+      "A recording plays where you click ▶. ▶ 0:06 starts it at 0:06, in a player at the bottom. Another time jumps there. ✕ closes it.",
       "Annotate, beside a PDF, opens it in a tab. Select words, add your own if you like, then Note or To do. The quote goes under the line, with its page. Click the page to see it in the PDF again. It needs GroupToDo-PdfRead.html next to the app.",
       "Drop files on a line to keep them in assets/ and link them there. Drop them on + New line, and each file gets a line of its own.",
       "Pages you pin to the sidebar are kept on your own person page, in its pins line. So they follow you to every device. Unpin with ✕ beside the name.",

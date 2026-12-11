@@ -2,6 +2,8 @@
    it. A PDF also gets a caret that unfolds it under the line (#331). The
    arguments arrive escaped, as renderInline has them. */
 function assetFileHTML(href, label, bang) {
+  const [file, frag] = href.split("#");
+  if (ASSET_AUDIO_RE.test(unesc(file))) return assetTimeHTML(file, frag, label);
   const link = `<a class="asset-file" data-asset="${href}" href="#" contenteditable="false" title="Download attachment">\u{1F4CE} ${label}</a>`;
   const path = unesc(href);
   if (!PDF_RE.test(path)) return link;

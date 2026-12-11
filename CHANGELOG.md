@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.248.0 - 2026-12-11
+
+- A page: a recording in assets/ plays where you click it, as a time in a
+  video's description does (#567). A line with [▶ 0:06](assets/x.ogg#t=6)
+  shows ▶ 0:06; click it and the recording plays from 0:06 in a player at
+  the bottom of the screen. Another time in the same recording jumps there;
+  the time playing is marked, and ✕ closes the player. A recording dropped on
+  a line plays from the start instead of downloading.
+
 ## 1.247.2 - 2026-12-10
 
 - Weekly review › Actions: a line that starts with a word the app does not

@@ -734,7 +734,11 @@ js/84-assets/vars-fmtPrices.js
 js/84-assets/openPicture.js
 js/84-assets/vars-PDF_RE.js
 js/84-assets/vars-PDF_READ.js
+js/84-assets/vars-ASSET_AUDIO_RE.js
+js/84-assets/assetTimeHTML.js
 js/84-assets/assetFileHTML.js
+js/84-assets/playAssetAt.js
+js/84-assets/run-assetTime.js
 js/84-assets/pdfViews.js
 js/84-assets/openPdf.js
 js/84-assets/openPdfTab.js

@@ -7110,6 +7110,57 @@ var GTD_TEST = (() => {
       ok(press(bodyImg), "pressing the picture under the line still edits that line");
     } finally { window.open = real; go("today"); }
   });
+  test("#567 a recording in assets/ plays where you click it: [▶ 0:02](x.ogg#t=2) starts at 0:02 in one player at the bottom, another time in the same recording jumps there, and a dropped recording without a time plays from the start", async () => {
+    // A real, playable file: 3 seconds of silence as WAV, 8 kHz mono 16-bit.
+    const wav = secs => {
+      const n = 8000 * secs, b = new DataView(new ArrayBuffer(44 + n * 2));
+      const s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+      s(0, "RIFF"); b.setUint32(4, 36 + n * 2, true); s(8, "WAVE"); s(12, "fmt ");
+      b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true);
+      b.setUint32(28, 16000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, "data"); b.setUint32(40, n * 2, true);
+      return new Blob([b.buffer], {type: "audio/wav"});
+    };
+    const rec = "assets/voice/note-567.wav", memo = "assets/memo-567.wav";
+    for (const p of [rec, memo]) await V.backend.putAsset(p, wav(3));
+    const lines = ["TODO Fetch the ladder from the shed [▶ 0:02](" + rec + "#t=2)", "Oil the gate hinge [▶ 0:00](" + rec + "#t=0)", "Listen [Gate memo](" + memo + ")"];
+    const path = scratchProject("audio times", lines.map(t => [null, t]));
+    const [b1, b2, b3] = getPage(path).blocks;
+    const node = b => content().querySelector('.blk[data-id="' + b.id + '"]');
+    const link = b => node(b).querySelector(":scope > .line .txt a.asset-time");
+    const bar = () => document.querySelector(".audiobar");
+    const audio = () => bar() && bar().querySelector("audio");
+    const press = n => { const e = new MouseEvent("mousedown", {bubbles: true, cancelable: true, button: 0}); n.dispatchEvent(e); return e.defaultPrevented; };
+    const ready = async () => { for (let i = 0; i < 60 && !(audio() && audio().readyState >= 1 && !audio().seeking); i++) await new Promise(r => setTimeout(r, 50)); };
+    try {
+      openPage(path); await settle();
+      ok(link(b1), "a recording with a time is not drawn as a time link");
+      ok(!node(b1).querySelector("a.asset-file"), "a recording with a time is still a paperclip download");
+      eq(link(b1).textContent.trim(), "▶ 0:02", "the time link does not read as written");
+      ok(!bar(), "a player shows before anything was played");
+      ok(press(link(b1)), "pressing the time link edits the line instead of playing");
+      link(b1).click(); await settle(); await ready();
+      ok(bar() && audio(), "clicking the time opens no player");
+      ok(/^blob:/.test(audio().src), "the player does not play the file from the folder");
+      ok(Math.abs(audio().currentTime - 2) < 0.3, "the player does not start at 0:02 (it is at " + audio().currentTime + ")");
+      ok(link(b1).classList.contains("playing"), "the time being played is not marked");
+      const src = audio().src;
+      link(b2).click(); await settle(); await ready();
+      eq(document.querySelectorAll(".audiobar").length, 1, "a second time opens a second player");
+      eq(audio().src, src, "another time in the same recording loads it again instead of jumping");
+      ok(audio().currentTime < 0.3, "the second time did not jump to 0:00");
+      ok(link(b2).classList.contains("playing") && !link(b1).classList.contains("playing"), "the mark did not move to the time now playing");
+      const m = node(b3).querySelector(":scope > .line .txt a.asset-time");
+      ok(m && /Gate memo/.test(m.textContent), "a dropped recording without a time is not a play link with its name");
+      m.click(); await settle(); await ready();
+      ok(audio().src !== src && audio().currentTime < 0.3, "a recording without a time does not play from the start");
+      const close = [...bar().querySelectorAll("button")].find(x => /close/i.test(x.getAttribute("aria-label") || ""));
+      ok(close, "the player has no Close button");
+      close.click(); await settle();
+      ok(!bar() || bar().hidden, "Close does not put the player away");
+      ok(!content().querySelector("a.asset-time.playing"), "a time stays marked after the player is closed");
+      eq(getPage(path).blocks[0].title, lines[0], "playing changed the line's markdown");
+    } finally { const a = audio(); if (a) a.pause(); go("today"); }
+  });
   test("#331 a PDF in assets/ unfolds under its line from a caret, ![name](x.pdf) shows it unfolded, and another file with ! stays a paperclip link", async () => {
     const quote = "assets/quote-331.pdf", manual = "assets/manual-331.pdf", doc = "assets/notes-331.docx";
     for (const p of [quote, manual, doc]) await V.backend.putAsset(p, new Blob(["%PDF-1.4 test"], {type: ""}));
