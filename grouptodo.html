@@ -5250,7 +5250,7 @@ placeholder="Capture… (Enter adds to today)">
 })();
 
 "use strict";
-const APP_VERSION = "1.258.0";
+const APP_VERSION = "1.258.1";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
@@ -21659,7 +21659,7 @@ onclick: () => helpGoShow(id, null)}, "Go there") : null));
 box.append(helpFeedback());
 return box;
 }
-const HELP_NEWS = "## 1.258.0 - 2026-12-11\n\n- Pages: redesigned the page header and ⋯ menu — Pin to sidebar, Pin to\n  right pane, Share (Copy link, file path, Copy for AI, Export), Plan, and\n  Focus sit calmly on the page; the raw file path moves to a hover tooltip\n  on the title; the ⋯ menu is now a clean two-column grouped sheet with\n  live filter and \"Turn into\" tiles (including turning a project into a\n  note); \"Copy into page\" moves to the Linked References header (#566).\n\n## 1.257.10 - 2026-12-11\n\n- Weekly review: in Simple Review projects, an empty \"What does done look\n  like?\" box shows a clickable \"Use project name\" chip (or press Tab) that\n  fills in the project's title ready to edit or accept (#565).\n\n## 1.257.9 - 2026-12-11\n\n- Pages: text in Linked References (headings and lines) can be dragged to\n  select and copy without opening the source page, while a plain click\n  still opens it (#564).\n\n## 1.257.8 - 2026-12-11\n\n- Projects: Linked References shows project headings in their normal\n  casing with the project flag and status pill instead of uppercase\n  eyebrows (#563).\n\n## 1.257.7 - 2026-12-11\n\n- Projects: every project now shows a terracotta flag at the start and a\n  status glyph and colour at the end (▶ Active, ◷ Waiting, ⏸ On hold,\n  ◌ Someday with dashed border, ✓ Done, ✕ Cancelled with strikethrough)\n  across inline links, project cards, and page status pills (#563).\n\n## 1.257.6 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI shows how many projects\n  and next actions were detected under the answer box with a short Create\n  button, and offers an optional Match names toast when newly created\n  first-name people or lookalike organisations might match existing pages\n  (#562).\n\n## 1.257.5 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI starts every line with\n  `- ` (two spaces per indentation level) and wraps each project name as\n  `- [[1/<Project name>]]` (#561).\n\n## 1.257.4 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI supports multiple\n  projects in one prompt and answer, creating or updating each project\n  and linking all of them from the source line with a single Undo (#561).\n\n## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n\n## 1.255.0 - 2026-12-11\n\n- Weekly review › Steps: a project card in Review projects has Not a\n  project? (N) beside Skip this one. It turns the project into what it\n  really is: just a note, one todo, or part of a responsibility. The\n  review stays on the next card, and Undo puts a note back.\n\n## 1.254.3 - 2026-12-11\n\n- Weekly review › Clarify: editing a line on a Simple card offers\n  people, projects, organisations, @ contexts and dates as you type, as\n  on the line itself, and links a known name when you keep it. The same\n  in Review actions and Review projects.\n\n## 1.254.2 - 2026-12-11\n\n- Weekly review › Clarify: the weekly review list its routine puts on a\n  day page, CLEAR, CURRENT and CREATIVE with their steps and no line\n  naming the list, is not asked about either, nor the Weekly review line\n  the review keeps its ticks under.\n\n## 1.254.1 - 2026-12-11\n\n- Weekly review › Clarify: a checklist the app put on a day page, such\n  as the weekly review routine, is not asked about line by line, nor are\n  its steps. Tick them where they are.\n\n## 1.254.0 - 2026-12-10\n\n- Waiting for › List: a to do that starts with a person you know, such\n  as \"Sam send the budget\", is a waiting for on them as soon as you\n  leave the line, with Undo in the message. Review actions does the\n  same with the ones already written, and reads the verb after the name.\n";
+const HELP_NEWS = "## 1.258.1 - 2026-12-11\n\n- Pages: fixed `⋯` menu (including Turn into → Note), Share menu, and\n  page header actions silently doing nothing when clicked on a page open\n  in the right side pane from another area (#566).\n\n## 1.258.0 - 2026-12-11\n\n- Pages: redesigned the page header and ⋯ menu — Pin to sidebar, Pin to\n  right pane, Share (Copy link, file path, Copy for AI, Export), Plan, and\n  Focus sit calmly on the page; the raw file path moves to a hover tooltip\n  on the title; the ⋯ menu is now a clean two-column grouped sheet with\n  live filter and \"Turn into\" tiles (including turning a project into a\n  note); \"Copy into page\" moves to the Linked References header (#566).\n\n## 1.257.10 - 2026-12-11\n\n- Weekly review: in Simple Review projects, an empty \"What does done look\n  like?\" box shows a clickable \"Use project name\" chip (or press Tab) that\n  fills in the project's title ready to edit or accept (#565).\n\n## 1.257.9 - 2026-12-11\n\n- Pages: text in Linked References (headings and lines) can be dragged to\n  select and copy without opening the source page, while a plain click\n  still opens it (#564).\n\n## 1.257.8 - 2026-12-11\n\n- Projects: Linked References shows project headings in their normal\n  casing with the project flag and status pill instead of uppercase\n  eyebrows (#563).\n\n## 1.257.7 - 2026-12-11\n\n- Projects: every project now shows a terracotta flag at the start and a\n  status glyph and colour at the end (▶ Active, ◷ Waiting, ⏸ On hold,\n  ◌ Someday with dashed border, ✓ Done, ✕ Cancelled with strikethrough)\n  across inline links, project cards, and page status pills (#563).\n\n## 1.257.6 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI shows how many projects\n  and next actions were detected under the answer box with a short Create\n  button, and offers an optional Match names toast when newly created\n  first-name people or lookalike organisations might match existing pages\n  (#562).\n\n## 1.257.5 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI starts every line with\n  `- ` (two spaces per indentation level) and wraps each project name as\n  `- [[1/<Project name>]]` (#561).\n\n## 1.257.4 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI supports multiple\n  projects in one prompt and answer, creating or updating each project\n  and linking all of them from the source line with a single Undo (#561).\n\n## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n\n## 1.255.0 - 2026-12-11\n\n- Weekly review › Steps: a project card in Review projects has Not a\n  project? (N) beside Skip this one. It turns the project into what it\n  really is: just a note, one todo, or part of a responsibility. The\n  review stays on the next card, and Undo puts a note back.\n\n## 1.254.3 - 2026-12-11\n\n- Weekly review › Clarify: editing a line on a Simple card offers\n  people, projects, organisations, @ contexts and dates as you type, as\n  on the line itself, and links a known name when you keep it. The same\n  in Review actions and Review projects.\n\n## 1.254.2 - 2026-12-11\n\n- Weekly review › Clarify: the weekly review list its routine puts on a\n  day page, CLEAR, CURRENT and CREATIVE with their steps and no line\n  naming the list, is not asked about either, nor the Weekly review line\n  the review keeps its ticks under.\n\n## 1.254.1 - 2026-12-11\n\n- Weekly review › Clarify: a checklist the app put on a day page, such\n  as the weekly review routine, is not asked about line by line, nor are\n  its steps. Tick them where they are.\n";
 function newsEntries(text) {
 const out = [];
 for (const e of String(text || "").split(/^## /m).slice(1)) {
@@ -48392,13 +48392,26 @@ onclick: () => openTrackerPicker((title, when) => insertTracker(path, newBlock({
 box.append(line);
 return box;
 }
-function openPageMenu(path) {
-const kind = pageKind(path), code = isHorizonPage(path) ? null : statusDirOf(path), space = V.space;
-const kindLabel = code && PROJ_STATUS_META[projectVisualState(path)]
+function openPageMenu(path, space = V.space) {
+const meta = inSpace(space, () => {
+const kind = pageKind(path), code = isHorizonPage(path) ? null : statusDirOf(path);
+return {
+kind, code, title: pageTitle(path),
+kindLabel: code && PROJ_STATUS_META[projectVisualState(path)]
 ? PROJ_STATUS_META[projectVisualState(path)].label + " project"
-: isTrackerPage(path) ? "Tracker" : PAGE_KIND_ONE[kind] || "Page";
+: isTrackerPage(path) ? "Tracker" : PAGE_KIND_ONE[kind] || "Page",
+email: isEmailPage(path), journal: isJournalPath(path),
+checklist: kind === "checklist" && !isStateList(path) && !isWordList(path),
+projTpl: isProjectTemplate(path),
+sched: canSchedule(path), schedSum: canSchedule(path) ? routineSummary(path) : "",
+openFile: !!(V.backend && V.backend.openFile),
+tidy: slideTidyCount(path), dedup: dedupWritable(path),
+putBack: putsBack(path), archived: isArchived(path),
+};
+});
+const {code, kindLabel} = meta;
 const ic = d => el("span", {html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"}).firstChild;
-const runItem = fn => () => { closeModal(); fn(); };
+const runItem = fn => () => { closeModal(); inSpace(space, fn); };
 const row = (d, label, fn, kbd = "") => el("button", {type: "button", class: "pm-row", onclick: runItem(fn)},
 ic(d), el("span", {class: "pm-lbl"}, label), kbd ? el("span", {class: "pm-kbd"}, kbd) : null);
 const tile = (d, label, fn, searchText) => el("button", {type: "button", class: "pm-tile", data: {q: searchText}, onclick: runItem(fn)},
@@ -48417,7 +48430,7 @@ leftGroups.push(group("Project",
 row('<path d="M12 5v14M5 12h14"/>', "Add a next action", () => openAddNextAction(path)),
 row('<path d="M20 6 9 17l-5-5"/>', "Mark reviewed", () => { updateReviewed(path); render(); })));
 }
-if (isEmailPage(path)) {
+if (meta.email) {
 leftGroups.push(group("Email",
 row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Reply", () => openMailNote(path, "reply")),
 row('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7"/><circle cx="12" cy="17" r=".6"/>', "Ask for news", () => openMailNote(path, "ask")),
@@ -48425,28 +48438,28 @@ row('<path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>', "Forward"
 row('<path d="M12 5v14M5 12h14"/>', "Add their answer", () => openMailAnswer(path))));
 }
 const tplItems = [];
-if (kind === "checklist" && !isStateList(path) && !isWordList(path)) {
-tplItems.push(row('<path d="M12 5v14M5 12h14"/>', isProjectTemplate(path) ? "New project from this" : "Add this to a page", () => openRunChecklist(path)));
+if (meta.checklist) {
+tplItems.push(row('<path d="M12 5v14M5 12h14"/>', meta.projTpl ? "New project from this" : "Add this to a page", () => openRunChecklist(path)));
 }
-if (canSchedule(path)) {
-tplItems.push(row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', "When it comes round", () => openRoutineSchedule(path), routineSummary(path)));
+if (meta.sched) {
+tplItems.push(row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', "When it comes round", () => openRoutineSchedule(path), meta.schedSum));
 }
 if (tplItems.length) leftGroups.push(group("Routine", ...tplItems));
 const rightGroups = [
 group("Organize",
 row('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-isJournalPath(path) ? "Move to folder" : "Rename or move", () => renamePrompt(path)),
-!isJournalPath(path) ? row('<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>',
+meta.journal ? "Move to folder" : "Rename or move", () => renamePrompt(path)),
+!meta.journal ? row('<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>',
 "Move to another area", () => openItemSpacePicker({space, path}), "Alt+S") : null),
 group("Views & file",
-!isJournalPath(path) ? row('<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5 6.5 7.5M14 10.5l3.5-3M14 13.5l3.5 3"/>',
+!meta.journal ? row('<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5 6.5 7.5M14 10.5l3.5-3M14 13.5l3.5 3"/>',
 "Mind map", () => go("pages", {sub: "mindmap", graphFocus: (space || "") + "\u0000" + path})) : null,
 row('<path d="M4 6h16M4 12h16M4 18h10"/>', "Edit as plain text", () => editAllText({space, path, id: null})),
-row('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>', "Show in Explorer", () => revealInExplorer(path)),
-V.backend && V.backend.openFile ? row('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>', "Open the file", () => openSourceFile(path)) : null,
-slideTidyCount(path) ? row('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>', "Tidy slide marks", () => slideTidy(path)) : null,
-dedupWritable(path) ? row('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', "Remove duplicate lines", () => removeDuplicateLines([path])) : null,
-putsBack(path) ? row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Turn off Put back", () => togglePutBack(path)) : null),
+row('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>', "Show in Explorer", () => revealInExplorer(path, space)),
+meta.openFile ? row('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>', "Open the file", () => openSourceFile(path)) : null,
+meta.tidy ? row('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>', "Tidy slide marks", () => slideTidy(path)) : null,
+meta.dedup ? row('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', "Remove duplicate lines", () => removeDuplicateLines([path])) : null,
+meta.putBack ? row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Turn off Put back", () => togglePutBack(path)) : null),
 ].filter(Boolean);
 const single = !leftGroups.length;
 const empty = el("div", {class: "pm-empty", style: "display:none"}, "No matching action");
@@ -48482,17 +48495,21 @@ if (first) { e.preventDefault(); first.click(); }
 const foot = [
 el("button", {type: "button", class: "btn ghost pm-foot-btn", onclick: runItem(() => toggleArchived(path))},
 ic('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 13h4"/>'),
-isArchived(path) ? "Unarchive" : "Archive"),
+meta.archived ? "Unarchive" : "Archive"),
 el("button", {type: "button", class: "btn ghost pm-foot-btn danger", onclick: runItem(() => deletePrompt(path))},
 ic('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>'),
 "Delete"),
 ];
-modal({title: pageTitle(path), hint: kindLabel, tools: search, body: sheet, foot, center: true});
+modal({title: meta.title, hint: kindLabel, tools: search, body: sheet, foot, center: true});
 }
-function openShareMenu(path) {
-const kind = pageKind(path);
+function openShareMenu(path, space = V.space) {
+const meta = inSpace(space, () => ({
+kind: pageKind(path), title: pageTitle(path),
+email: isEmailPage(path), journal: isJournalPath(path),
+hasBlocks: !!(getPage(path)?.blocks || []).length,
+}));
 const ic = d => el("span", {html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"}).firstChild;
-const row = (d, label, run) => el("button", {type: "button", class: "pm-row", onclick: () => { closeModal(); run(); }},
+const row = (d, label, run) => el("button", {type: "button", class: "pm-row", onclick: () => { closeModal(); inSpace(space, run); }},
 ic(d), el("span", {class: "pm-lbl"}, label));
 const list = el("div", {class: "pm-share-list"});
 list.append(
@@ -48500,22 +48517,22 @@ row('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><pat
 "Copy link", () => copyLinkTo(deepLink(path), pageTitle(path))),
 row('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
 "Copy file path", () => copyPathTo(path)));
-if (isEmailPage(path)) {
+if (meta.email) {
 list.append(row('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>',
 "Plan it with an AI", () => openPlanWithAI(planSourceOfEmail(path))));
-} else if ((getPage(path)?.blocks || []).length) {
+} else if (meta.hasBlocks) {
 list.append(row('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>',
 "Copy for AI", () => openPageAiMenu(path)));
 }
-if (!isJournalPath(path)) {
+if (!meta.journal) {
 list.append(row('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
 "Export / share page", () => openExportPage(path)));
 }
-if (kind === "person") {
+if (meta.kind === "person") {
 list.append(row('<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
 "Share contact", () => shareContact(path)));
 }
-modal({title: "Share \u201C" + pageTitle(path) + "\u201D", body: list, center: true});
+modal({title: "Share \u201C" + meta.title + "\u201D", body: list, center: true});
 }
 function openPageAiMenu(path) {
 const page = getPage(path);
@@ -48827,8 +48844,8 @@ else if (e.key === "Escape") { e.preventDefault(); e.target.textContent = pageTi
 },
 onblur: e => {
 const next = trim(e.target.textContent);
-if (next && next !== pageTitle(path)) renamePage(path, next);
-else e.target.textContent = pageTitle(path);
+if (next && next !== inSpace(space, () => pageTitle(path))) inSpace(space, () => renamePage(path, next));
+else e.target.textContent = inSpace(space, () => pageTitle(path));
 },
 }, pageTitle(path));
 c.append(tracker ? el("div", {class: "parentline"}, el("span", {class: "up", "aria-hidden": "true"}, "↑"),
@@ -48845,15 +48862,15 @@ code && !SIDE_DRAWING ? el("button", {class: "btn sm ghost npmbtn", title: "Natu
 onclick: () => npmOpen(space, path)}, svgIcon(ICON_SPARKLE), " " + npmLabel(space, path)[0]) : null,
 el("button", {class: "btn sm ghost sidepin" + (sidePinned ? " on" : ""), title: leftLabel,
 "aria-label": leftLabel, "aria-pressed": String(sidePinned),
-onclick: () => togglePin(path)}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')),
+onclick: () => inSpace(space, () => togglePin(path))}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')),
 SIDE_DRAWING ? null : el("button", {class: "btn sm ghost panepin" + (pinned ? " on" : ""), title: pinLabel,
 "aria-label": pinLabel, "aria-pressed": String(pinned),
 onclick: () => pinned ? unpinSide() : pinToSide(space, path)}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>')),
 el("button", {class: "btn sm ghost sharebtn", title: "Copy link, file path, AI prompt, or share page",
-onclick: () => openShareMenu(path)}, hdrIc('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'), " Share"),
+onclick: () => openShareMenu(path, space)}, hdrIc('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'), " Share"),
 putsBack(path) && getPage(path).blocks.length ? el("button", {class: "btn sm ghost", title: "What was refiled here, to put back",
-onclick: () => openPutBack(path)}, "Put back") : null,
-el("button", {class: "btn sm ghost", title: "More", "aria-label": "More", onclick: () => openPageMenu(path)}, "⋯"),
+onclick: () => inSpace(space, () => openPutBack(path))}, "Put back") : null,
+el("button", {class: "btn sm ghost", title: "More", "aria-label": "More", onclick: () => openPageMenu(path, space)}, "⋯"),
 SIDE_DRAWING ? null : presentButton(path),
 SIDE_DRAWING || isChapterPage(path) ? null : focusButton("page", "btn sm ghost"))));
 if (!SIDE_DRAWING) c.append(el("div", {class: "herenote", "aria-live": "polite", data: {space: V.space, path}}));

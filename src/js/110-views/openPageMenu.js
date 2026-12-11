@@ -1,12 +1,25 @@
 /* Holistic page ⋯ sheet (#566): grouped into scannable cards with zero
    "More tools" mystery meat, zero header duplicates, and a slim live filter. */
-function openPageMenu(path) {
-  const kind = pageKind(path), code = isHorizonPage(path) ? null : statusDirOf(path), space = V.space;
-  const kindLabel = code && PROJ_STATUS_META[projectVisualState(path)]
-    ? PROJ_STATUS_META[projectVisualState(path)].label + " project"
-    : isTrackerPage(path) ? "Tracker" : PAGE_KIND_ONE[kind] || "Page";
+function openPageMenu(path, space = V.space) {
+  const meta = inSpace(space, () => {
+    const kind = pageKind(path), code = isHorizonPage(path) ? null : statusDirOf(path);
+    return {
+      kind, code, title: pageTitle(path),
+      kindLabel: code && PROJ_STATUS_META[projectVisualState(path)]
+        ? PROJ_STATUS_META[projectVisualState(path)].label + " project"
+        : isTrackerPage(path) ? "Tracker" : PAGE_KIND_ONE[kind] || "Page",
+      email: isEmailPage(path), journal: isJournalPath(path),
+      checklist: kind === "checklist" && !isStateList(path) && !isWordList(path),
+      projTpl: isProjectTemplate(path),
+      sched: canSchedule(path), schedSum: canSchedule(path) ? routineSummary(path) : "",
+      openFile: !!(V.backend && V.backend.openFile),
+      tidy: slideTidyCount(path), dedup: dedupWritable(path),
+      putBack: putsBack(path), archived: isArchived(path),
+    };
+  });
+  const {code, kindLabel} = meta;
   const ic = d => el("span", {html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"}).firstChild;
-  const runItem = fn => () => { closeModal(); fn(); };
+  const runItem = fn => () => { closeModal(); inSpace(space, fn); };
   const row = (d, label, fn, kbd = "") => el("button", {type: "button", class: "pm-row", onclick: runItem(fn)},
     ic(d), el("span", {class: "pm-lbl"}, label), kbd ? el("span", {class: "pm-kbd"}, kbd) : null);
   const tile = (d, label, fn, searchText) => el("button", {type: "button", class: "pm-tile", data: {q: searchText}, onclick: runItem(fn)},
@@ -26,7 +39,7 @@ function openPageMenu(path) {
       row('<path d="M12 5v14M5 12h14"/>', "Add a next action", () => openAddNextAction(path)),
       row('<path d="M20 6 9 17l-5-5"/>', "Mark reviewed", () => { updateReviewed(path); render(); })));
   }
-  if (isEmailPage(path)) {
+  if (meta.email) {
     leftGroups.push(group("Email",
       row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Reply", () => openMailNote(path, "reply")),
       row('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7"/><circle cx="12" cy="17" r=".6"/>', "Ask for news", () => openMailNote(path, "ask")),
@@ -34,29 +47,29 @@ function openPageMenu(path) {
       row('<path d="M12 5v14M5 12h14"/>', "Add their answer", () => openMailAnswer(path))));
   }
   const tplItems = [];
-  if (kind === "checklist" && !isStateList(path) && !isWordList(path)) {
-    tplItems.push(row('<path d="M12 5v14M5 12h14"/>', isProjectTemplate(path) ? "New project from this" : "Add this to a page", () => openRunChecklist(path)));
+  if (meta.checklist) {
+    tplItems.push(row('<path d="M12 5v14M5 12h14"/>', meta.projTpl ? "New project from this" : "Add this to a page", () => openRunChecklist(path)));
   }
-  if (canSchedule(path)) {
-    tplItems.push(row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', "When it comes round", () => openRoutineSchedule(path), routineSummary(path)));
+  if (meta.sched) {
+    tplItems.push(row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', "When it comes round", () => openRoutineSchedule(path), meta.schedSum));
   }
   if (tplItems.length) leftGroups.push(group("Routine", ...tplItems));
 
   const rightGroups = [
     group("Organize",
       row('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-        isJournalPath(path) ? "Move to folder" : "Rename or move", () => renamePrompt(path)),
-      !isJournalPath(path) ? row('<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>',
+        meta.journal ? "Move to folder" : "Rename or move", () => renamePrompt(path)),
+      !meta.journal ? row('<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>',
         "Move to another area", () => openItemSpacePicker({space, path}), "Alt+S") : null),
     group("Views & file",
-      !isJournalPath(path) ? row('<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5 6.5 7.5M14 10.5l3.5-3M14 13.5l3.5 3"/>',
+      !meta.journal ? row('<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5 6.5 7.5M14 10.5l3.5-3M14 13.5l3.5 3"/>',
         "Mind map", () => go("pages", {sub: "mindmap", graphFocus: (space || "") + "\u0000" + path})) : null,
       row('<path d="M4 6h16M4 12h16M4 18h10"/>', "Edit as plain text", () => editAllText({space, path, id: null})),
-      row('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>', "Show in Explorer", () => revealInExplorer(path)),
-      V.backend && V.backend.openFile ? row('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>', "Open the file", () => openSourceFile(path)) : null,
-      slideTidyCount(path) ? row('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>', "Tidy slide marks", () => slideTidy(path)) : null,
-      dedupWritable(path) ? row('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', "Remove duplicate lines", () => removeDuplicateLines([path])) : null,
-      putsBack(path) ? row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Turn off Put back", () => togglePutBack(path)) : null),
+      row('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>', "Show in Explorer", () => revealInExplorer(path, space)),
+      meta.openFile ? row('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>', "Open the file", () => openSourceFile(path)) : null,
+      meta.tidy ? row('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>', "Tidy slide marks", () => slideTidy(path)) : null,
+      meta.dedup ? row('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', "Remove duplicate lines", () => removeDuplicateLines([path])) : null,
+      meta.putBack ? row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Turn off Put back", () => togglePutBack(path)) : null),
   ].filter(Boolean);
 
   const single = !leftGroups.length;
@@ -95,10 +108,10 @@ function openPageMenu(path) {
   const foot = [
     el("button", {type: "button", class: "btn ghost pm-foot-btn", onclick: runItem(() => toggleArchived(path))},
       ic('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 13h4"/>'),
-      isArchived(path) ? "Unarchive" : "Archive"),
+      meta.archived ? "Unarchive" : "Archive"),
     el("button", {type: "button", class: "btn ghost pm-foot-btn danger", onclick: runItem(() => deletePrompt(path))},
       ic('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>'),
       "Delete"),
   ];
-  modal({title: pageTitle(path), hint: kindLabel, tools: search, body: sheet, foot, center: true});
+  modal({title: meta.title, hint: kindLabel, tools: search, body: sheet, foot, center: true});
 }

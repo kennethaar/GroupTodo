@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.258.1 - 2026-12-11
+
+- Pages: fixed `⋯` menu (including Turn into → Note), Share menu, and
+  page header actions silently doing nothing when clicked on a page open
+  in the right side pane from another area (#566).
+
 ## 1.258.0 - 2026-12-11
 
 - Pages: redesigned the page header and ⋯ menu — Pin to sidebar, Pin to

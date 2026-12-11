@@ -31,8 +31,8 @@ function viewPage() {
     },
     onblur: e => {
       const next = trim(e.target.textContent);
-      if (next && next !== pageTitle(path)) renamePage(path, next);
-      else e.target.textContent = pageTitle(path);
+      if (next && next !== inSpace(space, () => pageTitle(path))) inSpace(space, () => renamePage(path, next));
+      else e.target.textContent = inSpace(space, () => pageTitle(path));
     },
   }, pageTitle(path));
   // A tracker's folder has no page of its own: up from it is the Trackers view.
@@ -51,15 +51,15 @@ function viewPage() {
         onclick: () => npmOpen(space, path)}, svgIcon(ICON_SPARKLE), " " + npmLabel(space, path)[0]) : null,
       el("button", {class: "btn sm ghost sidepin" + (sidePinned ? " on" : ""), title: leftLabel,
         "aria-label": leftLabel, "aria-pressed": String(sidePinned),
-        onclick: () => togglePin(path)}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')),
+        onclick: () => inSpace(space, () => togglePin(path))}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')),
       SIDE_DRAWING ? null : el("button", {class: "btn sm ghost panepin" + (pinned ? " on" : ""), title: pinLabel,
         "aria-label": pinLabel, "aria-pressed": String(pinned),
         onclick: () => pinned ? unpinSide() : pinToSide(space, path)}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>')),
       el("button", {class: "btn sm ghost sharebtn", title: "Copy link, file path, AI prompt, or share page",
-        onclick: () => openShareMenu(path)}, hdrIc('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'), " Share"),
+        onclick: () => openShareMenu(path, space)}, hdrIc('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'), " Share"),
       putsBack(path) && getPage(path).blocks.length ? el("button", {class: "btn sm ghost", title: "What was refiled here, to put back",
-        onclick: () => openPutBack(path)}, "Put back") : null,
-      el("button", {class: "btn sm ghost", title: "More", "aria-label": "More", onclick: () => openPageMenu(path)}, "⋯"),
+        onclick: () => inSpace(space, () => openPutBack(path))}, "Put back") : null,
+      el("button", {class: "btn sm ghost", title: "More", "aria-label": "More", onclick: () => openPageMenu(path, space)}, "⋯"),
       // Focus stands in the top right corner (#323); a chapter has it in its own bar.
       SIDE_DRAWING ? null : presentButton(path),
       SIDE_DRAWING || isChapterPage(path) ? null : focusButton("page", "btn sm ghost"))));

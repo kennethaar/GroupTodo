@@ -19168,6 +19168,28 @@ var GTD_TEST = (() => {
       ok(!V.pages.has(path), "project moved out of active folder");
       noteDest = [...V.pages.keys()].find(k => k.startsWith(DIRS.zettel + "/") && k.includes("566 misplaced note"));
       ok(!!noteDest, "project became a note in Notes folder");
+      // 6. Side pane showing a project from ANOTHER area: ⋯ → Turn into Note must act in that page's area.
+      const otherSp = "Test566 Other";
+      LOADED.set(otherSp, {backend: V.backend, pages: new Map(), raw: new Map(), dirty: new Set(), removed: new Set(), space: otherSp});
+      Spaces.list.push({name: otherSp, kind: "memory", color: "#5294ff"});
+      const spPath = inSpace(otherSp, () => scratchProject("566 side area proj", [["TODO", "Note line"]]));
+      try {
+        previewPage(otherSp, spPath); await settle();
+        const moreBtn = $("#pagePane .pagehead .acts button[aria-label='More']");
+        ok(moreBtn, "side pane has ⋯ button");
+        moreBtn.click(); await settle();
+        const tile2 = [...document.querySelectorAll(".modal .pm-tile")].find(b => trim(b.textContent) === "Note");
+        ok(tile2, "side pane ⋯ shows Turn into Note for project in other area");
+        tile2.click(); await settle();
+        ok(!inSpace(otherSp, () => V.pages.has(spPath)), "side-pane project moved out of active folder in its own area");
+        const spDest = inSpace(otherSp, () => [...V.pages.keys()].find(k => k.startsWith(DIRS.zettel + "/") && k.includes("566 side area proj")));
+        ok(!!spDest, "side-pane project became a note in its own area");
+      } finally {
+        closeSidePage();
+        LOADED.delete(otherSp);
+        const si = Spaces.list.findIndex(s => s.name === otherSp);
+        if (si >= 0) Spaces.list.splice(si, 1);
+      }
     } finally {
       closeModal();
       PREF.set("backlinks.open", wasRefs == null ? "0" : wasRefs);
