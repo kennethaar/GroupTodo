@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.256.0 - 2026-12-11
+
+- Weekly review › Actions: in Simple, each to do in the page around the
+  action has its TODO pill, as on the page. Seen one that is done
+  already? Click its pill: it is done and leaves the questions. Undo
+  puts it back (#532).
+
 ## 1.255.1 - 2026-12-11
 
 - Weekly review › Steps: the steps you ticked come back after an update,

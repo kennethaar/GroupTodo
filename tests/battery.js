@@ -3857,6 +3857,31 @@ var GTD_TEST = (() => {
       eq(PREF.get("actions.quick", ""), "", "and remembered");
     } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); clearMemo(); }
   });
+  test("#532 Review actions Simple: each to do in the page box has its pill; a click marks it done, the action leaves the questions, Undo puts it back", async () => {
+    const was = PREF.get("actions.quick", "");
+    const path = scratchProject("532 pills", [["TODO", "the porch steps"], ["TODO", "the gutter brackets"], ["", "a plain remark"]]);
+    const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+    try {
+      PREF.set("actions.quick", "1");
+      go("review", {sub: "actions"}); await settle();
+      for (let i = 0; i < 300 && here() !== "the porch steps"; i++) { press(" "); await settle(); }
+      eq(here(), "the porch steps", "the action is not dealt");
+      const box = () => content().querySelector(".qcout");
+      const pills = () => [...box().querySelectorAll("li button.tick")];
+      eq(pills().length, 2, "not one pill per to do in the box");
+      ok(![...box().querySelectorAll("li")].some(li => /a plain remark/.test(li.textContent) && li.querySelector(":scope > button.tick")),
+        "a note got a pill");
+      const mine = pills().find(b => b.closest("li").classList.contains("on"));
+      ok(mine, "the line asked about has no pill");
+      eq(mine.getAttribute("aria-label"), "Done: the porch steps", "the pill does not say what it does");
+      mine.click(); await settle();
+      eq(getPage(path).blocks[0].state, "DONE", "the pill did not mark the to do done");
+      ok(here() !== "the porch steps", "a done to do is still asked");
+      press("Backspace"); await settle();
+      eq(getPage(path).blocks[0].state, "TODO", "Undo did not put the to do back");
+      eq(here(), "the porch steps", "Undo did not deal the action again");
+    } finally { PREF.set("actions.quick", was); removePage(path); clearMemo(); }
+  });
   test("#556 Review actions Simple: a line that starts with a word the app does not know as a verb asks about that word, and never puts a second verb in front", async () => {
     const was = PREF.get("actions.quick", "");
     const path = scratchProject("556 cables", [["TODO", "Wrangle the cables under the desk"]]);

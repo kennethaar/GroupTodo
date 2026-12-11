@@ -1,6 +1,7 @@
 /* The day page as you wrote it, the line being asked lit up, in a box that
-   scrolls (#523). A click on the line, or its pencil, edits its words. */
-function qcOutline(path, b, heading = null) {
+   scrolls (#523). A click on the line, or its pencil, edits its words.
+   tick(k), if given, is the pill in front of a to do, or null (#532). */
+function qcOutline(path, b, heading = null, tick = null) {
   const line = k => {
     if (k !== b) return el("span", {class: "qcline" + (k.state ? " st-" + k.state.toLowerCase() : ""), translate: "no",
       html: renderInline(bujoText(k.title || ""))});
@@ -29,7 +30,10 @@ function qcOutline(path, b, heading = null) {
   };
   const list = blocks => el("ul", {},
     ...(blocks || []).filter(k => !isMessage(k) && (k === b || trim(k.title || "") || (k.children || []).length))
-      .map(k => el("li", {class: k === b ? "on" : ""}, line(k), (k.children || []).length ? list(k.children) : null)));
+      .map(k => {
+        const pill = tick && k.state ? tick(k) : null;
+        return el("li", {class: (k === b ? "on" : "") + (pill ? " qctick" : "")}, pill, line(k), (k.children || []).length ? list(k.children) : null);
+      }));
   return el("div", {class: "qcout", role: "region", "aria-label": "The day, around the line"},
     el("h3", {class: "qcday"}, heading || dayLong(baseName(path))), list(getPage(path).blocks));
 }
