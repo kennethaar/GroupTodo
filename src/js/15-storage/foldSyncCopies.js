@@ -16,5 +16,22 @@ function foldSyncCopies(record) {
     record.removed.add(copy);
     if (!done.includes(path)) done.push(path);
   }
+  const byLow = new Map([...record.pages.keys()].map(p => [p.toLowerCase(), p]));
+  for (const copy of [...record.pages.keys()].sort((a, b) => a.localeCompare(b))) {
+    if (!copy.startsWith(DIRS.contexts + "/")) continue;
+    const m = /^(.*) \(\d+\)(\.md)$/i.exec(copy);
+    if (!m) continue;
+    const target = byLow.get((m[1] + m[2]).toLowerCase());
+    if (!target || target === copy) continue;
+    const ours = record.pages.get(target), theirs = record.pages.get(copy);
+    const merged = mergeSyncCopy(target, ours, theirs);
+    if (serializePage(merged) !== serializePage(ours)) {
+      record.pages.set(target, merged);
+      record.dirty.add(target);
+    }
+    record.pages.delete(copy);
+    record.removed.add(copy);
+    if (!done.includes(target)) done.push(target);
+  }
   return done;
 }
