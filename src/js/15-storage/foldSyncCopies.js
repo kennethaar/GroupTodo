@@ -19,14 +19,21 @@ function foldSyncCopies(record) {
   const byLow = new Map([...record.pages.keys()].map(p => [p.toLowerCase(), p]));
   for (const copy of [...record.pages.keys()].sort((a, b) => a.localeCompare(b))) {
     if (!copy.startsWith(DIRS.contexts + "/")) continue;
+    if (record.stubs && record.stubs.has(copy)) continue;
     const m = /^(.*) \(\d+\)(\.md)$/i.exec(copy);
     if (!m) continue;
-    const target = byLow.get((m[1] + m[2]).toLowerCase());
-    if (!target || target === copy) continue;
+    const baseLow = (m[1] + m[2]).toLowerCase(), dirLow = m[1].toLowerCase() + "/";
+    let target = byLow.get(baseLow);
+    if (!target) {
+      const child = [...record.pages.keys()].find(p => p.toLowerCase().startsWith(dirLow));
+      if (child) target = child.slice(0, m[1].length) + m[2];
+    }
+    if (!target || target === copy || (record.stubs && record.stubs.has(target))) continue;
     const ours = record.pages.get(target), theirs = record.pages.get(copy);
-    const merged = mergeSyncCopy(target, ours, theirs);
-    if (serializePage(merged) !== serializePage(ours)) {
+    const merged = ours ? mergeSyncCopy(target, ours, theirs) : theirs;
+    if (!ours || serializePage(merged) !== serializePage(ours)) {
       record.pages.set(target, merged);
+      byLow.set(target.toLowerCase(), target);
       record.dirty.add(target);
     }
     record.pages.delete(copy);

@@ -18823,13 +18823,15 @@ var GTD_TEST = (() => {
   });
 
   test("#559 contexts dedupe by case (preferring existing pages) and fold numbered copies", () => {
-    const base = contextPath("Testdedupe"), low = contextPath("testdedupe");
+    const base = contextPath("Testdedupe"), low = contextPath("testdedupe"), copy1 = contextPath("testdedupe (1)");
     const p = scratchProject("dedupe ctx", [["TODO", "Check valves [[c/testdedupe]]"]]);
     putPage(base, pageTemplateFor("c", "Testdedupe"));
+    putPage(copy1, pageTemplateFor("c", "testdedupe (1)"));
     try {
       const list = contextList();
       ok(list.includes("Testdedupe"), "existing context page missing from contextList");
       ok(!list.includes("testdedupe"), "lowercase task link duplicated existing context page in contextList");
+      ok(!list.includes("testdedupe (1)"), "numbered duplicate context still shown in contextList");
       eq(makeContext("testdedupe"), "Testdedupe", "makeContext did not reuse existing context casing");
       ok(!V.pages.has(low), "makeContext created a lowercase duplicate page");
       eq(findExistingPage("c/testdedupe"), base, "findExistingPage did not match context page case-insensitively");
@@ -18852,6 +18854,7 @@ var GTD_TEST = (() => {
     } finally {
       if (V.pages.has(base)) removePage(base);
       if (V.pages.has(low)) removePage(low);
+      if (V.pages.has(copy1)) removePage(copy1);
       if (V.pages.has(p)) removePage(p);
     }
   });

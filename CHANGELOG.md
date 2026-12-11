@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.2 - 2026-12-11
+
+- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden
+  from `contextList()` right away when their base context or folder
+  exists, and folded back into it on vault migration as well as full
+  folder reads (#559).
+
 ## 1.257.1 - 2026-12-11
 
 - Contexts: context names are matched without regard to case, preferring

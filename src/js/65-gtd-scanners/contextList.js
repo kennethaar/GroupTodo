@@ -10,5 +10,9 @@ function contextList() {
     const key = a.context.toLowerCase();
     if (!map.has(key)) map.set(key, a.context);
   }
+  for (const key of Array.from(map.keys())) {
+    const m = /^(.*) \(\d+\)$/.exec(key);
+    if (m && (map.has(m[1]) || Array.from(map.keys()).some(k => k.startsWith(m[1] + "/")))) map.delete(key);
+  }
   return Array.from(map.values()).sort();
 }

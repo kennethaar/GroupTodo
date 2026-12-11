@@ -24,5 +24,6 @@ function migrateVault() {
   migrateTemplates();
   dropOldCalSkips();
   dropJournalEmbeds();
+  if (foldSyncCopies(V).length) scheduleFlush();
   return moved;
 }
