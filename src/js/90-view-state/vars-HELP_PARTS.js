@@ -780,7 +780,7 @@ const HELP = {
       ["Done · next ticks it and opens the next. Skip leaves it.", "?.rdone"],
       ["Get current keeps the weeks under its steps.", "?.rweeks"],
       ["Finish shows what got done and what you skipped. Mark the review done there.", ".rfin"]],
-    keys: [["g r", "Weekly review"], ["Enter H S D", "On a project card: Keep going, On hold, Someday, Done"], ["A Enter X", "On a someday card: Start it now, Not yet, Let it go"]],
+    keys: [["g r", "Weekly review"], ["Enter H S D", "On a project card: Keep going, On hold, Someday, Done"], ["N", "On a project card: not a project? A note, one todo or part of a responsibility"], ["A Enter X", "On a someday card: Start it now, Not yet, Let it go"]],
     legend: [["?.rweeks .card > .wkitem", "Open from a past week, or late."],
       ["?.wkwhere", "Where it is written. Click to go there."],
       ["?.wkseg", "Which week to look at."], ["?.rweeks .clmode", "All the weeks at once, as here. Simple goes through them one at a time."],

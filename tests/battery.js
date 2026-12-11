@@ -14422,6 +14422,53 @@ var GTD_TEST = (() => {
       clearMemo();
     }
   }));
+  test("#558 Review projects: Not a project? (N) turns it into a note (N), one todo (T) or part of a responsibility (R); the review stays, Undo puts a note back", () => withBuiltInReview(async () => {
+    const P = n => join(DIRS.active, "Not a project " + n + ".md"), note = join(DIRS.zettel, "Not a project Recipes.md");
+    const others = visibleProjects("1").map(r => [r, inS(r, () => getPage(r.path).props.reviewed)]);
+    try {
+      for (const [r] of others) inS(r, () => { getPage(r.path).props.reviewed = todayStamp(); });
+      await withPages({
+        [P("Recipes")]: "- Soak the beans overnight\n- TODO Buy smoked paprika\n",
+        [P("Shed")]: "reviewed:: " + shiftISO(todayISO(), -9) + "\n\n- TODO Oil the hinges\n",
+      }, async () => {
+        goReviewStep(allSteps().find(s => s.text === "Review projects")); await settle();
+        const c = () => content().querySelector(".rstepview"), card = () => c().querySelector(".rproj");
+        const link = () => [...card().querySelectorAll("button")].find(b => b.textContent.trim().startsWith("Not a project?"));
+        const rows = () => [...document.querySelectorAll("#modalRoot .modal .pick")];
+        const row = t => rows().find(r => r.textContent.includes(t));
+        has(card().querySelector("h3").textContent, "Not a project Recipes");
+        ok(link() && link().classList.contains("textbtn"), "no quiet Not a project? link on the card");
+        eq([...card().querySelectorAll(".rproj-ans .btn")].map(b => b.textContent.replace(/\s+\S+$/, "")),
+          ["Keep going", "On hold", "Someday", "Done"], "the four answers keep the row to themselves");
+        card().dispatchEvent(new KeyboardEvent("keydown", {key: "n", bubbles: true})); await settle();
+        eq(rows().map(r => r.querySelector(".k").textContent + " " + r.children[1].textContent),
+          ["n Just a note", "t One todo", "r Part of a responsibility"], "N opens the three choices, keyed by their words");
+        row("Just a note").click(); await settle();
+        ok(V.pages.has(note) && !V.pages.has(P("Recipes")), "Just a note did not move it to Notes");
+        ok(!getPage(note).props.status, "the note still says it is a project");
+        eq([state.view, subNow()], ["review", "step"], "Just a note left the review");
+        has(card().querySelector("h3").textContent, "Not a project Shed", "the next project did not come up");
+        const undo = [...document.querySelectorAll("#toasts .toast .act")].find(b => b.textContent === "Undo");
+        ok(undo, "no Undo");
+        undo.click(); await settle();
+        ok(V.pages.has(P("Recipes")) && !V.pages.has(note), "Undo did not put the project back");
+        eq(statusDirOf(P("Recipes")), "1", "Undo did not make it an active project again");
+        // Back first again; One todo makes it a todo, and the review stays.
+        has(card().querySelector("h3").textContent, "Not a project Recipes", "the put-back project is not asked again");
+        link().click(); await settle();
+        row("One todo").click(); await settle();
+        ok(!V.pages.has(P("Recipes")), "One todo did not turn the project into a todo");
+        eq([state.view, subNow()], ["review", "step"], "One todo left the review");
+        has(card().querySelector("h3").textContent, "Not a project Shed");
+      });
+    } finally {
+      if (V.pages.has(note)) V.pages.delete(note);
+      const day = getPage(journalPath(todayISO()));
+      if (day) day.blocks = day.blocks.filter(b => !/Not a project Recipes/.test(b.title || ""));
+      for (const [r, was] of others) inS(r, () => { const p = getPage(r.path).props; if (was == null) delete p.reviewed; else p.reviewed = was; });
+      closeModal(); clearMemo();
+    }
+  }));
   test("#508 Someday/Maybe and on hold asks each on one card on the step's screen: Start it now (A), Not yet (Enter), Let it go (X); on hold also Hold until", () => withBuiltInReview(async () => {
     const S = n => join(DIRS.someday, "Someday card " + n + ".md"), held = join(DIRS.active, "Someday card Paused.md");
     const gone = join(STATUS_DIRS["-"], "Someday card Drop.md"), woke = join(DIRS.active, "Someday card Dream.md");

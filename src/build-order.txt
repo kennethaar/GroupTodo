@@ -2550,6 +2550,7 @@ js/110-views/lineToArea.js
 js/110-views/projectToArea.js
 js/110-views/projectToAreaAs.js
 js/110-views/mergeProjectIntoArea.js
+js/110-views/projectToNote.js
 js/110-views/personPanel.js
 js/110-views/personWorksAt.js
 js/110-views/projectsOnDay.js

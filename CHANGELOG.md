@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.255.0 - 2026-12-11
+
+- Weekly review › Steps: a project card in Review projects has Not a
+  project? (N) beside Skip this one. It turns the project into what it
+  really is: just a note, one todo, or part of a responsibility. The
+  review stays on the next card, and Undo puts a note back.
+
 ## 1.254.3 - 2026-12-11
 
 - Weekly review › Clarify: editing a line on a Simple card offers

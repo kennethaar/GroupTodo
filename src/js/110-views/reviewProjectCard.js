@@ -1,7 +1,10 @@
 /* Review projects, on its step's own screen (#508): one active project at a
    time, asking what the three old lists asked -- what done looks like, what
    is next, and is it still on. Keep going (Enter), On hold (H), Someday (S)
-   or Done (D); each answer marks it reviewed and the next one comes up. */
+   or Done (D); each answer marks it reviewed and the next one comes up.
+   One that is not a project at all is turned into what it is from the quiet
+   Not a project? (N) beside Skip (#558): a note, one todo or part of a
+   responsibility. The review stays where it is. */
 function reviewProjectCard(step) {
   const {all, left} = reviewProjectDeck();
   const full = el("p", {class: "rstrip-also"}, el("button", {class: "textbtn", type: "button",
@@ -23,12 +26,17 @@ function reviewProjectCard(step) {
     h: () => { stamp(); clearMemo(); render(); inS(r, () => openProjectHold(r.path)); },
     s: () => inS(r, () => setProjectStatus(r.path, "2", {ask: false})),
     d: () => inS(r, () => setProjectStatus(r.path, "0")),
+    n: () => chipMenu("“" + name + "” is not a project", "letter picks · esc cancels", [
+      ["n", "Just a note", "moves to Notes; no more reviews", () => inS(r, () => projectToNote(r.path))],
+      ["t", "One todo", "a line, with its lines under it", () => inS(r, () => projectToTodo(r.path, {stay: true}))],
+      ["r", "Part of a responsibility", "new, or merged into one already there", () => inS(r, () => projectToArea(r.path, {stay: true}))],
+    ]),
   };
   const ans = reviewAnsBtn;
   const keep = ans("Keep going", "Enter", answers.keep, "btn primary");
   const row = (label, ...v) => el("div", {class: "rproj-row"}, el("span", {class: "rproj-k"}, label), el("span", {}, ...v));
   const add = (label, fn) => el("button", {class: "textbtn", type: "button", onclick: () => inS(r, fn)}, label);
-  const card = el("div", {class: "card rproj", onkeydown: reviewCardKeys({h: answers.h, s: answers.s, d: answers.d})},
+  const card = el("div", {class: "card rproj", onkeydown: reviewCardKeys({h: answers.h, s: answers.s, d: answers.d, n: answers.n})},
     el("div", {class: "rproj-up"}, parentLine(r.space, r.path), el("span", {class: "plain"}, days == null ? "never reviewed" : "reviewed " + days + (days === 1 ? " day" : " days") + " ago")),
     el("h3", {translate: "no"}, el("button", {class: "textbtn", type: "button", title: "Open the page",
       onclick: () => previewPage(r.space, r.path, true)}, name)),
@@ -39,6 +47,8 @@ function reviewProjectCard(step) {
     total ? row("Progress", done + " of " + total + " done") : null,
     el("div", {class: "rproj-ans"}, keep, ans("On hold", "H", answers.h), ans("Someday", "S", answers.s), ans("Done", "D", answers.d),
       el("span", {class: "rfoot-sp"}),
+      el("button", {class: "textbtn", type: "button", "aria-keyshortcuts": "N", "aria-haspopup": "dialog", onclick: answers.n},
+        "Not a project? ▾ ", el("kbd", {}, "N")),
       el("button", {class: "textbtn", type: "button", onclick: () => { REVIEW_PSKIP.add(r.space + "|" + r.path); render(); }}, "Skip this one")));
   setTimeout(() => { if (keep.isConnected && (document.activeElement === document.body || !document.activeElement)) keep.focus(); }, 0);
   return el("div", {}, card, full);
