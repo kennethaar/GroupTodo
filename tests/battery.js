@@ -19034,6 +19034,43 @@ var GTD_TEST = (() => {
     }
   });
 
+  test("#564 Linked References allows selecting and copying text without navigating away", async () => {
+    const path = scratchProject("copy refs", [["TODO", "First step"]]);
+    const ref = pageRef(path), day = journalPath("2026-06-07");
+    putPage(day, parsePage("- Call Sam about [[" + ref + "]] before Friday\n"));
+    clearMemo();
+    const hit = getPage(day).blocks[0];
+    const wasRefs = PREF.get("backlinks.open");
+    const refs = async () => { await settle(); for (let i = 0; i < 40 && !content().querySelector(".deferred-backlinks details"); i++) await new Promise(r => setTimeout(r, 50)); return content().querySelector(".deferred-backlinks"); };
+    try {
+      PREF.set("backlinks.open", "1");
+      openPage(path);
+      const box = await refs();
+      const txt = box.querySelector('.blk[data-id="' + hit.id + '"] .txt');
+      ok(txt, "linked reference text not found");
+      const md = new MouseEvent("mousedown", {bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 10});
+      txt.dispatchEvent(md);
+      ok(!md.defaultPrevented, "mousedown on Linked References prevented default text selection");
+      // Select text and click: must NOT navigate away from the current page.
+      const range = document.createRange();
+      range.selectNodeContents(txt);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const cl = new MouseEvent("click", {bubbles: true, cancelable: true, button: 0, clientX: 60, clientY: 10});
+      txt.dispatchEvent(cl);
+      await settle();
+      eq(state.pagePath, path, "selecting text in Linked References navigated away");
+      has(sel.toString(), "Call Sam", "selected text in Linked References was lost");
+      sel.removeAllRanges();
+    } finally {
+      PREF.set("backlinks.open", wasRefs == null ? "0" : wasRefs);
+      if (V.pages.has(day)) removePage(day);
+      if (V.pages.has(path)) removePage(path);
+      clearMemo(); go("today");
+    }
+  });
+
   /* ============================================================
      The runner
      ============================================================ */

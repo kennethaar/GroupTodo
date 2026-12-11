@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.9 - 2026-12-11
+
+- Pages: text in Linked References (headings and lines) can be dragged to
+  select and copy without opening the source page, while a plain click
+  still opens it (#564).
+
 ## 1.257.8 - 2026-12-11
 
 - Projects: Linked References shows project headings in their normal
