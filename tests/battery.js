@@ -18298,8 +18298,8 @@ var GTD_TEST = (() => {
       has(bul(kids[3]).title, "Nope.jpg", "the missing picture is named: " + bul(kids[3]).title);
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "z", ctrlKey: true, bubbles: true, cancelable: true})); await settle();
       eq((getPage(SHOW).blocks[0].children || []).length, 0, "one Ctrl+Z takes the slides out");
-      openPageMenu(SHOW); await settle();
-      has(document.querySelector(".modal")?.textContent || "", "Copy for AI", "the page's ☰ menu offers it for the whole page");
+      openShareMenu(SHOW); await settle();
+      has(document.querySelector(".modal")?.textContent || "", "Copy for AI", "the page's Share menu offers it for the whole page");
       closeModal();
     } finally { closeModal(); go("today"); }
   }));
@@ -19110,6 +19110,70 @@ var GTD_TEST = (() => {
       PREF.set("backlinks.open", wasRefs == null ? "0" : wasRefs);
       if (V.pages.has(day)) removePage(day);
       if (V.pages.has(path)) removePage(path);
+      clearMemo(); go("today");
+    }
+  });
+
+  test("#566 holistic page header, Share menu, grouped ⋯ menu with Turn into Note, and Copy into page on Linked References", async () => {
+    const path = scratchProject("566 misplaced note", [["TODO", "Draft outline"]]);
+    const day = journalPath("2026-12-11");
+    const wasRefs = PREF.get("backlinks.open", null);
+    let noteDest = null;
+    try {
+      PREF.set("backlinks.open", "1");
+      if (!V.pages.has(day)) V.pages.set(day, {props: {}, blocks: [], raw: "", dirty: true});
+      const hit = newBlock({title: "Mentioned [[" + pageRef(path) + "]] in meeting"});
+      getPage(day).blocks.push(hit);
+      touch(day); clearMemo();
+      openPage(path); await settle();
+      // 1. Breadcrumb hides raw file path; title hover tooltip carries path.
+      ok(!content().querySelector(".pv-path"), "raw file path is not printed in breadcrumb");
+      has(content().querySelector(".ptitle").getAttribute("title") || "", path, "page title hover shows file path");
+      // 2. Page header has calm controls (Pin left, Pin right, Share, Plan, Focus, ⋯) without Explorer/Copy link/Mind map.
+      const acts = content().querySelector(".pagehead .acts");
+      ok(acts.querySelector(".sidepin"), "page header has Pin to sidebar");
+      ok(acts.querySelector(".panepin"), "page header has Pin to right pane");
+      ok(acts.querySelector(".sharebtn"), "page header has Share button");
+      ok(!/Explorer|Copy link|Mind map/.test(acts.textContent), "Explorer, Copy link, and Mind map are off the page header");
+      // 3. Share menu holds Copy link, Copy file path, Copy for AI, Export / share page.
+      acts.querySelector(".sharebtn").click(); await settle();
+      const sm = document.querySelector(".modal")?.textContent || "";
+      has(sm, "Copy link"); has(sm, "Copy file path"); has(sm, "Copy for AI"); has(sm, "Export / share page");
+      closeModal();
+      // 4. Linked References header offers Copy into page when uncopied refs exist.
+      const lrCopy = content().querySelector(".lr-copy");
+      ok(lrCopy, "Linked References header has Copy into page button");
+      lrCopy.click(); await settle();
+      ok(getPage(path).blocks.some(b => /Copied from linked references/.test(b.title)), "Copy into page copies linked refs onto page");
+      // 5. ⋯ menu has grouped sheet, live filter, Turn into Note/To-do/Responsibility, and no clutter.
+      openPageMenu(path); await settle();
+      const modalEl = document.querySelector(".modal");
+      ok(modalEl.querySelector(".pm-sheet"), "⋯ opens grouped two-column sheet");
+      const mt = modalEl.textContent || "";
+      has(mt, "Turn into"); has(mt, "Note"); has(mt, "To-do"); has(mt, "Responsibility");
+      has(mt, "Rename or move"); has(mt, "Mind map"); has(mt, "Show in Explorer");
+      ok(!/Where the folder is|Make private|Copy linked references here/.test(mt), "redundant items are gone from ⋯");
+      // Filter narrows visible items.
+      const flt = modalEl.querySelector(".pm-filter");
+      ok(flt, "⋯ menu has slim live filter");
+      flt.value = "mind map"; flt.dispatchEvent(new Event("input", {bubbles: true}));
+      const vis = [...modalEl.querySelectorAll(".pm-row, .pm-tile")].filter(n => n.style.display !== "none");
+      eq(vis.length, 1, "filter narrows to matching action");
+      has(vis[0].textContent, "Mind map");
+      flt.value = ""; flt.dispatchEvent(new Event("input", {bubbles: true}));
+      // Clicking Turn into → Note converts the project into a note page.
+      const noteTile = [...modalEl.querySelectorAll(".pm-tile")].find(b => trim(b.textContent) === "Note");
+      ok(noteTile, "Turn into Note tile exists");
+      noteTile.click(); await settle();
+      ok(!V.pages.has(path), "project moved out of active folder");
+      noteDest = [...V.pages.keys()].find(k => k.startsWith(DIRS.zettel + "/") && k.includes("566 misplaced note"));
+      ok(!!noteDest, "project became a note in Notes folder");
+    } finally {
+      closeModal();
+      PREF.set("backlinks.open", wasRefs == null ? "0" : wasRefs);
+      if (V.pages.has(day)) removePage(day);
+      if (V.pages.has(path)) removePage(path);
+      if (noteDest && V.pages.has(noteDest)) removePage(noteDest);
       clearMemo(); go("today");
     }
   });

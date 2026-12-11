@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.258.0 - 2026-12-11
+
+- Pages: redesigned the page header and ⋯ menu — Pin to sidebar, Pin to
+  right pane, Share (Copy link, file path, Copy for AI, Export), Plan, and
+  Focus sit calmly on the page; the raw file path moves to a hover tooltip
+  on the title; the ⋯ menu is now a clean two-column grouped sheet with
+  live filter and "Turn into" tiles (including turning a project into a
+  note); "Copy into page" moves to the Linked References header (#566).
+
 ## 1.257.10 - 2026-12-11
 
 - Weekly review: in Simple Review projects, an empty "What does done look

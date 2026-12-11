@@ -65,10 +65,13 @@ function backlinksSection(path) {
   /* Folded under its heading until you open it. Opening or folding it once
      holds for every page, across reloads. */
   const key = "backlinks.open";
+  const canCopy = linkedRefsToCopy(path).length > 0;
   return el("details", {class: "section quiet fold", style: "margin-top:36px;opacity:1",
       open: PREF.get(key, "0") === "1",
       ontoggle: e => PREF.set(key, e.currentTarget.open ? "1" : "0")},
-    el("summary", {}, el("span", {}, "Linked References"), el("span", {class: "n"}, String(hits.length))),
+    el("summary", {}, el("span", {}, "Linked References"), el("span", {class: "n"}, String(hits.length)),
+      canCopy ? el("button", {type: "button", class: "lr-copy", title: "Copy linked references to the bottom of this page",
+        onclick: e => { e.preventDefault(); e.stopPropagation(); copyLinkedRefs(path); }}, "Copy into page") : null),
     closed ? fbar(switchBtn("Hide done", hideDone, () => setDoneHidden(path, "links", !hideDone, space), closed)) : null,
     hits.length ? card : null);
 }

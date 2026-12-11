@@ -58,6 +58,7 @@ css/52-quick-clarify-523.css
 css/53-review-strip.css
 css/54-review-path.css
 css/55-project-status-563.css
+css/56-page-menu-566.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -2549,6 +2550,7 @@ js/110-views/vars-HIDDEN_OPEN.js
 js/110-views/factFoldPrefs.js
 js/110-views/dayTrackersBlock.js
 js/110-views/openPageMenu.js
+js/110-views/openShareMenu.js
 js/110-views/openPageAiMenu.js
 js/110-views/projectToTodo.js
 js/110-views/projectToTodoAs.js

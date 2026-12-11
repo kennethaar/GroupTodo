@@ -1,43 +1,104 @@
-/* Everything you can do to a page that is not one of its values, in one menu
-   behind the "..." beside its title, with the letters the other menus use. */
+/* Holistic page ⋯ sheet (#566): grouped into scannable cards with zero
+   "More tools" mystery meat, zero header duplicates, and a slim live filter. */
 function openPageMenu(path) {
-  const kind = pageKind(path), code = statusDirOf(path), space = V.space;
-  chipMenu(pageTitle(path), path, lettered([
-    code ? ["Add a next action", null, () => openAddNextAction(path)] : null,
-    code ? [...npmLabel(space, path), () => npmOpen(space, path)] : null,
-    code ? ["Mark reviewed", "runs the review rules on the page", () => { updateReviewed(path); render(); }] : null,
-    isEmailPage(path) ? ["Reply", "an email to the sender, their words quoted", () => openMailNote(path, "reply")] : null,
-    isEmailPage(path) ? ["Ask for news", "a short email asking how it stands", () => openMailNote(path, "ask")] : null,
-    isEmailPage(path) ? ["Forward", "the email, to whoever you type", () => openMailNote(path, "forward")] : null,
-    isEmailPage(path) ? ["Add their answer", "paste the reply; it goes on the page with today's date", () => openMailAnswer(path)] : null,
-    isEmailPage(path) ? ["Plan it with an AI", "a prompt for your AI; its answer becomes a project", () => openPlanWithAI(planSourceOfEmail(path))] : null,
-    kind === "checklist" && !isStateList(path) && !isWordList(path) ? [isProjectTemplate(path) ? "New project from this" : "Add this to a page", null, () => openRunChecklist(path)] : null,
-    canSchedule(path) ? ["When it comes round", routineSummary(path), () => openRoutineSchedule(path)] : null,
-    isPinned(path) ? ["Unpin from the sidebar", null, () => togglePin(path)]
-                   : ["Pin to the sidebar", "as many pages as you like; drag them there to reorder", () => togglePin(path)],
-    isSidePinned(space, path) ? ["Unpin from the right", null, unpinSide]
-      : ["Pin to the right", "it stays open beside whatever you go to, for notes while you move about", () => pinToSide(space, path)],
-    kind === "person" ? ["Share contact", "a .vcf the phone adds to its contacts", () => shareContact(path)] : null,
-    isJournalPath(path) ? null : ["Share", "this page, without the rest of the area", () => openExportPage(path)],
-    isEmailPage(path) || !(getPage(path)?.blocks || []).length ? null
-      : ["Copy for AI", "a prompt for your AI: plan the page's work, or make slides of it", () => openPageAiMenu(path)],
-    slideTidyCount(path) ? ["Tidy slide marks", "one layout word on each slide's line, in place of the marks on its lines", () => slideTidy(path)] : null,
-    ["Copy linked references here", "every line that links to this page, copied to its bottom; the originals stay", () => copyLinkedRefs(path)],
-    ["Copy path", "for somebody who shares the folder", () => copyPathTo(path)],
-    ["Show in Explorer", "a line for Win+R that opens the folder with this file selected", () => revealInExplorer(path)],
-    ["Where the folder is", "on this computer, for Show in Explorer", () => askDiskRoot(space)],
-    V.backend && V.backend.openFile ? ["Open the file", "in the editor on the machine running the server", () => openSourceFile(path)] : null,
-    [svgIcon(ICON_PENCIL), "the whole file as text", () => editAllText({space, path, id: null})],
-    isJournalPath(path) ? null : ["Rename", "and the folder it is in", () => renamePrompt(path)],
-    ["Move", "to another folder", () => movePrompt(path)],
-    code ? ["Turn into a todo", "one line, with this page's lines under it", () => projectToTodo(path)] : null,
-    code ? ["Turn into a responsibility", "Alt+I · new, or merged into one already there", () => projectToArea(path)] : null,
-    Spaces.list.length > 1 ? ["Move to another area", "Alt+S", () => openItemSpacePicker({space, path})] : null,
-    isJournalPath(path) ? null : ["Make private", "move it to an area the others cannot open", () => makePrivatePrompt(path)],
-    isArchived(path) ? ["Unarchive", "its tasks count again", () => toggleArchived(path)]
-                     : ["Archive", "kept, but its tasks leave the lists and search shows it last", () => toggleArchived(path)],
-    ["Put back", putsBack(path) ? "on: lines refiled here can be put back; click to turn off" : "off: turn on to keep where refiled lines came from", () => togglePutBack(path)],
-    dedupWritable(path) ? ["Remove duplicate lines", "a line written twice under the same parent goes; what was under it stays", () => removeDuplicateLines([path])] : null,
-    ["Delete", null, () => deletePrompt(path)],
-  ]));
+  const kind = pageKind(path), code = isHorizonPage(path) ? null : statusDirOf(path), space = V.space;
+  const kindLabel = code && PROJ_STATUS_META[projectVisualState(path)]
+    ? PROJ_STATUS_META[projectVisualState(path)].label + " project"
+    : isTrackerPage(path) ? "Tracker" : PAGE_KIND_ONE[kind] || "Page";
+  const ic = d => el("span", {html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"}).firstChild;
+  const runItem = fn => () => { closeModal(); fn(); };
+  const row = (d, label, fn, kbd = "") => el("button", {type: "button", class: "pm-row", onclick: runItem(fn)},
+    ic(d), el("span", {class: "pm-lbl"}, label), kbd ? el("span", {class: "pm-kbd"}, kbd) : null);
+  const tile = (d, label, fn, searchText) => el("button", {type: "button", class: "pm-tile", data: {q: searchText}, onclick: runItem(fn)},
+    ic(d), label);
+  const group = (head, ...kids) => {
+    const live = kids.filter(Boolean);
+    return live.length ? el("div", {class: "pm-group"}, el("div", {class: "pm-ghead"}, head), ...live) : null;
+  };
+
+  const leftGroups = [];
+  if (code) {
+    leftGroups.push(group("Turn into", el("div", {class: "pm-tiles"},
+      tile('<path d="M6 3h9l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', "Note", () => projectToNote(path), "turn into note"),
+      tile('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>', "To-do", () => projectToTodo(path), "turn into to-do todo task"),
+      tile('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', "Responsibility", () => projectToArea(path), "turn into responsibility area alt+i"))));
+    leftGroups.push(group("Project",
+      row('<path d="M12 5v14M5 12h14"/>', "Add a next action", () => openAddNextAction(path)),
+      row('<path d="M20 6 9 17l-5-5"/>', "Mark reviewed", () => { updateReviewed(path); render(); })));
+  }
+  if (isEmailPage(path)) {
+    leftGroups.push(group("Email",
+      row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Reply", () => openMailNote(path, "reply")),
+      row('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7"/><circle cx="12" cy="17" r=".6"/>', "Ask for news", () => openMailNote(path, "ask")),
+      row('<path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>', "Forward", () => openMailNote(path, "forward")),
+      row('<path d="M12 5v14M5 12h14"/>', "Add their answer", () => openMailAnswer(path))));
+  }
+  const tplItems = [];
+  if (kind === "checklist" && !isStateList(path) && !isWordList(path)) {
+    tplItems.push(row('<path d="M12 5v14M5 12h14"/>', isProjectTemplate(path) ? "New project from this" : "Add this to a page", () => openRunChecklist(path)));
+  }
+  if (canSchedule(path)) {
+    tplItems.push(row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', "When it comes round", () => openRoutineSchedule(path), routineSummary(path)));
+  }
+  if (tplItems.length) leftGroups.push(group("Routine", ...tplItems));
+
+  const rightGroups = [
+    group("Organize",
+      row('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        isJournalPath(path) ? "Move to folder" : "Rename or move", () => renamePrompt(path)),
+      !isJournalPath(path) ? row('<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>',
+        "Move to another area", () => openItemSpacePicker({space, path}), "Alt+S") : null),
+    group("Views & file",
+      !isJournalPath(path) ? row('<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.5 6.5 7.5M14 10.5l3.5-3M14 13.5l3.5 3"/>',
+        "Mind map", () => go("pages", {sub: "mindmap", graphFocus: (space || "") + "\u0000" + path})) : null,
+      row('<path d="M4 6h16M4 12h16M4 18h10"/>', "Edit as plain text", () => editAllText({space, path, id: null})),
+      row('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>', "Show in Explorer", () => revealInExplorer(path)),
+      V.backend && V.backend.openFile ? row('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>', "Open the file", () => openSourceFile(path)) : null,
+      slideTidyCount(path) ? row('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>', "Tidy slide marks", () => slideTidy(path)) : null,
+      dedupWritable(path) ? row('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', "Remove duplicate lines", () => removeDuplicateLines([path])) : null,
+      putsBack(path) ? row('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', "Turn off Put back", () => togglePutBack(path)) : null),
+  ].filter(Boolean);
+
+  const single = !leftGroups.length;
+  const empty = el("div", {class: "pm-empty", style: "display:none"}, "No matching action");
+  const grid = el("div", {class: "pm-grid"},
+    single ? null : el("div", {class: "pm-col"}, ...leftGroups),
+    el("div", {class: "pm-col"}, ...rightGroups),
+    empty);
+  const sheet = el("div", {class: "pm-sheet" + (single ? " single" : "")}, grid);
+
+  const filter = el("input", {class: "pm-filter", placeholder: "Filter…", "aria-label": "Filter actions", autocomplete: "off"});
+  const search = el("div", {class: "pm-search"},
+    ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'), filter);
+  filter.addEventListener("input", () => {
+    const q = trim(filter.value).toLowerCase();
+    let shown = 0;
+    for (const item of grid.querySelectorAll(".pm-row, .pm-tile")) {
+      const hay = (item.textContent + " " + (item.dataset.q || "")).toLowerCase();
+      const hit = !q || hay.includes(q);
+      item.style.display = hit ? "" : "none";
+      if (hit) shown++;
+    }
+    for (const g of grid.querySelectorAll(".pm-group")) {
+      const any = [...g.querySelectorAll(".pm-row, .pm-tile")].some(n => n.style.display !== "none");
+      g.style.display = any ? "" : "none";
+    }
+    empty.style.display = shown ? "none" : "block";
+  });
+  filter.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      const first = [...grid.querySelectorAll(".pm-row, .pm-tile")].find(n => n.style.display !== "none");
+      if (first) { e.preventDefault(); first.click(); }
+    }
+  });
+
+  const foot = [
+    el("button", {type: "button", class: "btn ghost pm-foot-btn", onclick: runItem(() => toggleArchived(path))},
+      ic('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 13h4"/>'),
+      isArchived(path) ? "Unarchive" : "Archive"),
+    el("button", {type: "button", class: "btn ghost pm-foot-btn danger", onclick: runItem(() => deletePrompt(path))},
+      ic('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>'),
+      "Delete"),
+  ];
+  modal({title: pageTitle(path), hint: kindLabel, tools: search, body: sheet, foot, center: true});
 }
