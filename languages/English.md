@@ -4237,6 +4237,7 @@ Simple: one question at a time. You see where the line comes from, and E edits i
 Simple: skip the action =>
 Simple: skip the line =>
 Simple: the likeliest, or another =>
+Simple: the line and every line under it as notes, in one go. =>
 Simple: to do, or a note =>
 Since last review, =>
 Since you were last here =>
@@ -7196,6 +7197,7 @@ Yours to do, and it names {1}, so it is something to ask them about =>
 a talk made of the page, with pictures from {1} =>
 about {1} choices to settle it =>
 all {1} pages in =>
+all {1} stay on the day =>
 and {1} assigned task(s) =>
 and {1} more =>
 asked {1} ago =>

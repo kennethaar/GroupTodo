@@ -2286,6 +2286,7 @@ js/110-views/reviewDoorCount.js
 js/110-views/vars-DAY_REVIEW_DAYS.js
 js/110-views/daysToClarify.js
 js/110-views/vars-clKey.js
+js/110-views/clBranchNotes.js
 js/110-views/clDealt.js
 js/110-views/clLineMarks.js
 js/110-views/clLineMark.js

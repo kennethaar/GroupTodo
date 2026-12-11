@@ -3,74 +3,39 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
-  "1.247.0#555": `
-    cap | The Report opens on projects
-    say | The Report now lists the projects worked on, not each task.
-    # Examples here (greenhouse, choir concert, yearly tax return, bicycle
-    # shed) are used by no other animation. The stage is 190px: at most
-    # 6 lines at once. Every press comes right after a callout on that part.
+  "1.257.0#523": `
+    cap | Notes, with the lines under it, in Simple
+    say | Clarify Simple: one answer for a line and every line under it.
+    # Examples here (book club, chapter twelve, cake tin, library hall,
+    # winter tyres) are used by no other animation. The stage is 190px: at
+    # most 6 lines at once. Every press comes right after a callout on it.
     + pg col
+    + l0 ln > pg | Book club evening
+    + l1 ln > pg | read chapter twelve next
+    s l1 | margin-left:18px
+    + l2 ln > pg | the cake tin goes back
+    s l2 | margin-left:18px
+    + l3 ln > pg | library hall in March
+    s l3 | margin-left:18px
     + f row > pg
-    s f | gap:6px
-    + fw field > f | Month
-    + sgt btn > f | Tasks
-    + sgp btn pri > f | Projects
-    + s1 quiet > pg | 3 projects worked on · 1 finished · 9 tasks done
-    w 1200
-    o o sgp below
-    w 1200
-    o o sgp below | New: the Report opens on Projects
-    w 3800
-    - o
-    + hf quiet > pg | FINISHED  1
-    + r1 ln > pg | Yearly tax return
-    + r1s quiet > pg | ✓ Finished 2 Dec
-    s r1s | margin-left:14px;font-size:12px
-    w 1200
-    o o r1+r1s right
-    w 1200
-    o o r1+r1s right | Finished: the day it closed
-    w 3800
-    - o
-    - hf
-    - r1
-    - r1s
-    + hg quiet > pg | STILL GOING  2
-    + r2 ln > pg | Greenhouse frame
-    + r2s row > pg
-    s r2s | margin-left:14px;font-size:12px;gap:6px;align-items:center
-    + r2b > r2s
-    s r2b | display:inline-block;width:60px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ok) 60%,var(--border) 60%)
-    + r2t quiet > r2s | 6 done · 4 to do
-    + r3 ln > pg | Choir spring concert
-    + r3s row > pg
-    s r3s | margin-left:14px;font-size:12px;gap:6px;align-items:center
-    + r3b > r3s
-    s r3b | display:inline-block;width:60px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ok) 25%,var(--border) 25%)
-    + r3t quiet > r3s | 2 done · 6 to do
-    w 1200
-    o o r2s right
-    w 1200
-    o o r2s right | Still going: done, and what is left
-    w 4200
-    - o
-    o o sgt below
-    w 1200
-    o o sgt below | Tasks shows each task, as before
-    w 3200
-    p sgt
-    - o
-    c sgt +pri
-    c sgp -pri
-    - s1
-    - hg
-    - r2
-    - r2s
-    - r3
-    - r3s
-    + t1 ln task > pg | Glue the bicycle shed hinges
-    + t2 ln task > pg | Print the concert programme
+    s f | gap:6px;margin-top:6px
+    + bn btn > f | Just a note  N
+    + ba btn > f | Notes, with the 3 under it  0
+    + bt btn pri > f | Something to do  T
     w 1500
-    say | Copy as text and Export to Excel give the list you see.
+    o o ba below
+    w 1200
+    o o ba below | New: the line and all 3 under it, in one go
+    w 3800
+    p ba
+    - o
+    - l0
+    - l1
+    - l2
+    - l3
+    + l4 ln > pg | Swap the winter tyres
+    - ba
+    w 1500
+    say | One Undo takes all four back. All answers has it on 0 too.
     w 3500`,
 };

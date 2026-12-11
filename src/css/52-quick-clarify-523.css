@@ -38,6 +38,9 @@
 .qcedit{display:block;width:100%;font:inherit;font-weight:600;font-size:17px;padding:6px 8px;margin:2px 0 2px -8px;
   border:2px solid var(--accent);border-radius:8px;background:var(--bg2);color:var(--fg)}
 .qcdock{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* A third answer, the line and the lines under it as notes, between the two (#523); on a phone under them, the width of both. */
+.qcdock:has(.qcall){grid-template-columns:1fr 1fr 1fr}
+@media (max-width:600px){.qcdock:has(.qcall){grid-template-columns:1fr 1fr}.qcdock .qcall{grid-column:1/-1;order:3;min-height:0}}
 .qcbig{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;min-height:76px;border-radius:14px;
   border:2px solid var(--border2);background:var(--bg2);color:var(--fg);font:inherit;cursor:pointer;text-align:center}
 .qcbig svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

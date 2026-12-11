@@ -13877,6 +13877,33 @@ var GTD_TEST = (() => {
       });
     } finally { PREF.set("clarify.quick", was); }
   });
+  test("#523 Clarify Simple: a line with lines under it has a third answer, Notes, with the N under it (0), that answers them all; one Undo takes them all back", async () => {
+    const was = PREF.get("clarify.quick", "");
+    try {
+      await withDays([[3, "- Ceramics class notes\n  - glaze needs two coats\n    - kiln at 1200\n  - bring an apron\n- Tidy the shed\n"]], async () => {
+        PREF.set("clarify.quick", "1");
+        const asked = () => { clearMemo(); return clarifyDeck().map(r => plainTitle(r.block.title)); };
+        await showClarify();
+        const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+        const third = () => content().querySelector(".qcdock .qcall");
+        eq(here(), "Ceramics class notes");
+        ok(third(), "no third answer for a line with lines under it");
+        has(third().textContent, "Notes, with the 3 under it", "the third answer does not say how many lines it answers");
+        eq(third().getAttribute("aria-keyshortcuts"), "0", "the third answer is not on 0");
+        eq(content().querySelectorAll(".qcdock button").length, 3);
+        press("0"); await settle();
+        eq(asked(), ["Tidy the shed"], "0 did not answer the line and every line under it");
+        eq(here(), "Tidy the shed", "on to the next line");
+        ok(!third(), "a line with nothing under it has a third answer");
+        eq(content().querySelectorAll(".qcdock button").length, 2);
+        press("Backspace"); await settle();
+        eq(asked(), ["Ceramics class notes", "glaze needs two coats", "kiln at 1200", "bring an apron", "Tidy the shed"], "one Undo did not take them all back");
+        eq(here(), "Ceramics class notes");
+        third().click(); await settle();
+        eq(asked(), ["Tidy the shed"], "a click on the third answer did not answer them all");
+      });
+    } finally { PREF.set("clarify.quick", was); }
+  });
   /* #95 regression: a note answered in Clarify stays a plain line, so what was
      answered has to be kept somewhere that lasts. It was kept on the device for
      the week only: on Monday, or in a new copy of the app, every note of the
@@ -13998,7 +14025,8 @@ var GTD_TEST = (() => {
         made = join(DIRS.active, slugify(name) + ".md");
         let c = await showClarify();
         ok(c.querySelector(".qcnote") && c.querySelector(".qcdo"), "the two answers stay");
-        eq(c.querySelectorAll(".qcdock button").length, 2, "no third answer: the layout stays the same");
+        // Notes, with the lines under it, is the one other answer (#523); no Project answer.
+        eq(c.querySelectorAll(".qcdock button:not(.qcall)").length, 2, "an answer for a project: the layout stays the same");
         eq(here(), name);
         press("n"); await settle();
         press("t"); await settle();
@@ -18792,6 +18820,71 @@ var GTD_TEST = (() => {
         ok(!$("#content .lastplace"), "no offer when you left off on today's Journal");
       } finally { LAST_PLACE_OFFER = null; if (was) setSetting("last", was); else delete settingsPage().props.last; go("today"); }
     });
+  });
+
+  test("#559 contexts dedupe by case (preferring existing pages) and fold numbered copies", () => {
+    const base = contextPath("Testdedupe"), low = contextPath("testdedupe");
+    const p = scratchProject("dedupe ctx", [["TODO", "Check valves [[c/testdedupe]]"]]);
+    putPage(base, pageTemplateFor("c", "Testdedupe"));
+    try {
+      const list = contextList();
+      ok(list.includes("Testdedupe"), "existing context page missing from contextList");
+      ok(!list.includes("testdedupe"), "lowercase task link duplicated existing context page in contextList");
+      eq(makeContext("testdedupe"), "Testdedupe", "makeContext did not reuse existing context casing");
+      ok(!V.pages.has(low), "makeContext created a lowercase duplicate page");
+      eq(findExistingPage("c/testdedupe"), base, "findExistingPage did not match context page case-insensitively");
+      eq(createLinkedPages("Check valves [[c/testdedupe]]"), [], "createLinkedPages created a duplicate context page");
+      const rec = {
+        pages: new Map([
+          [base, parsePage("title:: Testdedupe\n- Main note\n")],
+          [contextPath("testdedupe (1)"), parsePage("title:: testdedupe (1)\n- Extra note\n")],
+          [contextPath("testdedupe (2)"), parsePage("title:: testdedupe (2)\n")],
+        ]),
+        copies: new Map(), dirty: new Set(), removed: new Set(),
+      };
+      const folded = foldSyncCopies(rec);
+      ok(folded.includes(base), "foldSyncCopies did not fold numbered context copies into base");
+      ok(!rec.pages.has(contextPath("testdedupe (1)")), "copy (1) still in pages");
+      ok(!rec.pages.has(contextPath("testdedupe (2)")), "copy (2) still in pages");
+      ok(rec.removed.has(contextPath("testdedupe (1)")), "copy (1) not queued for removal");
+      ok(rec.removed.has(contextPath("testdedupe (2)")), "copy (2) not queued for removal");
+      has(serializePage(rec.pages.get(base)), "Extra note", "note from numbered copy was not kept");
+    } finally {
+      if (V.pages.has(base)) removePage(base);
+      if (V.pages.has(low)) removePage(low);
+      if (V.pages.has(p)) removePage(p);
+    }
+  });
+
+  test("#560 Plan with AI prompt uses hyphen bullets with two-space indent and parses Copilot fenced answers", () => {
+    const prompt = planPromptFor({space: V.space, text: "Check the roof before winter"}, []);
+    has(prompt, "```\n<Project name>\n", "prompt template is not inside a fenced code block");
+    has(prompt, "\n- Stakeholders (Person or customers): <links>\n", "Stakeholders line does not start with '- '");
+    has(prompt, "\n- Purpose (Why & What standards): <text>\n", "Purpose heading still has formatting error");
+    has(prompt, "\n- Vision (", "Vision line does not start with '- '");
+    has(prompt, "\n- Decide (", "Decide line does not start with '- '");
+    has(prompt, "\n  - TODO <Verb>", "action line is not indented with two spaces and '- '");
+    has(prompt, "\n  - WAIT for [[p/First Last]]", "WAIT line is not indented with two spaces and '- '");
+    ok(!/\)\*:/.test(prompt), "prompt still contains stray ')*:' asterisk");
+    const copilotReply = [
+      "Here is your GTD project plan:",
+      "```markdown",
+      "Inspect roof before winter",
+      "",
+      "- Stakeholders (Person or customers): [[p/Alex North]]",
+      "- Purpose (Why & What standards): Prevent leaks during winter storms.",
+      "- Vision (Wild success & all details done): Roof inspected and sealed before November.",
+      "- Decide (Next physical, visible action with everything needed in one go):",
+      "  - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
+      "```",
+      "Let me know if you want any changes!",
+    ].join("\n");
+    const plan = parsePlanAnswer(copilotReply);
+    eq(plan.name, "Inspect roof before winter", "intro prose before code block became the project name");
+    eq(plan.fields.length, 4, "did not parse all four GTD fields");
+    eq(plan.actions.length, 1, "did not parse the next action");
+    eq(plan.actions[0].state, "TODO");
+    has(plan.actions[0].title, "Call [[p/Alex North]]");
   });
 
   /* ============================================================

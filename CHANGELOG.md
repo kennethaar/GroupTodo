@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.0 - 2026-12-11
+
+- Weekly review › Clarify: in Simple, a line with lines under it has a
+  third answer, Notes, with the 3 under it (0). It leaves the line and
+  every line under it as notes in one go, as in All answers, and one
+  Undo takes them all back. On a phone it sits under the other two (#523).
+
 ## 1.256.1 - 2026-12-11
 
 - Weekly review › Clarify: a line you answered is never asked again. A
