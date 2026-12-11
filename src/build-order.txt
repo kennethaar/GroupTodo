@@ -2275,6 +2275,8 @@ js/110-views/vars-editReviewSteps.js
 js/110-views/goReviewSection.js
 js/110-views/reviewSteps.js
 js/110-views/reviewTicks.js
+js/110-views/reviewTickRecord.js
+js/110-views/reviewTicksFromJournal.js
 js/110-views/setReviewTick.js
 js/110-views/reviewSubList.js
 js/110-views/vars-REVIEW_TRACKER_PREFIX.js

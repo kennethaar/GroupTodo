@@ -5723,6 +5723,7 @@ Your projects are reviewed. They're still not doing themselves. =>
 Your question =>
 Your reply, as text to copy =>
 Your someday list called. It's still someday. =>
+Your ticks are kept on this device and under Weekly review in today's Journal. A new copy of the app, or another device, goes on from there. =>
 Your trackers, or how to start one. =>
 Your trusted system trusts you to get back to it. =>
 Your use of GroupToDo =>

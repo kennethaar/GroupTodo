@@ -13,9 +13,7 @@ function setReviewTick(key, on) {
     }
     both(parent.key, parent.subs.every(x => s.has(x.key)));
   }
-  let day = "";
-  try { const t = JSON.parse(PREF.get("review.ticks", "{}") || "{}"); if (t.at === (getSetting("last_review") || "")) day = t.day || ""; } catch (_) {}
-  day = day || todayISO();
+  const day = reviewTickRecord().day || todayISO();
   PREF.set("review.ticks", JSON.stringify({at: getSetting("last_review") || "", done: [...s], day}));
   writeReviewTrackers(day, s);
   render();

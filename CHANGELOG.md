@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.255.1 - 2026-12-11
+
+- Weekly review › Steps: the steps you ticked come back after an update,
+  in a new copy of the app or on another device. They are read from the
+  Weekly review lines in your Journal when this device has none, so the
+  review goes on where you were instead of at step 1.
+
 ## 1.255.0 - 2026-12-11
 
 - Weekly review › Steps: a project card in Review projects has Not a

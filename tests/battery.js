@@ -14244,10 +14244,14 @@ var GTD_TEST = (() => {
   /* The weekly review as one guided path (#508): David Allen's checklist in
      his order, a start page with every step in sight, a screen per step with
      the same rail on top, and a finish screen. */
+  /* No step ticked on this device for the review under way. An empty record,
+     not none: with none the ticks come back from the Journal, where the tests
+     before left theirs. */
+  const noReviewTicks = () => PREF.set("review.ticks", JSON.stringify({at: getSetting("last_review") || "", done: []}));
   const withBuiltInReview = async fn => {
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null, ticks = PREF.get("review.ticks", "");
     try {
-      V.pages.delete(REVIEW_LIST_PATH); PREF.set("review.ticks", ""); REVIEW_STEP = null; clearMemo();
+      V.pages.delete(REVIEW_LIST_PATH); noReviewTicks(); REVIEW_STEP = null; clearMemo();
       await fn();
     } finally {
       if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH);
@@ -14305,6 +14309,28 @@ var GTD_TEST = (() => {
     for (const s of all) setReviewTick(s.key, true);
     go("review", {sub: "steps"}); await settle();
     eq(go1().textContent, "Finish ›", "all done, the button finishes");
+  }));
+  test("#508 the step ticks come back from the Journal when this device has none, such as after a new copy of the app; a finished review's do not", () => withBuiltInReview(async () => {
+    const all = allSteps(), was = getSetting("last_review");
+    const day = journalPath(todayISO()), keep = V.pages.has(day) ? structuredClone(getPage(day).blocks) : null;
+    try {
+      setSetting("last_review", shiftISO(todayISO(), -10));
+      noReviewTicks();
+      setReviewTick(all[0].key, true); setReviewTick(all[2].key, true);
+      PREF.set("review.ticks", ""); clearMemo();
+      eq([...reviewTicks()].sort(), [all[0].key, all[2].key].sort(), "the ticks written in the Journal are not read back");
+      go("review"); await settle();
+      eq(content().querySelector(".btn.primary.rgo").textContent, "Continue at step 2 ›", "the review starts over");
+      setReviewTick(all[1].key, true);
+      eq(reviewTicks().size, 3, "a tick after the read-back lost the others");
+      setSetting("last_review", todayISO());
+      PREF.set("review.ticks", ""); clearMemo();
+      eq(reviewTicks().size, 0, "the ticks of a review already marked done came back");
+    } finally {
+      setSetting("last_review", was);
+      if (keep) getPage(day).blocks = keep;
+      clearMemo();
+    }
   }));
   test("#508 a step done away from the app has a screen of its own: its note, its substeps, Back, Skip, and Done · next names the next step", () => withBuiltInReview(async () => {
     const all = allSteps();
@@ -14579,7 +14605,7 @@ var GTD_TEST = (() => {
     const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
     try {
-      PREF.set("review.ticks", "");
+      noReviewTicks();
       V.pages.delete(REVIEW_LIST_PATH);
       clearMemo();
       const find = t => reviewSteps().flatMap(g => g.steps).find(s => s.text.startsWith(t));
