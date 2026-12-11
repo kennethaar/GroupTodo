@@ -13535,6 +13535,18 @@ var GTD_TEST = (() => {
       eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Phone the glazier"], "the checklist's lines are asked about");
       ok(!daysToClarify().includes(journalPath(shiftISO(T(), -3))), "a day with only the checklist waits to be clarified");
     });
+    // The built-in weekly review as the routine puts it on the day: its lines bare, with no line naming the list.
+    const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
+    try {
+      V.pages.delete(REVIEW_LIST_PATH); ensureReviewList(); clearMemo();
+      await withDays([[4, "- Phone the glazier\n"]], async () => {
+        applyStencil(REVIEW_LIST_PATH, journalPath(shiftISO(T(), -4))); clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Phone the glazier"], "the weekly review's own lines are asked about");
+        // The ticks of a review started that day, kept as trackers under a Weekly review line.
+        writeReviewTrackers(shiftISO(T(), -4), new Set([reviewSteps()[0].steps[0].key])); clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Phone the glazier"], "the line over the review's ticks is asked about");
+      });
+    } finally { if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH); clearMemo(); }
   });
   test("#95 Clarify deals one loose line at a time, oldest day first, and says what each answer writes", async () => {
     await withDays([[3, "- Call the plumber\n- o Ran 5 km\n- Meeting notes\n  - Ask Kari about the budget\n"],

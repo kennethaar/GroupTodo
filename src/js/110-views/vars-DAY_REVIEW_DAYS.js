@@ -15,8 +15,12 @@
 const DAY_REVIEW_DAYS = 14;
 /* A checklist the app put on the day, such as the weekly review routine: its
    line names the list, [[8/weekly-review][Weekly review]], and its steps are
-   under it. Ticked where it is, never sorted, so Clarify passes it by. */
-const isChecklistRun = b => /^\s*\[\[8\/[^\]]+(?:\]\[[^\]]*)?\]\]\s*$/.test(b.title || "");
+   under it. Ticked where it is, never sorted, so Clarify passes it by. The
+   weekly review's own list goes on the day bare: isReviewListCopy. So does
+   a line with only trackers under it, such as the review's own ticks,
+   tracker-review-…_c:: x under Weekly review (writeReviewTrackers). */
+const isChecklistRun = b => /^\s*\[\[8\/[^\]]+(?:\]\[[^\]]*)?\]\]\s*$/.test(b.title || "") || isReviewListCopy(b) ||
+  (!!(b.children || []).length && b.children.every(c => parseTracker(c.title || "")));
 // An event or a feeling is something that happened, never a to do (#185).
 const dayCandidate = b => !b.state && !isMessage(b) && !isMeeting(b) && !bujoKind(b.title) && !isCatchUpHead(b) &&
   !noWords(b) && !/^\s*[\w-]+::/.test(b.title || "");

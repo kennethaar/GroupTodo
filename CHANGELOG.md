@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.254.2 - 2026-12-11
+
+- Weekly review › Clarify: the weekly review list its routine puts on a
+  day page, CLEAR, CURRENT and CREATIVE with their steps and no line
+  naming the list, is not asked about either, nor the Weekly review line
+  the review keeps its ticks under.
+
 ## 1.254.1 - 2026-12-11
 
 - Weekly review › Clarify: a checklist the app put on a day page, such

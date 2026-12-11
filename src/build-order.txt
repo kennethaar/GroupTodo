@@ -2287,6 +2287,7 @@ js/110-views/vars-clKey.js
 js/110-views/clDealt.js
 js/110-views/clSetDealt.js
 js/110-views/vars-clDeal.js
+js/110-views/isReviewListCopy.js
 js/110-views/clarifyDeck.js
 js/110-views/clStampIfDone.js
 js/110-views/clSettle.js
