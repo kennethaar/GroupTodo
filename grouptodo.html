@@ -4108,6 +4108,58 @@ background:var(--bg);color:var(--fg)}
 .rdump-think{margin-top:10px;font-size:13px}
 .rdump-think summary{cursor:pointer;color:var(--accent2)}
 .rdump-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ps-1{--ps:var(--todo)}
+.ps-3{--ps:var(--wait)}
+.ps-hold{--ps:var(--doing)}
+.ps-2{--ps:var(--fg3)}
+.ps-0{--ps:var(--done)}
+.ps-x{--ps:var(--cancel)}
+.wikilink.proj{
+display:inline-flex;align-items:center;gap:4px;
+padding:0 0 0 6px;border-radius:999px;vertical-align:baseline;
+color:var(--fg);font-weight:500;line-height:1.35;text-decoration:none;
+background:var(--bg2);
+border:1px solid color-mix(in srgb,var(--ps,var(--proj)) 30%,var(--border));
+transition:background .12s,border-color .12s;
+}
+.wikilink.proj::before{
+content:"\2691";color:var(--proj);font-size:.86em;line-height:1;flex:none;
+}
+.wikilink.proj::after{
+content:"\25B6";display:inline-flex;align-items:center;justify-content:center;
+margin-left:2px;padding:0 6px 0 5px;border-radius:0 999px 999px 0;
+font-size:.76em;font-weight:700;line-height:1.35;color:var(--ps,var(--proj));
+background:color-mix(in srgb,var(--ps,var(--proj)) 13%,transparent);
+}
+.wikilink.proj:hover{
+text-decoration:none;
+background:color-mix(in srgb,var(--ps,var(--proj)) 8%,var(--bg2));
+border-color:color-mix(in srgb,var(--ps,var(--proj)) 55%,var(--border));
+}
+.wikilink.proj.ps-1::after{content:"\25B6"}
+.wikilink.proj.ps-3::after{content:"\25F7"}
+.wikilink.proj.ps-hold::after{content:"\23F8"}
+.wikilink.proj.ps-2{border-style:dashed;color:var(--fg2);background:transparent}
+.wikilink.proj.ps-2::before{opacity:.65}
+.wikilink.proj.ps-2::after{content:"\25CC";background:color-mix(in srgb,var(--fg3) 9%,transparent)}
+.wikilink.proj.ps-0{opacity:.88}
+.wikilink.proj.ps-0::after{content:"\2713"}
+.wikilink.proj.ps-x{opacity:.7;color:var(--fg3);text-decoration:line-through}
+.wikilink.proj.ps-x::before{color:var(--cancel);text-decoration:none}
+.wikilink.proj.ps-x::after{content:"\2715";text-decoration:none}
+.pcard.ps-1,.pcard.ps-3,.pcard.ps-hold,.pcard.ps-2,.pcard.ps-0,.pcard.ps-x{
+border-left:4px solid var(--ps);
+}
+.pcard.ps-2{border-left-style:dashed;opacity:.9}
+.pcard.ps-0{opacity:.86}
+.pcard.ps-x{opacity:.68}
+.pcard.ps-x .t-title b{text-decoration:line-through;color:var(--fg3)}
+.pcard .t-title b::before{content:"\2691";color:var(--proj);margin-right:5px;font-weight:600}
+.pcard.ps-2 .t-title b::before{opacity:.65}
+.pcard.ps-x .t-title b::before{color:var(--cancel);display:inline-block;text-decoration:none}
+.chip.fst{color:var(--ps,var(--fg2));background:color-mix(in srgb,var(--ps,var(--fg3)) 13%,transparent);font-weight:600}
+.chip.fst.ps-2{border:1px dashed color-mix(in srgb,var(--fg3) 45%,transparent);background:transparent}
+.fpill.fst.shold{color:var(--doing);background:color-mix(in srgb,var(--doing) 13%,transparent);border-color:color-mix(in srgb,var(--doing) 30%,transparent)}
 /* Space */
 .sfspace{position:fixed;inset:0;z-index:60;background:var(--space);opacity:0;transition:opacity .9s ease;color:var(--space-fg)}
 .sfspace.on{opacity:1}
@@ -5118,7 +5170,7 @@ placeholder="Capture… (Enter adds to today)">
 })();
 
 "use strict";
-const APP_VERSION = "1.257.6";
+const APP_VERSION = "1.257.7";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
@@ -14994,6 +15046,21 @@ return h
 .replace(new RegExp("==" + span("=") + "==", "g"), "<mark>$1</mark>")
 .replace(new RegExp("~~" + span("~") + "~~", "g"), "<s>$1</s>");
 }
+const PROJ_STATUS_META = {
+"1":    {cls: "ps-1",    glyph: "\u25B6", label: "Active"},
+"3":    {cls: "ps-3",    glyph: "\u25F7", label: "Waiting"},
+"hold": {cls: "ps-hold", glyph: "\u23F8", label: "On hold"},
+"2":    {cls: "ps-2",    glyph: "\u25CC", label: "Someday"},
+"0":    {cls: "ps-0",    glyph: "\u2713", label: "Done"},
+"-":    {cls: "ps-x",    glyph: "\u2715", label: "Cancelled"},
+};
+const projectVisualState = (path, fallback) => {
+if (path && getPage(path)) {
+if (projectHold(path)) return "hold";
+return statusDirOf(path) || fallback || "1";
+}
+return fallback || "1";
+};
 function renderInline(text) {
 let h = esc(text || "");
 const held = [];
@@ -15068,7 +15135,14 @@ const orgs = personOrgs(who).filter(o => !label.toLowerCase().includes(o.toLower
 if (short) tip = personNameAt(who);
 else if (orgs.length) at = `<span class="porg"> · ${esc(orgs.join(", "))}</span>`;
 } else if (short) tip = nameByRef(raw)?.title || raw.replace(/^[^/]+\//, "");
-const cls = pfx === "c" ? " ctx" : pfx === "z" ? " zet" : (pfx && STATUS_DIRS[pfx]) ? " proj" : "";
+let projCls = "";
+if (pfx && STATUS_DIRS[pfx]) {
+const hit = findExistingPage(raw);
+const pm = PROJ_STATUS_META[projectVisualState(hit, pfx)] || PROJ_STATUS_META["1"];
+projCls = " proj " + pm.cls;
+if (!tip) tip = (hit ? pageTitle(hit) : label) + " \u00B7 " + pm.label;
+}
+const cls = pfx === "c" ? " ctx" : pfx === "z" ? " zet" : projCls;
 return `<span class="wikilink${cls}" spellcheck="false" data-link="${target}"${tip ? ` title="${esc(tip)}"` : ""}>${env}${esc(label)}${at}</span>`;
 });
 h = h.replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu, (all, sp, t) =>
@@ -21476,7 +21550,7 @@ onclick: () => helpGoShow(id, null)}, "Go there") : null));
 box.append(helpFeedback());
 return box;
 }
-const HELP_NEWS = "## 1.257.6 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI shows how many projects\n  and next actions were detected under the answer box with a short Create\n  button, and offers an optional Match names toast when newly created\n  first-name people or lookalike organisations might match existing pages\n  (#562).\n\n## 1.257.5 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI starts every line with\n  `- ` (two spaces per indentation level) and wraps each project name as\n  `- [[1/<Project name>]]` (#561).\n\n## 1.257.4 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI supports multiple\n  projects in one prompt and answer, creating or updating each project\n  and linking all of them from the source line with a single Undo (#561).\n\n## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n\n## 1.255.0 - 2026-12-11\n\n- Weekly review › Steps: a project card in Review projects has Not a\n  project? (N) beside Skip this one. It turns the project into what it\n  really is: just a note, one todo, or part of a responsibility. The\n  review stays on the next card, and Undo puts a note back.\n\n## 1.254.3 - 2026-12-11\n\n- Weekly review › Clarify: editing a line on a Simple card offers\n  people, projects, organisations, @ contexts and dates as you type, as\n  on the line itself, and links a known name when you keep it. The same\n  in Review actions and Review projects.\n\n## 1.254.2 - 2026-12-11\n\n- Weekly review › Clarify: the weekly review list its routine puts on a\n  day page, CLEAR, CURRENT and CREATIVE with their steps and no line\n  naming the list, is not asked about either, nor the Weekly review line\n  the review keeps its ticks under.\n\n## 1.254.1 - 2026-12-11\n\n- Weekly review › Clarify: a checklist the app put on a day page, such\n  as the weekly review routine, is not asked about line by line, nor are\n  its steps. Tick them where they are.\n\n## 1.254.0 - 2026-12-10\n\n- Waiting for › List: a to do that starts with a person you know, such\n  as \"Sam send the budget\", is a waiting for on them as soon as you\n  leave the line, with Undo in the message. Review actions does the\n  same with the ones already written, and reads the verb after the name.\n\n## 1.253.2 - 2026-12-10\n\n- Weekly review › Actions: a line that starts with a verb of two\n  letters, such as Norwegian \"be\" (ask) or \"se\", is asked about that\n  word and can teach it as a verb, in Simple and All answers. Short\n  words that are never verbs, such as \"on\" or \"om\", are not asked about.\n\n## 1.253.1 - 2026-12-10\n\n- Weekly review › Steps: the start page no longer repeats the action\n  lists. Actions with no verb, no context or no home are what the cards\n  of Review next actions ask, and its row counts them. The birthdays of\n  the next four weeks are on Look ahead, on Quick each on its own week.\n  The nudges for loose, verb-less and stuck lead to their step.\n\n## 1.253.0 - 2026-12-10\n\n- Weekly review › Steps: a substep can have lines of its own, such as\n  one per chat app under Texts and chat apps. The + on its row adds one;\n  they are ticked under it, the substep says how many are done and ticks\n  itself when all are (#539).\n\n## 1.252.1 - 2026-12-10\n\n- Weekly review › Clarify: the help for the All answers | Simple switch\n  speaks only of the mode you are in, in plain words: Simple asks one\n  question at a time, shows where the line comes from, and E edits it\n  (#508).\n\n## 1.252.0 - 2026-12-10\n\n- Weekly review › Steps: Empty your head is a write box on the step itself,\n  with a plain instruction: one thing per line, don't sort yet. Each line\n  goes under a Mind dump bullet in today's Journal, and Clarify to zero asks\n  about it in the same review. Stuck? Think of… holds a few prompts (#508).\n";
+const HELP_NEWS = "## 1.257.7 - 2026-12-11\n\n- Projects: every project now shows a terracotta flag at the start and a\n  status glyph and colour at the end (▶ Active, ◷ Waiting, ⏸ On hold,\n  ◌ Someday with dashed border, ✓ Done, ✕ Cancelled with strikethrough)\n  across inline links, project cards, and page status pills (#563).\n\n## 1.257.6 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI shows how many projects\n  and next actions were detected under the answer box with a short Create\n  button, and offers an optional Match names toast when newly created\n  first-name people or lookalike organisations might match existing pages\n  (#562).\n\n## 1.257.5 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI starts every line with\n  `- ` (two spaces per indentation level) and wraps each project name as\n  `- [[1/<Project name>]]` (#561).\n\n## 1.257.4 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI supports multiple\n  projects in one prompt and answer, creating or updating each project\n  and linking all of them from the source line with a single Undo (#561).\n\n## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n\n## 1.255.0 - 2026-12-11\n\n- Weekly review › Steps: a project card in Review projects has Not a\n  project? (N) beside Skip this one. It turns the project into what it\n  really is: just a note, one todo, or part of a responsibility. The\n  review stays on the next card, and Undo puts a note back.\n\n## 1.254.3 - 2026-12-11\n\n- Weekly review › Clarify: editing a line on a Simple card offers\n  people, projects, organisations, @ contexts and dates as you type, as\n  on the line itself, and links a known name when you keep it. The same\n  in Review actions and Review projects.\n\n## 1.254.2 - 2026-12-11\n\n- Weekly review › Clarify: the weekly review list its routine puts on a\n  day page, CLEAR, CURRENT and CREATIVE with their steps and no line\n  naming the list, is not asked about either, nor the Weekly review line\n  the review keeps its ticks under.\n\n## 1.254.1 - 2026-12-11\n\n- Weekly review › Clarify: a checklist the app put on a day page, such\n  as the weekly review routine, is not asked about line by line, nor are\n  its steps. Tick them where they are.\n\n## 1.254.0 - 2026-12-10\n\n- Waiting for › List: a to do that starts with a person you know, such\n  as \"Sam send the budget\", is a waiting for on them as soon as you\n  leave the line, with Undo in the message. Review actions does the\n  same with the ones already written, and reads the verb after the name.\n\n## 1.253.2 - 2026-12-10\n\n- Weekly review › Actions: a line that starts with a verb of two\n  letters, such as Norwegian \"be\" (ask) or \"se\", is asked about that\n  word and can teach it as a verb, in Simple and All answers. Short\n  words that are never verbs, such as \"on\" or \"om\", are not asked about.\n\n## 1.253.1 - 2026-12-10\n\n- Weekly review › Steps: the start page no longer repeats the action\n  lists. Actions with no verb, no context or no home are what the cards\n  of Review next actions ask, and its row counts them. The birthdays of\n  the next four weeks are on Look ahead, on Quick each on its own week.\n  The nudges for loose, verb-less and stuck lead to their step.\n\n## 1.253.0 - 2026-12-10\n\n- Weekly review › Steps: a substep can have lines of its own, such as\n  one per chat app under Texts and chat apps. The + on its row adds one;\n  they are ticked under it, the substep says how many are done and ticks\n  itself when all are (#539).\n\n## 1.252.1 - 2026-12-10\n\n- Weekly review › Clarify: the help for the All answers | Simple switch\n  speaks only of the mode you are in, in plain words: Simple asks one\n  question at a time, shows where the line comes from, and E edits it\n  (#508).\n";
 function newsEntries(text) {
 const out = [];
 for (const e of String(text || "").split(/^## /m).slice(1)) {
@@ -41873,17 +41947,19 @@ const total = open.length + done;
 const pct = total ? Math.round(done / total * 100) : 0;
 const who = [...new Set([...open.map(a => a.assignee).filter(Boolean), ...projectPeople(r)])];
 const dot = () => el("span", {class: "sep", "aria-hidden": "true"}, "•");
+const pState = r._held ? "hold" : effStatus(r);
+const pm = PROJ_STATUS_META[pState] || PROJ_STATUS_META["1"];
 const stats = [
-r._all ? el("span", {class: "chip"}, STATUS_LABEL[effStatus(r)]) : null,
-r._held ? el("button", {class: "chip b", title: "Change the day, or bring it back now",
-onclick: e => { e.stopPropagation(); inSpace(r.space, () => openProjectHold(r.path)); }}, holdArrow(r._held)) : null,
+r._all ? el("span", {class: "chip fst " + pm.cls}, pm.glyph + " " + STATUS_LABEL[effStatus(r)]) : null,
+r._held ? el("button", {class: "chip b fst ps-hold", title: "Change the day, or bring it back now",
+onclick: e => { e.stopPropagation(); inSpace(r.space, () => openProjectHold(r.path)); }}, pm.glyph + " " + holdArrow(r._held)) : null,
 info.area ? el("span", {class: "chip", title: "Responsibility"}, info.area) : null,
 el("span", {}, open.length + " open"),
 tally.done ? el("span", {}, tally.done + " done") : null,
 tally.dropped ? el("span", {title: "Cancelled, and not counted as done"}, tally.dropped + " dropped") : null,
 ...priceChips(tally),
 ].filter(Boolean).flatMap((x, i) => i ? [dot(), x] : [x]);
-return el("div", {class: "task prow2 pcard", onclick: e => { if (!e.target.closest("[data-link]")) previewPage(r.space, r.path); }},
+return el("div", {class: "task prow2 pcard " + pm.cls, onclick: e => { if (!e.target.closest("[data-link]")) previewPage(r.space, r.path); }},
 el("div", {class: "t-body"},
 parentLine(r.space, r.path),
 el("div", {class: "t-title"}, el("b", {}, info.title)),
@@ -47636,18 +47712,19 @@ if (want !== code) setProjectStatus(path, want);
 },
 pills: () => {
 const cls = c => "fst s" + (c === "-" ? "x" : c);
+const gl = c => (PROJ_STATUS_META[c] ? PROJ_STATUS_META[c].glyph + " " : "");
 const open = STATUS_PILLS_OPEN === path;
 const toggle = () => { STATUS_PILLS_OPEN = open ? null : path; render(); };
-const own = factPill(STATUS_LABEL[code], cls(code), open ? "Fold the other statuses away" : "Change the status, or see the shelf", toggle);
+const own = factPill(gl(code) + STATUS_LABEL[code], cls(code), open ? "Fold the other statuses away" : "Change the status, or see the shelf", toggle);
 const held = projectHold(path);
 const hold = held
-? factPill(holdWords(held), "fst s2", "Change the day, or bring it back now", () => openProjectHold(path))
+? factPill(gl("hold") + holdWords(held), "fst shold", "Change the day, or bring it back now", () => openProjectHold(path))
 : null;
 if (!open) return [own, hold].filter(Boolean);
 return [own, hold,
-...["1", "3", "2", "0", "-"].filter(c => c !== code && STATUS_DIRS[c]).map(c => factPill("→ " + STATUS_LABEL[c], cls(c) + " fmove",
+...["1", "3", "2", "0", "-"].filter(c => c !== code && STATUS_DIRS[c]).map(c => factPill("→ " + gl(c) + STATUS_LABEL[c], cls(c) + " fmove",
 "Move it to " + STATUS_LABEL[c], () => { STATUS_PILLS_OPEN = null; setProjectStatus(path, c); })),
-held ? null : factPill("→ On hold…", "fst s2 fmove", "Out of sight until a day, still committed to",
+held ? null : factPill("→ " + gl("hold") + "On hold…", "fst shold fmove", "Out of sight until a day, still committed to",
 () => { STATUS_PILLS_OPEN = null; openProjectHold(path); }),
 factPill("Go to " + STATUS_LABEL[code] + " ›", "fquiet", "Everything on the " + STATUS_LABEL[code] + " shelf",
 () => { STATUS_PILLS_OPEN = null; go("projects", {statusCode: code}); })].filter(Boolean);

@@ -14,18 +14,20 @@ function projectRow(r) {
   const pct = total ? Math.round(done / total * 100) : 0;
   const who = [...new Set([...open.map(a => a.assignee).filter(Boolean), ...projectPeople(r)])];
   const dot = () => el("span", {class: "sep", "aria-hidden": "true"}, "•");
+  const pState = r._held ? "hold" : effStatus(r);
+  const pm = PROJ_STATUS_META[pState] || PROJ_STATUS_META["1"];
   const stats = [
-    // In All, which folder it sits in is no longer said by the chip on top.
-    r._all ? el("span", {class: "chip"}, STATUS_LABEL[effStatus(r)]) : null,
-    r._held ? el("button", {class: "chip b", title: "Change the day, or bring it back now",
-      onclick: e => { e.stopPropagation(); inSpace(r.space, () => openProjectHold(r.path)); }}, holdArrow(r._held)) : null,
+    // In All, which folder it sits in is shown with its status glyph and colour (#563).
+    r._all ? el("span", {class: "chip fst " + pm.cls}, pm.glyph + " " + STATUS_LABEL[effStatus(r)]) : null,
+    r._held ? el("button", {class: "chip b fst ps-hold", title: "Change the day, or bring it back now",
+      onclick: e => { e.stopPropagation(); inSpace(r.space, () => openProjectHold(r.path)); }}, pm.glyph + " " + holdArrow(r._held)) : null,
     info.area ? el("span", {class: "chip", title: "Responsibility"}, info.area) : null,
     el("span", {}, open.length + " open"),
     tally.done ? el("span", {}, tally.done + " done") : null,
     tally.dropped ? el("span", {title: "Cancelled, and not counted as done"}, tally.dropped + " dropped") : null,
     ...priceChips(tally),
   ].filter(Boolean).flatMap((x, i) => i ? [dot(), x] : [x]);
-  return el("div", {class: "task prow2 pcard", onclick: e => { if (!e.target.closest("[data-link]")) previewPage(r.space, r.path); }},
+  return el("div", {class: "task prow2 pcard " + pm.cls, onclick: e => { if (!e.target.closest("[data-link]")) previewPage(r.space, r.path); }},
     el("div", {class: "t-body"},
       parentLine(r.space, r.path),
       el("div", {class: "t-title"}, el("b", {}, info.title)),

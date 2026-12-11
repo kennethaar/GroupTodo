@@ -18991,6 +18991,42 @@ var GTD_TEST = (() => {
     }
   });
 
+  test("#563 projects show distinct status classes and glyphs across inline links, cards, and headers", () => {
+    const pActive = join(DIRS.active, "Test563 Active.md");
+    const pHold = join(DIRS.active, "Test563 Hold.md");
+    const pWait = join(DIRS.waiting, "Test563 Wait.md");
+    const pSomeday = join(DIRS.someday, "Test563 Someday.md");
+    const pDone = join(DIRS.completed, "Test563 Done.md");
+    const pCancel = join(DIRS.cancelled, "Test563 Cancel.md");
+    putPage(pActive, parsePage("title:: Test563 Active\n- TODO Step\n"));
+    putPage(pHold, parsePage("title:: Test563 Hold\nhold:: [[2099-05-01]]\n- TODO Step\n"));
+    putPage(pWait, parsePage("title:: Test563 Wait\n- WAIT Step\n"));
+    putPage(pSomeday, parsePage("title:: Test563 Someday\n"));
+    putPage(pDone, parsePage("title:: Test563 Done\n"));
+    putPage(pCancel, parsePage("title:: Test563 Cancel\n"));
+    try {
+      const box = el("div", {html: renderInline(
+        "[[1/Test563 Active]] [[1/Test563 Hold]] [[3/Test563 Wait]] [[2/Test563 Someday]] [[0/Test563 Done]] [[-/Test563 Cancel]]")});
+      const links = [...box.querySelectorAll(".wikilink.proj")];
+      eq(links.length, 6, "expected 6 project links");
+      ok(links[0].classList.contains("ps-1"), "Active link missing ps-1");
+      ok(links[1].classList.contains("ps-hold"), "On hold link missing ps-hold");
+      ok(links[2].classList.contains("ps-3"), "Waiting link missing ps-3");
+      ok(links[3].classList.contains("ps-2"), "Someday link missing ps-2");
+      ok(links[4].classList.contains("ps-0"), "Done link missing ps-0");
+      ok(links[5].classList.contains("ps-x"), "Cancelled link missing ps-x");
+      eq(links[0].textContent, "Test563 Active", "inline project textContent should stay clean without extra glyphs");
+      has(links[1].getAttribute("title") || "", "On hold", "On hold link tooltip should name its status");
+      const card = projectRow({space: V.space, path: pHold, _held: "2099-05-01", _all: true});
+      ok(card.classList.contains("ps-hold"), "held project card missing ps-hold");
+      const sf = statusFact(pActive, "1").pills();
+      has(sf[0].textContent, "▶", "Active status pill missing ▶ glyph");
+    } finally {
+      for (const p of [pActive, pHold, pWait, pSomeday, pDone, pCancel])
+        if (V.pages.has(p)) removePage(p);
+    }
+  });
+
   /* ============================================================
      The runner
      ============================================================ */

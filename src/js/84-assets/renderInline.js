@@ -108,7 +108,14 @@ function renderInline(text) {
       if (short) tip = personNameAt(who);
       else if (orgs.length) at = `<span class="porg"> · ${esc(orgs.join(", "))}</span>`;
     } else if (short) tip = nameByRef(raw)?.title || raw.replace(/^[^/]+\//, "");
-    const cls = pfx === "c" ? " ctx" : pfx === "z" ? " zet" : (pfx && STATUS_DIRS[pfx]) ? " proj" : "";
+    let projCls = "";
+    if (pfx && STATUS_DIRS[pfx]) {
+      const hit = findExistingPage(raw);
+      const pm = PROJ_STATUS_META[projectVisualState(hit, pfx)] || PROJ_STATUS_META["1"];
+      projCls = " proj " + pm.cls;
+      if (!tip) tip = (hit ? pageTitle(hit) : label) + " \u00B7 " + pm.label;
+    }
+    const cls = pfx === "c" ? " ctx" : pfx === "z" ? " zet" : projCls;
     return `<span class="wikilink${cls}" spellcheck="false" data-link="${target}"${tip ? ` title="${esc(tip)}"` : ""}>${env}${esc(label)}${at}</span>`;
   });
   h = h.replace(/(^|\s)#([\p{L}\p{N}_\-/]+)/gu, (all, sp, t) =>

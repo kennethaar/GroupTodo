@@ -57,6 +57,7 @@ css/51-slides-window-515.css
 css/52-quick-clarify-523.css
 css/53-review-strip.css
 css/54-review-path.css
+css/55-project-status-563.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -752,6 +753,7 @@ js/84-assets/pdfReadSend.js
 js/84-assets/pdfReadHear.js
 js/84-assets/run-pdfFold.js
 js/84-assets/inlineMarks.js
+js/84-assets/vars-PROJ_STATUS_META.js
 js/84-assets/renderInline.js
 js/90-view-state/vars-state.js
 js/90-view-state/vars-WAIT_NOBODY.js

@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.7 - 2026-12-11
+
+- Projects: every project now shows a terracotta flag at the start and a
+  status glyph and colour at the end (▶ Active, ◷ Waiting, ⏸ On hold,
+  ◌ Someday with dashed border, ✓ Done, ✕ Cancelled with strikethrough)
+  across inline links, project cards, and page status pills (#563).
+
 ## 1.257.6 - 2026-12-11
 
 - The line menu and toolbar: Plan it with an AI shows how many projects
