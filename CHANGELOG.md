@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.256.1 - 2026-12-11
+
+- Weekly review › Clarify: a line you answered is never asked again. A
+  note stays a plain line, and its answer was kept on the device for
+  that week only, so on Monday, or in a new copy of the app, every note
+  of the last two weeks came back. The answer is now kept on the day
+  page itself, out of sight, and goes with the folder. At the first
+  start after the update, what this device kept is written there too (#95).
+
 ## 1.256.0 - 2026-12-11
 
 - Weekly review › Actions: in Simple, each to do in the page around the

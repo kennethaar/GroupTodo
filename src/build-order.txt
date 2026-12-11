@@ -2287,6 +2287,9 @@ js/110-views/vars-DAY_REVIEW_DAYS.js
 js/110-views/daysToClarify.js
 js/110-views/vars-clKey.js
 js/110-views/clDealt.js
+js/110-views/clLineMarks.js
+js/110-views/clLineMark.js
+js/110-views/clMoveDealtToPages.js
 js/110-views/clSetDealt.js
 js/110-views/vars-clDeal.js
 js/110-views/isReviewListCopy.js

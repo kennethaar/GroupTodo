@@ -13877,6 +13877,78 @@ var GTD_TEST = (() => {
       });
     } finally { PREF.set("clarify.quick", was); }
   });
+  /* #95 regression: a note answered in Clarify stays a plain line, so what was
+     answered has to be kept somewhere that lasts. It was kept on the device for
+     the week only: on Monday, or in a new copy of the app, every note of the
+     last two weeks was asked again. */
+  test("#95 a line answered in Clarify is never asked again: not when the week turns, not on another device or a new copy, not after the day is read back from its file; Undo asks it again", async () => {
+    const was = PREF.get("clarify.quick", ""), dealtWas = PREF.get("clarify.dealt", "");
+    try {
+      await withDays([[3, "- Notes on the quarry visit\n- Gravel for the drive\n"], [5, "- Ferry times in summer\n"]], async () => {
+        const d3 = journalPath(shiftISO(T(), -3)), d5 = journalPath(shiftISO(T(), -5));
+        PREF.set("clarify.quick", "1");
+        const asked = () => { clearMemo(); return clarifyDeck().map(r => plainTitle(r.block.title)); };
+        await showClarify();
+        const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+        eq(here(), "Ferry times in summer", "the oldest day is not asked first");
+        content().querySelector(".qcnote").click(); await settle();
+        eq(here(), "Notes on the quarry visit");
+        content().querySelector(".qcnote").click(); await settle();
+        eq(asked(), ["Gravel for the drive"], "the two notes answered are still asked, or the one not answered is not");
+        // This device forgets: a new copy of the app, another device, cleared storage.
+        PREF.set("clarify.dealt", "");
+        eq(asked(), ["Gravel for the drive"], "notes answered came back when this device forgot them");
+        // The week turns: an old device record, from a past week, must not undo the answers either.
+        PREF.set("clarify.dealt", JSON.stringify({week: "2000-01-03", keys: []}));
+        eq(asked(), ["Gravel for the drive"], "notes answered came back when the week turned");
+        // The day read back from its file, as on another device or after a restart.
+        for (const p of [d3, d5]) putPage(p, parsePage(serializePage(getPage(p))), {silent: true});
+        eq(asked(), ["Gravel for the drive"], "notes answered came back after the day was read from its file");
+        ok(!/Notes on the quarry visit|Ferry times/.test(serializePage(getPage(d3)).split("\n- ")[0]), "the answer writes the line's words into the page's properties");
+        for (const k of Object.keys(getPage(d3).props)) ok(BOOKKEEPING.test(k) || !/clarif/i.test(k), "the answer's property shows on the page: " + k);
+        // Undo asks the last one again.
+        await showClarify();
+        eq(here(), "Gravel for the drive");
+        press("ArrowRight"); await settle();
+        eq(getPage(d3).blocks[1].state, "TODO", "→ is something to do");
+        // The last line answered: Undo that stays on the empty card.
+        [...content().querySelectorAll("button")].find(b => /Undo that/.test(b.textContent)).click(); await settle();
+        ok(!getPage(d3).blocks[1].state, "Undo that did not undo");
+        eq(asked(), ["Gravel for the drive"], "Undo left the line answered, or brought back the others");
+      });
+    } finally { PREF.set("clarify.quick", was); PREF.set("clarify.dealt", dealtWas); }
+  });
+  /* The switch from the device's record: what this device answered before the
+     change, in any week, is still answered (#95). */
+  test("#95 lines answered before the answers were kept on the day page are still answered", async () => {
+    const dealtWas = PREF.get("clarify.dealt", "");
+    try {
+      await withDays([[4, "- Kayak rental prices\n- Moss on the roof\n"]], async () => {
+        const d4 = journalPath(shiftISO(T(), -4));
+        PREF.set("clarify.dealt", JSON.stringify({week: "2000-01-03", keys: [clKey(d4, getPage(d4).blocks[0])]}));
+        clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Moss on the roof"], "a line this device answered before is asked again");
+      });
+    } finally { PREF.set("clarify.dealt", dealtWas); }
+  });
+  /* On update the device's record is written into the day pages at once, so
+     a new copy or another device has it before anybody clears storage (#95). */
+  test("#95 on start, the lines this device answered before are written into their day pages, and only what found its page leaves the device", async () => {
+    const dealtWas = PREF.get("clarify.dealt", "");
+    try {
+      await withDays([[6, "- Bus pass renewal\n- Hedge trimmer manual\n"]], async () => {
+        const d6 = journalPath(shiftISO(T(), -6)), missing = journalPath("1999-02-03") + "|Lost line";
+        PREF.set("clarify.dealt", JSON.stringify({week: "2000-01-03", keys: [clKey(d6, getPage(d6).blocks[0]), missing]}));
+        clMoveDealtToPages();
+        ok(clLineMarks(getPage(d6)).has(clLineMark(getPage(d6).blocks[0])), "the answered line is not written into its day page");
+        ok(!clLineMarks(getPage(d6)).has(clLineMark(getPage(d6).blocks[1])), "a line not answered was written as answered");
+        eq(JSON.parse(PREF.get("clarify.dealt", "") || "{}").keys, [missing], "the device's record did not keep only what found no page");
+        PREF.set("clarify.dealt", ""); clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Hedge trimmer manual"], "with the device's record gone, the answered line is asked again");
+        ok([...document.scripts].some(s => /\n\s*clMoveDealtToPages\(\);/.test(s.text)), "the move does not run at start");
+      });
+    } finally { PREF.set("clarify.dealt", dealtWas); }
+  });
   test("#530 Clarify Quick: the count says where the notes come from, no line under it; a picture is 3 lines tall, whole on click, small in Last", async () => {
     const was = PREF.get("clarify.quick", "");
     const asset = "assets/test-530-whiteboard.png";

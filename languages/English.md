@@ -1607,6 +1607,7 @@ EPISODE L =>
 ETag =>
 Each Journal line of the last two weeks, one at a time: a to do, a waiting for, a project, an idea for later, or a note. =>
 Each action knows what waits for it. =>
+Each answer is kept on its day page, so a line is never asked again: not next week, not on another device. =>
 Each answer says what it writes, and its key. =>
 Each book has its own protagonist, set on its page, or else the one who sees the most scenes. =>
 Each book is a page in 8/book/, for everyone in the area. =>

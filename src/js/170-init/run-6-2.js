@@ -34,6 +34,7 @@
   window.addEventListener("hashchange", () => handleHash());
   await handleHash();
   lastPlaceStart();                 // the Journal may offer where you left off, on any device (#492)
+  clMoveDealtToPages();             // Clarify's answers from this device onto their day pages (#95)
   renderUnlessTyping();
   loadMark("start-up done; the rest of the folder follows", t);
 
