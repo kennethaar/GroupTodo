@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.4 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI supports multiple
+  projects in one prompt and answer, creating or updating each project
+  and linking all of them from the source line with a single Undo (#561).
+
 ## 1.257.3 - 2026-12-11
 
 - The line menu and toolbar: Plan it with an AI allows keeping next

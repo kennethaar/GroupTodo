@@ -5118,7 +5118,7 @@ placeholder="Capture… (Enter adds to today)">
 })();
 
 "use strict";
-const APP_VERSION = "1.257.3";
+const APP_VERSION = "1.257.4";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
@@ -21476,7 +21476,7 @@ onclick: () => helpGoShow(id, null)}, "Go there") : null));
 box.append(helpFeedback());
 return box;
 }
-const HELP_NEWS = "## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n\n## 1.255.0 - 2026-12-11\n\n- Weekly review › Steps: a project card in Review projects has Not a\n  project? (N) beside Skip this one. It turns the project into what it\n  really is: just a note, one todo, or part of a responsibility. The\n  review stays on the next card, and Undo puts a note back.\n\n## 1.254.3 - 2026-12-11\n\n- Weekly review › Clarify: editing a line on a Simple card offers\n  people, projects, organisations, @ contexts and dates as you type, as\n  on the line itself, and links a known name when you keep it. The same\n  in Review actions and Review projects.\n\n## 1.254.2 - 2026-12-11\n\n- Weekly review › Clarify: the weekly review list its routine puts on a\n  day page, CLEAR, CURRENT and CREATIVE with their steps and no line\n  naming the list, is not asked about either, nor the Weekly review line\n  the review keeps its ticks under.\n\n## 1.254.1 - 2026-12-11\n\n- Weekly review › Clarify: a checklist the app put on a day page, such\n  as the weekly review routine, is not asked about line by line, nor are\n  its steps. Tick them where they are.\n\n## 1.254.0 - 2026-12-10\n\n- Waiting for › List: a to do that starts with a person you know, such\n  as \"Sam send the budget\", is a waiting for on them as soon as you\n  leave the line, with Undo in the message. Review actions does the\n  same with the ones already written, and reads the verb after the name.\n\n## 1.253.2 - 2026-12-10\n\n- Weekly review › Actions: a line that starts with a verb of two\n  letters, such as Norwegian \"be\" (ask) or \"se\", is asked about that\n  word and can teach it as a verb, in Simple and All answers. Short\n  words that are never verbs, such as \"on\" or \"om\", are not asked about.\n\n## 1.253.1 - 2026-12-10\n\n- Weekly review › Steps: the start page no longer repeats the action\n  lists. Actions with no verb, no context or no home are what the cards\n  of Review next actions ask, and its row counts them. The birthdays of\n  the next four weeks are on Look ahead, on Quick each on its own week.\n  The nudges for loose, verb-less and stuck lead to their step.\n\n## 1.253.0 - 2026-12-10\n\n- Weekly review › Steps: a substep can have lines of its own, such as\n  one per chat app under Texts and chat apps. The + on its row adds one;\n  they are ticked under it, the substep says how many are done and ticks\n  itself when all are (#539).\n\n## 1.252.1 - 2026-12-10\n\n- Weekly review › Clarify: the help for the All answers | Simple switch\n  speaks only of the mode you are in, in plain words: Simple asks one\n  question at a time, shows where the line comes from, and E edits it\n  (#508).\n\n## 1.252.0 - 2026-12-10\n\n- Weekly review › Steps: Empty your head is a write box on the step itself,\n  with a plain instruction: one thing per line, don't sort yet. Each line\n  goes under a Mind dump bullet in today's Journal, and Clarify to zero asks\n  about it in the same review. Stuck? Think of… holds a few prompts (#508).\n\n## 1.251.0 - 2026-12-10\n\n- Weekly review › Steps: Someday/Maybe and on hold shows one project at a\n  time on the step itself and asks one question: is it time to start it?\n  Start it now, Not yet or Let it go (A, Enter, X); on hold also Hold\n  until. Two at a time is a link away. The start page no longer lists\n  someday/maybe a second time (#508).\n\n## 1.250.0 - 2026-12-10\n\n- Weekly review › Steps: Review projects shows one active project at a time\n  on the step itself: its outcome, next action and progress, with Keep\n  going, On hold, Someday and Done (Enter, H, S, D). Each answer marks it\n  reviewed. The start page's lists of stuck projects, projects without an\n  outcome and projects not reviewed lately are gone: the card asks all\n  three (#508).\n\n## 1.249.0 - 2026-12-10\n\n- Weekly review › Steps: Chase waiting for shows what you are owed on the\n  step itself, never asked and oldest first, with Ask now and Got it. The\n  start page no longer lists waiting for a second time (#508).\n";
+const HELP_NEWS = "## 1.257.4 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI supports multiple\n  projects in one prompt and answer, creating or updating each project\n  and linking all of them from the source line with a single Undo (#561).\n\n## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n\n## 1.255.0 - 2026-12-11\n\n- Weekly review › Steps: a project card in Review projects has Not a\n  project? (N) beside Skip this one. It turns the project into what it\n  really is: just a note, one todo, or part of a responsibility. The\n  review stays on the next card, and Undo puts a note back.\n\n## 1.254.3 - 2026-12-11\n\n- Weekly review › Clarify: editing a line on a Simple card offers\n  people, projects, organisations, @ contexts and dates as you type, as\n  on the line itself, and links a known name when you keep it. The same\n  in Review actions and Review projects.\n\n## 1.254.2 - 2026-12-11\n\n- Weekly review › Clarify: the weekly review list its routine puts on a\n  day page, CLEAR, CURRENT and CREATIVE with their steps and no line\n  naming the list, is not asked about either, nor the Weekly review line\n  the review keeps its ticks under.\n\n## 1.254.1 - 2026-12-11\n\n- Weekly review › Clarify: a checklist the app put on a day page, such\n  as the weekly review routine, is not asked about line by line, nor are\n  its steps. Tick them where they are.\n\n## 1.254.0 - 2026-12-10\n\n- Waiting for › List: a to do that starts with a person you know, such\n  as \"Sam send the budget\", is a waiting for on them as soon as you\n  leave the line, with Undo in the message. Review actions does the\n  same with the ones already written, and reads the verb after the name.\n\n## 1.253.2 - 2026-12-10\n\n- Weekly review › Actions: a line that starts with a verb of two\n  letters, such as Norwegian \"be\" (ask) or \"se\", is asked about that\n  word and can teach it as a verb, in Simple and All answers. Short\n  words that are never verbs, such as \"on\" or \"om\", are not asked about.\n\n## 1.253.1 - 2026-12-10\n\n- Weekly review › Steps: the start page no longer repeats the action\n  lists. Actions with no verb, no context or no home are what the cards\n  of Review next actions ask, and its row counts them. The birthdays of\n  the next four weeks are on Look ahead, on Quick each on its own week.\n  The nudges for loose, verb-less and stuck lead to their step.\n\n## 1.253.0 - 2026-12-10\n\n- Weekly review › Steps: a substep can have lines of its own, such as\n  one per chat app under Texts and chat apps. The + on its row adds one;\n  they are ticked under it, the substep says how many are done and ticks\n  itself when all are (#539).\n\n## 1.252.1 - 2026-12-10\n\n- Weekly review › Clarify: the help for the All answers | Simple switch\n  speaks only of the mode you are in, in plain words: Simple asks one\n  question at a time, shows where the line comes from, and E edits it\n  (#508).\n\n## 1.252.0 - 2026-12-10\n\n- Weekly review › Steps: Empty your head is a write box on the step itself,\n  with a plain instruction: one thing per line, don't sort yet. Each line\n  goes under a Mind dump bullet in today's Journal, and Clarify to zero asks\n  about it in the same review. Stuck? Think of… holds a few prompts (#508).\n\n## 1.251.0 - 2026-12-10\n\n- Weekly review › Steps: Someday/Maybe and on hold shows one project at a\n  time on the step itself and asks one question: is it time to start it?\n  Start it now, Not yet or Let it go (A, Enter, X); on hold also Hold\n  until. Two at a time is a link away. The start page no longer lists\n  someday/maybe a second time (#508).\n\n## 1.250.0 - 2026-12-10\n\n- Weekly review › Steps: Review projects shows one active project at a time\n  on the step itself: its outcome, next action and progress, with Keep\n  going, On hold, Someday and Done (Enter, H, S, D). Each answer marks it\n  reviewed. The start page's lists of stuck projects, projects without an\n  outcome and projects not reviewed lately are gone: the card asks all\n  three (#508).\n";
 function newsEntries(text) {
 const out = [];
 for (const e of String(text || "").split(/^## /m).slice(1)) {
@@ -23191,7 +23191,7 @@ b("Add their answer", () => openMailAnswer(path)),
 b("Plan it with an AI", () => openPlanWithAI(planSourceOfEmail(path))));
 }
 const PLAN_PROMPT_PATH = join(PROMPT_DIR, "GTD project.md");
-const PLAN_PROMPT_DEFAULT = `You are a GTD master trainer helping {name}. Turn the text at the bottom into a GTD project plan with exactly ONE next action unless one is already in the notes or otherwise explicitly stated. "{name}", "I" or "me" in the text is the user; {name} is never a stakeholder. Write in the same language as the text.
+const PLAN_PROMPT_DEFAULT = `You are a GTD master trainer helping {name}. Turn the text at the bottom into one or more GTD project plans (one per distinct project in the text), each with exactly ONE next action unless one is already in the notes or otherwise explicitly stated. "{name}", "I" or "me" in the text is the user; {name} is never a stakeholder. Write in the same language as the text.
 
 {project}
 
@@ -23217,6 +23217,8 @@ Answer ONLY with the plan in one plain code block (\`\`\` ... \`\`\`), nothing b
 - Decide (Next physical, visible action with everything needed in one go):
   - TODO <Verb> <the rest of the action> <context>
 \`\`\`
+
+If the text contains several distinct projects, repeat the block above inside the same code block, separated by a blank line.
 
 How to fill it in:
 - Project name: short and outcome-focused, verb first if it helps. Plain text, no [[ ]].
@@ -23449,23 +23451,32 @@ return planTemplate(src.space).replace(/\{(name|contexts|project|projects|people
 }
 const PLAN_STATE = {TODO: "TODO", DOING: "DOING", NOW: "DOING", LATER: "TODO", WAIT: "WAIT", WAITING: "WAIT"};
 function parsePlanAnswer(raw) {
-const plan = {name: "", fields: [], actions: []};
-let last = null;
+const plans = [];
+let cur = {name: "", fields: [], actions: []}, last = null;
+const finish = () => {
+cur.name = trim(cur.name.replace(/^\[\[(?:\d\/)?(.*?)\]\]$/, "$1").replace(/^\[(.*)\]$/, "$1").replace(/:$/, ""));
+for (const f of cur.fields) cur.actions.push(...f.actions);
+if (cur.name || cur.fields.length || cur.actions.length) plans.push(cur);
+cur = {name: "", fields: [], actions: []};
+last = null;
+};
 const action = t => {
 const m = /^(TODO|DOING|NOW|LATER|WAITING|WAIT)\b[:\s]*(.*)$/.exec(t);
 if (!m) return false;
 const state = PLAN_STATE[m[1]];
 last = {state, title: state === "WAIT" ? trim(m[2]).replace(/^for\s+/i, "") : trim(m[2]), props: {}};
-(plan.fields.length && plan.fields[plan.fields.length - 1].key === "decide"
-? plan.fields[plan.fields.length - 1].actions : plan.actions).push(last);
+(cur.fields.length && cur.fields[cur.fields.length - 1].key === "decide"
+? cur.fields[cur.fields.length - 1].actions : cur.actions).push(last);
 return true;
 };
 const src = String(raw || "").replace(/\r\n?/g, "\n");
-const fenced = /```[^\n]*\n([\s\S]*?)```/.exec(src);
-for (const line of (fenced ? fenced[1] : src).split("\n")) {
+const blocks = [...src.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map(m => m[1]);
+const text = blocks.length ? blocks.join("\n\n") : src;
+for (const line of text.split("\n")) {
 if (/^\s*```/.test(line)) continue;
+const isBullet = /^\s*[-*+•]\s+/.test(line);
 const t = trim(line.replace(/^\s*(?:[-*+•]\s+)+/, "").replace(/\*\*/g, "").replace(/^\*([^*\n]+)\*(?=:)/, "$1"));
-if (!t) continue;
+if (!t || /^[-_*]{3,}$/.test(t)) continue;
 const prop = /^([A-Za-z][\w-]*)::\s*(.*)$/.exec(t);
 if (prop) {
 const d = dateIn(prop[2]);
@@ -23477,16 +23488,21 @@ last = null;
 const f = /^\[?(stakeholders|purpose|vision|decide|project name)\]?([^:]*:)\s*(.*)$/i.exec(t);
 if (f) {
 const key = f[1].toLowerCase(), value = trim(f[3]);
-if (key === "project name") { if (value) plan.name = value; continue; }
-plan.fields.push({key, label: trim(t.slice(0, t.length - f[3].length)), value: "", actions: []});
-if (!(key === "decide" && action(value))) plan.fields[plan.fields.length - 1].value = value;
+if (key === "project name") {
+if (cur.fields.length || cur.actions.length) finish();
+if (value) cur.name = value;
 continue;
 }
-if (!plan.name && !plan.fields.length) plan.name = t.replace(/^#+\s*/, "");
+if (key === "stakeholders" && cur.fields.some(x => x.key === "stakeholders")) finish();
+cur.fields.push({key, label: trim(t.slice(0, t.length - f[3].length)), value: "", actions: []});
+if (!(key === "decide" && action(value))) cur.fields[cur.fields.length - 1].value = value;
+continue;
 }
-plan.name = trim(plan.name.replace(/^\[\[(?:\d\/)?(.*?)\]\]$/, "$1").replace(/^\[(.*)\]$/, "$1").replace(/:$/, ""));
-for (const f of plan.fields) plan.actions.push(...f.actions);
-return plan;
+if (!isBullet && (cur.fields.length || cur.actions.length)) finish();
+if (!cur.name && !cur.fields.length) cur.name = t.replace(/^#+\s*/, "");
+}
+finish();
+return plans.length ? {...plans[0], plans} : {name: "", fields: [], actions: [], plans: []};
 }
 function planFixLine(text, isAction) {
 let t = String(text || ""), ctx = null;
@@ -23524,21 +23540,22 @@ for (const [k, v] of Object.entries(a.props)) setBlockProp(b, k, v);
 return b;
 }
 function applyPlanAnswer(src, raw) {
-const plan = parsePlanAnswer(raw);
-if (!plan.actions.length) {
+const parsed = parsePlanAnswer(raw);
+const plans = (parsed.plans || [parsed]).filter(p => p.actions.length);
+if (!plans.length) {
 notify("No next action in that. Paste the AI's whole answer: the project name and a TODO or WAIT line.", "warn");
 return false;
 }
-if (!src.project && !plan.name) { notify("No project name in that: it is the first line of the answer.", "warn"); return false; }
+if (!src.project && plans.some(p => !p.name)) { notify("No project name in that: it is the first line of the answer.", "warn"); return false; }
 const space = src.space;
-let target = null, made = false;
-const before = new Map();
+const before = new Map(), created = [], madeTargets = [], done = [];
 const keep = p => { if (p && !before.has(p) && getPage(p)) before.set(p, structuredClone(getPage(p))); };
-let created = [];
 inSpace(space, () => {
+for (const plan of plans) {
 const fields = plan.fields.map(f => ({...f, value: planFixLine(f.value, false)}));
 for (const a of plan.actions) a.title = planFixLine(a.title, true);
-target = src.project && getPage(src.project.path) ? src.project.path : planFindProject(plan.name);
+let target = plans.length === 1 && src.project && getPage(src.project.path) ? src.project.path : planFindProject(plan.name);
+let made = false;
 if (target) {
 keep(target);
 for (const a of plan.actions) getPage(target).blocks.push(planActionBlock(a));
@@ -23551,6 +23568,7 @@ return b;
 }).concat(loose.map(planActionBlock));
 target = createProjectPage(plan.name, blocks);
 made = true;
+madeTargets.push(target);
 }
 const page = getPage(target);
 const vision = fields.find(f => f.key === "vision");
@@ -23563,7 +23581,7 @@ const add = linksIn(stake).map(l => trim(l.split("][")[0]))
 if (add.length) page.props[prop] = [trim(page.props[prop] || ""), ...add.map(l => "[[" + l + "]]")].filter(Boolean).join(", ");
 }
 touch(target);
-created = createLinkedPages(serializePage(page));
+created.push(...createLinkedPages(serializePage(page)));
 const ref = "[[" + pageRef(target) + "]]";
 const links = b => linksIn(b.title).some(l => findExistingPage(trim(l.split("][")[0])) === target);
 const from = getPage(src.path);
@@ -23576,22 +23594,34 @@ walkBlocks(from.blocks, b => { if (b.id === src.ids[0]) first = b; });
 if (first && !links(first)) { keep(src.path); first.title = trim(first.title + " " + ref); touch(src.path); }
 }
 }
+done.push({target, made, actions: plan.actions.length, completed: statusDirOf(target) === "0"});
+}
 noteTodoTouched();
 });
 pushUndo({run: () => inSpace(space, () => {
 for (const [p, snap] of before) { const pg = getPage(p); if (pg) { Object.assign(pg, structuredClone(snap)); touch(p); } }
-for (const p of [...created, ...(made ? [target] : [])]) if (getPage(p)) removePage(p);
+for (const p of [...created, ...madeTargets]) if (getPage(p)) removePage(p);
 render();
 notify("Put back as it was.");
 return true;
 })});
 render();
-const title = inSpace(space, () => pageTitle(target));
-notify((made ? "Made the project “" + title + "”" : "Added to “" + title + "”") +
-(plan.actions.length === 1 ? " with its next action." : " with " + plan.actions.length + " actions.") + " Ctrl+Z takes it back.",
-"info", {label: "Open", run: () => openPageIn(space, target)});
-if (statusDirOf(target) === "0")
-notify("“" + title + "” was completed.", "warn", {label: "Reopen it", run: () => inSpace(space, () => setProjectStatus(target, "1"))});
+if (done.length === 1) {
+const d = done[0], title = inSpace(space, () => pageTitle(d.target));
+notify((d.made ? "Made the project “" + title + "”" : "Added to “" + title + "”") +
+(d.actions === 1 ? " with its next action." : " with " + d.actions + " actions.") + " Ctrl+Z takes it back.",
+"info", {label: "Open", run: () => openPageIn(space, d.target)});
+if (d.completed)
+notify("“" + title + "” was completed.", "warn", {label: "Reopen it", run: () => inSpace(space, () => setProjectStatus(d.target, "1"))});
+} else {
+const total = done.reduce((n, d) => n + d.actions, 0);
+notify("Planned " + done.length + " projects with " + total + " actions. Ctrl+Z takes them back.",
+"info", {label: "Open first", run: () => openPageIn(space, done[0].target)});
+for (const d of done.filter(x => x.completed)) {
+const title = inSpace(space, () => pageTitle(d.target));
+notify("“" + title + "” was completed.", "warn", {label: "Reopen it", run: () => inSpace(space, () => setProjectStatus(d.target, "1"))});
+}
+}
 return true;
 }
 let PLAN_DRAFT = {key: "", answer: ""};

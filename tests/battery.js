@@ -18890,6 +18890,53 @@ var GTD_TEST = (() => {
     has(plan.actions[0].title, "Call [[p/Alex North]]");
   });
 
+  test("#561 Plan with AI supports multiple projects in one answer with a single Undo", () => {
+    const prompt = planPromptFor({space: V.space, text: "Fix the roof and order lobby chairs"}, []);
+    has(prompt, "one or more GTD project plans", "prompt does not ask for multiple projects when present");
+    const reply = [
+      "Here are the two project plans:",
+      "```markdown",
+      "Inspect roof before winter",
+      "",
+      "- Stakeholders (Person or customers): [[p/Alex North]]",
+      "- Purpose (Why & What standards): Prevent winter leaks.",
+      "- Vision (Wild success & all details done): Roof sealed before November.",
+      "- Decide (Next physical, visible action with everything needed in one go):",
+      "  - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
+      "",
+      "Order new lobby chairs",
+      "",
+      "- Stakeholders (Person or customers): [[p/Sam West]]",
+      "- Purpose (Why & What standards): Replace worn seating.",
+      "- Vision (Wild success & all details done): Six new chairs delivered.",
+      "- Decide (Next physical, visible action with everything needed in one go):",
+      "  - TODO Email [[p/Sam West]] for chair quotes [[c/PC]]",
+      "```",
+    ].join("\n");
+    const parsed = parsePlanAnswer(reply);
+    eq((parsed.plans || []).length, 2, "parsePlanAnswer did not return 2 projects");
+    eq(parsed.plans[0].name, "Inspect roof before winter");
+    eq(parsed.plans[1].name, "Order new lobby chairs");
+    const srcPath = scratchProject("multi plan source", [[null, "Fix the roof and order lobby chairs"]]);
+    const srcId = getPage(srcPath).blocks[0].id;
+    const p1 = join(DIRS.active, "Inspect roof before winter.md");
+    const p2 = join(DIRS.active, "Order new lobby chairs.md");
+    try {
+      ok(applyPlanAnswer({space: V.space, path: srcPath, ids: [srcId], text: "Fix the roof and order lobby chairs"}, reply),
+        "applyPlanAnswer returned false");
+      ok(getPage(p1), "first project was not created");
+      ok(getPage(p2), "second project was not created");
+      has(getPage(srcPath).blocks[0].title, "[[1/Inspect roof before winter]]", "source line did not link first project");
+      has(getPage(srcPath).blocks[0].title, "[[1/Order new lobby chairs]]", "source line did not link second project");
+      undoLast();
+      ok(!getPage(p1), "Undo did not remove first project");
+      ok(!getPage(p2), "Undo did not remove second project");
+    } finally {
+      for (const p of [p1, p2, srcPath, join(DIRS.people, "Alex North.md"), join(DIRS.people, "Sam West.md")])
+        if (V.pages.has(p)) removePage(p);
+    }
+  });
+
   /* ============================================================
      The runner
      ============================================================ */

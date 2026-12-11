@@ -14,7 +14,7 @@
    the list of everything you are working on.
    ============================================================ */
 const PLAN_PROMPT_PATH = join(PROMPT_DIR, "GTD project.md");
-const PLAN_PROMPT_DEFAULT = `You are a GTD master trainer helping {name}. Turn the text at the bottom into a GTD project plan with exactly ONE next action unless one is already in the notes or otherwise explicitly stated. "{name}", "I" or "me" in the text is the user; {name} is never a stakeholder. Write in the same language as the text.
+const PLAN_PROMPT_DEFAULT = `You are a GTD master trainer helping {name}. Turn the text at the bottom into one or more GTD project plans (one per distinct project in the text), each with exactly ONE next action unless one is already in the notes or otherwise explicitly stated. "{name}", "I" or "me" in the text is the user; {name} is never a stakeholder. Write in the same language as the text.
 
 {project}
 
@@ -40,6 +40,8 @@ Answer ONLY with the plan in one plain code block (\`\`\` ... \`\`\`), nothing b
 - Decide (Next physical, visible action with everything needed in one go):
   - TODO <Verb> <the rest of the action> <context>
 \`\`\`
+
+If the text contains several distinct projects, repeat the block above inside the same code block, separated by a blank line.
 
 How to fill it in:
 - Project name: short and outcome-focused, verb first if it helps. Plain text, no [[ ]].
