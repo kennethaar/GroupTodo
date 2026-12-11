@@ -7,7 +7,7 @@ function clarifyDeck() {
     const now = baseName(path) === today;
     const walk = (blocks, trail) => {
       for (const b of blocks || []) {
-        if (isMessage(b)) continue;
+        if (isMessage(b) || isChecklistRun(b)) continue;
         if (dayCandidate(b) && !dealt.has(clKey(path, b)) && (!now || caught.has(clKey(path, b)))) out.push({path, block: b, trail});
         walk(b.children, trail.concat(plainTitle(bujoText(b.title || ""))));
       }

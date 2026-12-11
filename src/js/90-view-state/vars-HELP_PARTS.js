@@ -837,7 +837,7 @@ const HELP = {
       ["?.clkinds", "A name with a page but no link has Link it. Mark words… links other words."],
       ["?.clalready", "The line is only links or tags: it is on file already."], ["?.clgroups", "The answers, by kind, around the line."], ["?.clall", "The line and every line under it as notes."],
       ["?.clhow", "What the answer does."]],
-    more: ["A day is done when every line has an answer. Only the last two weeks. Events, feelings and meetings are not asked about.",
+    more: ["A day is done when every line has an answer. Only the last two weeks. Events, feelings and meetings are not asked about, nor a checklist the app put on the day, such as the weekly review.",
       "Project for several lines: the first line names it, and the others become its steps."],
     see: ["review-steps", "review-actions", "journal"], words: ["inbox", "process", "clarify", "zettel", "idea", "someday"]},
   "review-projects": {part: "views", title: "Weekly review › Projects", view: "review", sub: "projects", gtd: "reflect", shot: 1,

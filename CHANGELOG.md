@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.254.1 - 2026-12-11
+
+- Weekly review › Clarify: a checklist the app put on a day page, such
+  as the weekly review routine, is not asked about line by line, nor are
+  its steps. Tick them where they are.
+
 ## 1.254.0 - 2026-12-10
 
 - Waiting for › List: a to do that starts with a person you know, such

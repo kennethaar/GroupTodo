@@ -13529,6 +13529,13 @@ var GTD_TEST = (() => {
       eq(getPage(path).blocks.length, 8, "nothing is deleted from the page");
     });
   });
+  test("#508 a checklist the app put on a day page, such as the weekly review, is not asked about by Clarify, nor are its steps", async () => {
+    const run = "- [[8/weekly-review][Weekly review]]\n  - Collect loose papers\n  - Empty your inboxes\n    - Email\n";
+    await withDays([[2, run + "- Phone the glazier\n"], [3, run]], async () => {
+      eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Phone the glazier"], "the checklist's lines are asked about");
+      ok(!daysToClarify().includes(journalPath(shiftISO(T(), -3))), "a day with only the checklist waits to be clarified");
+    });
+  });
   test("#95 Clarify deals one loose line at a time, oldest day first, and says what each answer writes", async () => {
     await withDays([[3, "- Call the plumber\n- o Ran 5 km\n- Meeting notes\n  - Ask Kari about the budget\n"],
       [1, "- TODO Already a task\n- Plan the summer party\n"]], async () => {
