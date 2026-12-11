@@ -22,7 +22,6 @@ function parsePlanAnswer(raw) {
   const text = blocks.length ? blocks.join("\n\n") : src;
   for (const line of text.split("\n")) {
     if (/^\s*```/.test(line)) continue;
-    const isBullet = /^\s*[-*+•]\s+/.test(line);
     const t = trim(line.replace(/^\s*(?:[-*+•]\s+)+/, "").replace(/\*\*/g, "").replace(/^\*([^*\n]+)\*(?=:)/, "$1"));
     if (!t || /^[-_*]{3,}$/.test(t)) continue;
     const prop = /^([A-Za-z][\w-]*)::\s*(.*)$/.exec(t);
@@ -46,7 +45,9 @@ function parsePlanAnswer(raw) {
       if (!(key === "decide" && action(value))) cur.fields[cur.fields.length - 1].value = value;
       continue;
     }
-    if (!isBullet && (cur.fields.length || cur.actions.length)) finish();
+    const isTopLevel = !/^\s+/.test(line);
+    const isProjLink = /^\[\[[0123-]\/[^\]]+\]\]$/.test(t);
+    if ((isTopLevel || isProjLink) && (cur.fields.length || cur.actions.length)) finish();
     if (!cur.name && !cur.fields.length) cur.name = t.replace(/^#+\s*/, "");
   }
   finish();

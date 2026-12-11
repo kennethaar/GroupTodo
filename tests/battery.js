@@ -18861,24 +18861,23 @@ var GTD_TEST = (() => {
 
   test("#560 Plan with AI prompt uses hyphen bullets with two-space indent and parses Copilot fenced answers", () => {
     const prompt = planPromptFor({space: V.space, text: "Check the roof before winter"}, []);
-    has(prompt, "```\n<Project name>\n", "prompt template is not inside a fenced code block");
-    has(prompt, "\n- Stakeholders (Person or customers): <links>\n", "Stakeholders line does not start with '- '");
-    has(prompt, "\n- Purpose (Why & What standards): <text>\n", "Purpose heading still has formatting error");
-    has(prompt, "\n- Vision (", "Vision line does not start with '- '");
-    has(prompt, "\n- Decide (", "Decide line does not start with '- '");
-    has(prompt, "\n  - TODO <Verb>", "action line is not indented with two spaces and '- '");
-    has(prompt, "\n  - WAIT for [[p/First Last]]", "WAIT line is not indented with two spaces and '- '");
+    has(prompt, "```\n- [[1/<Project name>]]\n", "prompt template does not start with '- [[1/<Project name>]]' inside a fenced code block");
+    has(prompt, "\n  - Stakeholders (Person or customers): <links>\n", "Stakeholders line is not indented with two spaces and '- '");
+    has(prompt, "\n  - Purpose (Why & What standards): <text>\n", "Purpose heading still has formatting error");
+    has(prompt, "\n  - Vision (", "Vision line is not indented with two spaces and '- '");
+    has(prompt, "\n  - Decide (", "Decide line is not indented with two spaces and '- '");
+    has(prompt, "\n    - TODO <Verb>", "action line is not indented with four spaces and '- '");
+    has(prompt, "\n    - WAIT for [[p/First Last]]", "WAIT line is not indented with four spaces and '- '");
     ok(!/\)\*:/.test(prompt), "prompt still contains stray ')*:' asterisk");
     const copilotReply = [
       "Here is your GTD project plan:",
       "```markdown",
-      "Inspect roof before winter",
-      "",
-      "- Stakeholders (Person or customers): [[p/Alex North]]",
-      "- Purpose (Why & What standards): Prevent leaks during winter storms.",
-      "- Vision (Wild success & all details done): Roof inspected and sealed before November.",
-      "- Decide (Next physical, visible action with everything needed in one go):",
-      "  - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
+      "- [[1/Inspect roof before winter]]",
+      "  - Stakeholders (Person or customers): [[p/Alex North]]",
+      "  - Purpose (Why & What standards): Prevent leaks during winter storms.",
+      "  - Vision (Wild success & all details done): Roof inspected and sealed before November.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
       "```",
       "Let me know if you want any changes!",
     ].join("\n");
@@ -18896,21 +18895,18 @@ var GTD_TEST = (() => {
     const reply = [
       "Here are the two project plans:",
       "```markdown",
-      "Inspect roof before winter",
-      "",
-      "- Stakeholders (Person or customers): [[p/Alex North]]",
-      "- Purpose (Why & What standards): Prevent winter leaks.",
-      "- Vision (Wild success & all details done): Roof sealed before November.",
-      "- Decide (Next physical, visible action with everything needed in one go):",
-      "  - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
-      "",
-      "Order new lobby chairs",
-      "",
-      "- Stakeholders (Person or customers): [[p/Sam West]]",
-      "- Purpose (Why & What standards): Replace worn seating.",
-      "- Vision (Wild success & all details done): Six new chairs delivered.",
-      "- Decide (Next physical, visible action with everything needed in one go):",
-      "  - TODO Email [[p/Sam West]] for chair quotes [[c/PC]]",
+      "- [[1/Inspect roof before winter]]",
+      "  - Stakeholders (Person or customers): [[p/Alex North]]",
+      "  - Purpose (Why & What standards): Prevent winter leaks.",
+      "  - Vision (Wild success & all details done): Roof sealed before November.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
+      "- [[1/Order new lobby chairs]]",
+      "  - Stakeholders (Person or customers): [[p/Sam West]]",
+      "  - Purpose (Why & What standards): Replace worn seating.",
+      "  - Vision (Wild success & all details done): Six new chairs delivered.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Email [[p/Sam West]] for chair quotes [[c/PC]]",
       "```",
     ].join("\n");
     const parsed = parsePlanAnswer(reply);

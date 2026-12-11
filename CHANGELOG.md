@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.5 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI starts every line with
+  `- ` (two spaces per indentation level) and wraps each project name as
+  `- [[1/<Project name>]]` (#561).
+
 ## 1.257.4 - 2026-12-11
 
 - The line menu and toolbar: Plan it with an AI supports multiple
