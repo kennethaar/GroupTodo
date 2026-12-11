@@ -290,22 +290,26 @@ Use one clear control per action.
 Every 10th `/clear`, the SessionStart hook `.claude/hooks/clear-count.mjs`
 asks for this section to be compacted: repeats merged, stale items dropped.
 
-Work happens on `main`.
+Newest areas, look here first for regressions: weekly review steps on `WR`
+(below), substep lines with n of m (v1.253.0), search inside attached files
+(#546, `readPdfsInTab`, `GroupToDo-PdfText.html`), dates in the app language
+(v1.240.2), onboarding (#540: `openOnboarding`, `openImport`, `gs*`,
+`roundOffer*`), review substeps and strip (`reviewSubList`, `reviewStrip*`).
 
-Newest areas, look here first for regressions: Search inside
-attached files (#546, `readPdfsInTab`, `GroupToDo-PdfText.html`), dates in the app language
-(v1.240.2), Copy with lines below (v1.240.0), chores/Again? (v1.239.0),
-Simple review steps (v1.238.x), onboarding (#540: `openOnboarding`,
-`openImport`, `gs*`/`gsDid`, `gsRuleCard`, `roundOffer*`), review substeps
-and strip (`reviewSubList`, `reviewStrip*`, #537/#539), Present
-(`src/js/91-present/`, #470-#489).
+In progress on branch `WR`: weekly review as one guided path #508 (mockup
+`docs/ux/weekly-review-mockup.html`; `goReviewStep`, `reviewRail`,
+`viewReviewStep`, `viewReviewFinish`, `reviewInFrame`). Done: Allen's order,
+step and finish screens, Waiting for (`reviewWaitList`), Review projects
+(`reviewProjectDeck`), Someday/on hold (`reviewSomedayCard`), Empty your
+head (`reviewMindDump`), help rows `{only: true}` (`helpRowShown`), action
+lists off the start page (the deck asks; birthdays on Look ahead,
+`reviewBirthdays`; nudges via `goReviewStepFor`). Next: starfield and Worth
+a look out; What's new animation (show the user first); merge to `main`. Each WR
+changelog entry pushes an old animation out; merging the WR entries into one
+at the merge was suggested, not decided.
 
-In progress: PDF comments #551 (mockup B2 in `docs/ux/pdf-comments-mockup.html`:
-margin boxes, arrow on point/focus; export writes highlights itself, pdf.js
-3.11 cannot; #552 later moves to a newer pdf.js). #547 done (v1.245.0);
-What's new animation for #547 dropped, one animation when #551 lands.
-#548-#550 follow. Parked on local branch `park-542`: #542
-planned list pasted as projects (`parsePlanProjects`, `cuPlan*`). Parked: #456 (do not start). Unfiled:
-pinned page dragged from the sidebar onto a line fails before the first click
-after reload (would reopen #448). Slow start (#181, closed): staged read
-(`readDayFirst`, `readActiveFirst`, `readFolderBehind`); reopen if slow.
+Later: PDF comments #551 (mockup B2, `docs/ux/pdf-comments-mockup.html`;
+one animation when it lands), then #552 newer pdf.js, #548-#550. Parked:
+#542 on local branch `park-542` (`parsePlanProjects`, `cuPlan*`); #456 (do
+not start). Unfiled: pinned page dragged from the sidebar onto a line fails
+before the first click after reload (would reopen #448).

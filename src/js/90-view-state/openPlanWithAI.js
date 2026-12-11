@@ -7,8 +7,28 @@ function openPlanWithAI(src) {
   const promptBox = el("textarea", {rows: 9, readonly: "readonly", style: "width:100%;font-family:var(--mono);font-size:12px"});
   const sent = el("div", {class: "hint", style: "text-align:left;margin-top:6px"});
   const answer = el("textarea", {rows: 9, placeholder: "Paste the AI's answer here", style: "width:100%;font-size:12.5px;line-height:1.5"});
+  const detected = el("div", {class: "hint", style: "text-align:left;margin-top:6px"});
+  const saveBtn = el("button", {class: "btn primary", onclick: () => {
+    if (!applyPlanAnswer(src, answer.value)) return;
+    PLAN_DRAFT = {key: "", answer: ""};
+    closeModal();
+  }}, src.project ? "Add" : "Create");
+  const updateDetected = () => {
+    const parsed = parsePlanAnswer(answer.value);
+    const plans = (parsed.plans || [parsed]).filter(p => p.actions.length);
+    if (plans.length) {
+      const acts = plans.reduce((n, p) => n + p.actions.length, 0);
+      detected.textContent = plans.length + (plans.length === 1 ? " project" : " projects") +
+        " and " + acts + (acts === 1 ? " next action" : " next actions") + " detected.";
+      saveBtn.textContent = plans.length === 1 && src.project ? "Add" : "Create";
+    } else {
+      detected.textContent = "";
+      saveBtn.textContent = src.project ? "Add" : "Create";
+    }
+  };
   if (PLAN_DRAFT.key === key) answer.value = PLAN_DRAFT.answer;
-  answer.addEventListener("input", () => { PLAN_DRAFT = {key, answer: answer.value}; });
+  answer.addEventListener("input", () => { PLAN_DRAFT = {key, answer: answer.value}; updateDetected(); });
+  updateDetected();
 
   const {select: ai, button: copyBtn} = aiPicker(src.space, promptBox, () => openPlanWithAI(src));
 
@@ -44,16 +64,12 @@ function openPlanWithAI(src) {
         sent,
         el("div", {style: "display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"},
           el("span", {class: "hint"}, "Your AI in this area:"), ai, copyBtn)),
-      el("div", {class: "field"}, el("label", {}, "2. Paste its answer here"), answer)),
+      el("div", {class: "field"}, el("label", {}, "2. Paste its answer here"), answer, detected)),
     foot: [
       el("button", {class: "btn ghost", onclick: () => openPlanTemplate(src)}, "Edit the prompt"),
       el("div", {style: "flex:1"}),
       el("button", {class: "btn ghost", onclick: closeModal}, "Close"),
-      el("button", {class: "btn primary", onclick: () => {
-        if (!applyPlanAnswer(src, answer.value)) return;
-        PLAN_DRAFT = {key: "", answer: ""};
-        closeModal();
-      }}, src.project ? "Add to the project" : "Make the project"),
+      saveBtn,
     ],
   });
 }

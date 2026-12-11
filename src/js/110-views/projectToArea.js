@@ -1,4 +1,4 @@
-function projectToArea(path) {
+function projectToArea(path, {stay = false} = {}) {
   const title = pageTitle(path);
   const {items, same} = rankedAreas(title);
   listPicker({
@@ -8,6 +8,6 @@ function projectToArea(path) {
     label: r => r.label,
     detail: r => r.path === null ? "new responsibility" : r === same ? "same name · merge into it"
       : r.score > 0 ? "similar · merge into it" : "merge into it",
-    onPick: r => projectToAreaAs(path, r.path),
+    onPick: r => projectToAreaAs(path, r.path, {stay}),
   });
 }

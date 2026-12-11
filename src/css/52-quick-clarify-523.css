@@ -19,6 +19,13 @@
 .qcout li::before{content:"";position:absolute;left:2px;top:.8em;width:5px;height:5px;border-radius:50%;background:var(--border2)}
 .qcout li.on{color:var(--fg)}
 .qcout li.on::before{display:none}
+/* A to do's pill in front of it, as on the page (#532): no dot then. */
+.qcout li.qctick{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;padding-left:2px}
+.qcout li.qctick::before{display:none}
+.qcout li.qctick>.qcline,.qcout li.qctick>.qcwrap{flex:1;min-width:0}
+.qcout li.qctick>.qcwrap{margin-top:-4px}
+.qcout li.qctick.on>.tick{margin-top:6px}
+.qcout li.qctick>ul{flex-basis:100%}
 .qcout li.on>ul{color:var(--fg2)}
 .qcout li.on>ul li{color:var(--fg2)}
 .qcout .st-done,.qcout .st-cancel{text-decoration:line-through;opacity:.7}
@@ -31,6 +38,9 @@
 .qcedit{display:block;width:100%;font:inherit;font-weight:600;font-size:17px;padding:6px 8px;margin:2px 0 2px -8px;
   border:2px solid var(--accent);border-radius:8px;background:var(--bg2);color:var(--fg)}
 .qcdock{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* A third answer, the line and the lines under it as notes, between the two (#523); on a phone under them, the width of both. */
+.qcdock:has(.qcall){grid-template-columns:1fr 1fr 1fr}
+@media (max-width:600px){.qcdock:has(.qcall){grid-template-columns:1fr 1fr}.qcdock .qcall{grid-column:1/-1;order:3;min-height:0}}
 .qcbig{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;min-height:76px;border-radius:14px;
   border:2px solid var(--border2);background:var(--bg2);color:var(--fg);font:inherit;cursor:pointer;text-align:center}
 .qcbig svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -67,6 +77,14 @@
 .pqask b{display:block;margin-bottom:4px}
 .pqfield{display:block;width:100%;font:inherit;font-size:16px;padding:7px 9px;border:2px solid var(--accent);border-radius:8px;
   background:var(--bg2);color:var(--fg)}
+.pqbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pquse{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--bg3);color:var(--fg2);
+  border-radius:99px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.pquse[hidden]{display:none}
+.pquse:hover,.pquse:focus-visible{border-color:var(--accent);color:var(--fg)}
+.pquse kbd{font:11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 5px;border-radius:4px;border:1px solid var(--border);
+  background:var(--bg2);color:var(--fg3)}
+@media (hover:none) and (pointer:coarse){.pquse kbd{display:none}}
 .pqthen{margin:0;font-size:13px;color:var(--fg3)}
 /* The calendar, Quick (#534): six weeks in a strip, the one asked about marked. */
 .cqstrip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:2px 0 4px;font-size:12px;text-align:center;color:var(--fg2)}

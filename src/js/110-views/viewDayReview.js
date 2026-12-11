@@ -28,7 +28,7 @@ function viewDayReview() {
       el("button", {class: "btn primary", onclick: () => go("review", {sub: "actions"})}, "On to the next actions ›"), undo));
     return c;
   }
-  if (run || simpleOn("clarify.quick")) return viewQuickClarify(deck[0], head, undo, run);
+  if (run || simpleOn("clarify.quick")) { CL.allAns = clBranchNotes(deck[0], deck); return viewQuickClarify(deck[0], head, undo, run); }
   const r = deck[0], {path, block: b} = r;
   /* The day around the line, beside the card, the line at the middle of it
      and the rest to scroll through, so a note reads in its context (#376).
@@ -47,14 +47,8 @@ function viewDayReview() {
       : el("button", {class: "textbtn", onclick: () => openBlockAt(V.space, path, b)}, "Open the day page"),
     el("p", {class: "solhow"}, "Keys: numbers as on a numpad, the line is 5; a letter aims too. Enter or the same number again takes it. Backspace undoes.")));
   const kids = (b.children || []).filter(k => trim(plainTitle(k.title || "")) && !isMessage(k));
-  /* Meeting notes: the heading and its whole branch, every level, notes in
-     one go and one undo (#366, #518). What is ticked is no note and stays. */
-  const under = new Set(), down = bs => { for (const k of bs || []) { under.add(k); down(k.children); } };
-  down(b.children);
-  const asked = deck.filter(x => x.path === path && under.has(x.block));
-  const allLabel = "Leave it and the " + (asked.length === 1 ? "line" : asked.length) + " under it as notes";
-  CL.allAns = asked.length ? {label: "Notes, with the " + asked.length + " under it",
-    how: allLabel + ": every level, in one go.", run: p => asked.forEach(x => clDeal(p, x.block))} : null;
+  CL.allAns = clBranchNotes(r, deck);
+  const allLabel = CL.allAns?.said;
   if (CL.aim === "all" && !CL.allAns) CL.aim = 0;
   const allNotes = CL.allAns ? el("button", {class: "clans clall" + (CL.aim === "all" ? " on" : ""), data: {k: "0"},
     title: CL.allAns.how, onmouseenter: () => { CL.aim = "all"; clPaint(); }, onfocus: () => { CL.aim = "all"; clPaint(); },

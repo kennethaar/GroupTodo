@@ -3857,6 +3857,31 @@ var GTD_TEST = (() => {
       eq(PREF.get("actions.quick", ""), "", "and remembered");
     } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); clearMemo(); }
   });
+  test("#532 Review actions Simple: each to do in the page box has its pill; a click marks it done, the action leaves the questions, Undo puts it back", async () => {
+    const was = PREF.get("actions.quick", "");
+    const path = scratchProject("532 pills", [["TODO", "the porch steps"], ["TODO", "the gutter brackets"], ["", "a plain remark"]]);
+    const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+    try {
+      PREF.set("actions.quick", "1");
+      go("review", {sub: "actions"}); await settle();
+      for (let i = 0; i < 300 && here() !== "the porch steps"; i++) { press(" "); await settle(); }
+      eq(here(), "the porch steps", "the action is not dealt");
+      const box = () => content().querySelector(".qcout");
+      const pills = () => [...box().querySelectorAll("li button.tick")];
+      eq(pills().length, 2, "not one pill per to do in the box");
+      ok(![...box().querySelectorAll("li")].some(li => /a plain remark/.test(li.textContent) && li.querySelector(":scope > button.tick")),
+        "a note got a pill");
+      const mine = pills().find(b => b.closest("li").classList.contains("on"));
+      ok(mine, "the line asked about has no pill");
+      eq(mine.getAttribute("aria-label"), "Done: the porch steps", "the pill does not say what it does");
+      mine.click(); await settle();
+      eq(getPage(path).blocks[0].state, "DONE", "the pill did not mark the to do done");
+      ok(here() !== "the porch steps", "a done to do is still asked");
+      press("Backspace"); await settle();
+      eq(getPage(path).blocks[0].state, "TODO", "Undo did not put the to do back");
+      eq(here(), "the porch steps", "Undo did not deal the action again");
+    } finally { PREF.set("actions.quick", was); removePage(path); clearMemo(); }
+  });
   test("#556 Review actions Simple: a line that starts with a word the app does not know as a verb asks about that word, and never puts a second verb in front", async () => {
     const was = PREF.get("actions.quick", "");
     const path = scratchProject("556 cables", [["TODO", "Wrangle the cables under the desk"]]);
@@ -3879,7 +3904,21 @@ var GTD_TEST = (() => {
       eq(getPage(path).blocks[0].title.replace(/\s*@\S+$/, ""), "Wrangle the cables under the desk", "Enter changed the words of the line");
       ok(startsWithVerb("Wrangle x"), "Enter did not learn the word as a verb");
       has(content().querySelector(".aqask")?.textContent || "", "a context", "the same action does not go on to its context");
-    } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); if (V.pages.has(verbPage)) removePage(verbPage); scanVerbs(); clearMemo(); }
+      // A verb of two letters, such as Norwegian "be" (ask), is asked about too; a word that never is, such as "on", is not.
+      ok(!startsWithVerb("Be x"), "the two-letter word is already a verb");
+      getPage(path).blocks.push(parsePage("- TODO Be the neighbour for a ladder\n").blocks[0]); clearMemo();
+      ok(!actOwnVerb({block: {title: "On the shelf by the door"}}), "a two-letter word that is never a verb is asked about");
+      go("review", {sub: "actions"}); await settle();
+      for (let i = 0; i < 300 && here() !== "Be the neighbour for a ladder"; i++) { press(" "); await settle(); }
+      eq(here(), "Be the neighbour for a ladder", "the two-letter action is not dealt");
+      has(content().querySelector(".qcdo").textContent, "“Be” is a verb", "a two-letter first word is not offered as the verb");
+      press("Enter"); await settle();
+      ok(startsWithVerb("Be x"), "Enter did not learn the two-letter word as a verb");
+    } finally {
+      closeModal(); PREF.set("actions.quick", was); removePage(path);
+      for (const w of ["wrangle", "be"]) { const p = join(DIRS.verbs, verbLang(), w + ".md"); if (V.pages.has(p)) removePage(p); }
+      scanVerbs(); clearMemo();
+    }
   });
   test("#556 the Someday and On hold steps of the review deal their own pass, also in Simple", async () => {
     const was = PREF.get("projects.quick", "");
@@ -3946,6 +3985,49 @@ var GTD_TEST = (() => {
     } finally {
       PREF.set("projects.quick", was); PREF.set("clarify.newproj", wasNew);
       for (const p of [path, someday]) if (V.pages.has(p)) removePage(p);
+      clearMemo();
+    }
+  });
+  test("#565 Review projects Quick: Use project name chip and Tab fill the empty outcome box for editing", async () => {
+    const was = PREF.get("projects.quick", ""), wasNew = PREF.get("clarify.newproj", "");
+    const path = scratchProject("565 repaint hallway", [["TODO", "Buy primer"]]);
+    const name = pageTitle(path);
+    try {
+      PREF.set("projects.quick", "1");
+      PREF.set("clarify.newproj", JSON.stringify([path]));
+      go("review", {sub: "projects"}); await settle();
+      const c = content();
+      const input = c.querySelector(".pqfield");
+      const chip = c.querySelector(".pquse");
+      ok(input && chip, "Use project name chip is shown when outcome is empty");
+      has(chip.textContent, "Use project name", "chip names what it does");
+      eq(trim(chip.querySelector("kbd")?.textContent || ""), "Tab", "chip hints Tab");
+      ok(!chip.hidden, "chip is visible while input is empty");
+      // Tab while empty fills project name, places caret at end, and hides chip
+      const tabEmpty = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+      input.dispatchEvent(tabEmpty);
+      ok(tabEmpty.defaultPrevented, "Tab on empty input is handled instead of moving focus");
+      eq(input.value, name, "Tab fills input with project name");
+      eq(input.selectionStart, name.length, "caret starts at end of project name");
+      eq(input.selectionEnd, name.length, "caret ends at end of project name");
+      ok(chip.hidden, "chip hides once input has text");
+      // Tab while non-empty does not hijack focus
+      const tabFilled = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+      input.dispatchEvent(tabFilled);
+      ok(!tabFilled.defaultPrevented, "Tab moves focus normally once input has text");
+      // Clearing input brings the chip back; clicking it fills and lets you edit + Enter
+      input.value = "";
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+      ok(!chip.hidden, "chip returns when input is cleared");
+      chip.click();
+      eq(input.value, name, "clicking chip fills project name");
+      ok(chip.hidden, "chip hides after click");
+      input.value += " in warm white";
+      input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+      eq(outcomeOf(path), name + " in warm white", "edited outcome saves on Enter");
+    } finally {
+      PREF.set("projects.quick", was); PREF.set("clarify.newproj", wasNew);
+      if (V.pages.has(path)) removePage(path);
       clearMemo();
     }
   });
@@ -10321,10 +10403,11 @@ var GTD_TEST = (() => {
     getPage(day).blocks.push(loose);
     const was = PREF.get("catchup.back:" + (V.space || ""), "");
     const open = async () => {
-      go("review"); await settle();
+      // #508: on the inboxes step of Get clear: mail and meetings are collection.
+      goReviewStep(reviewSteps().flatMap(g => g.steps).find(s => /inboxes/i.test(s.text))); await settle();
       const b = [...$$("#content button")].find(x => x.textContent === "Catch up with an AI");
       ok(b, "the Weekly review offers Catch up with an AI");
-      ok(/clear/i.test(b.closest(".rphase").querySelector("summary").textContent), "under Get clear: mail and meetings are collection");
+      has(b.closest(".rstepview").querySelector(".rwhere").textContent, "Get clear", "under Get clear: mail and meetings are collection");
       b.click(); await settle();
     };
     const set = (n, v) => { n.value = v; n.dispatchEvent(new Event(n.tagName === "INPUT" ? "input" : "change", {bubbles: true})); };
@@ -11896,6 +11979,24 @@ var GTD_TEST = (() => {
     keyDown("Escape");
     ok(!helpOpen() && pane.hidden, "Esc closes it");
   });
+  test("#508 #171 the help for Clarify's All answers | Simple switch speaks only of the mode that is on", async () => {
+    const was = PREF.get("clarify.quick", "");
+    // A line to clarify, or Clarify has nothing to switch.
+    try { await withPages({[journalPath(shiftISO(todayISO(), -1))]: "- Look into the noisy fridge\n"}, async () => {
+      helpReset();
+      go("review", {sub: "days"}); await settle();
+      keyDown("?");
+      const rows = () => [...document.querySelectorAll("#pagePane .helplegend li")].map(li => li.textContent);
+      const pick = t => [...content().querySelectorAll(".clmode button")].find(b => b.textContent === t).click();
+      pick("Simple"); await settle();
+      ok(rows().some(r => /^\d+Simple: one question at a time/.test(r)), "no row for Simple in Simple");
+      ok(!rows().some(r => /All answers/.test(r)), "a row speaks of All answers in Simple");
+      pick("All answers"); await settle();
+      ok(rows().some(r => /^\d+All answers: every choice at once/.test(r)), "no row for All answers in All answers");
+      ok(!rows().some(r => /Simple/.test(r)), "a row speaks of Simple in All answers");
+      keyDown("Escape");
+    }); } finally { PREF.set("clarify.quick", was); go("today"); }
+  });
   test("#171 Show me puts numbers on the screen that match the legend, and Esc takes them off", async () => {
     helpReset();
     go("next", {sub: "board"});
@@ -12392,6 +12493,34 @@ var GTD_TEST = (() => {
     } finally {
       suggestClose(); document.activeElement?.blur?.(); V.pages.delete(path); clearMemo();
     }
+  });
+  test("#557 a to do that starts with a person is a waiting for on them, with Undo, and its verb is the word after the name", async () => {
+    // The verb is the word after the name, linked or not, with or without a colon.
+    ok(startsWithVerb("[[p/Lars Haugen]] send the budget"), "a linked name hides the verb");
+    ok(startsWithVerb("Lars Haugen: send the budget"), "a name and a colon hide the verb");
+    ok(!startsWithVerb("[[p/Lars Haugen]] the budget"), "no verb after the name passes");
+    // Typed: the line waits on them at once, and Undo makes it a to do again.
+    const day = journalPath("2020-01-07"), said = [], was = window.notify;
+    const line = text => { const b = newBlock({title: ""}); putPage(day, {props: {}, blocks: [b]}); commitLine(el("div", {}, text), day, b); return b; };
+    window.notify = (m, l, act) => { said.push([m, act]); };
+    const proj = scratchProject("557 room", [["TODO", "[[p/Lars Haugen]] book the room"], ["TODO", "Book the hall"]]);
+    try {
+      const a = line("TODO Lars Haugen send the budget");
+      eq(a.state, "WAIT", "a to do that starts with a person is not waiting on them");
+      eq(assigneeOf(a, getPage(day)), "Lars Haugen", "not waiting on the person it names");
+      const toast = said.find(([m, act]) => /Lars Haugen/.test(m) && act);
+      ok(toast && /undo/i.test(toast[1].label), "no toast with Undo: " + JSON.stringify(said.map(s => s[0])));
+      toast[1].run();
+      eq(a.state, "TODO", "Undo did not make it a to do again");
+      eq(line("TODO Book the hall with Lars Haugen").state, "TODO", "a person later in the line made it waiting");
+      // In Review actions: one already written is waiting when the cards open, and is not dealt.
+      said.length = 0;
+      go("review", {sub: "actions"}); await settle();
+      const [room, hall] = getPage(proj).blocks;
+      eq([room.state, hall.state], ["WAIT", "TODO"], "Review actions did not make the line with a person waiting");
+      ok(!actDeck().some(r => r.block === room), "a waiting for is still dealt as an action");
+      ok(said.some(([m, act]) => /waiting/i.test(m) && act && /undo/i.test(act.label)), "Review actions said nothing, or gave no Undo");
+    } finally { window.notify = was; V.pages.delete(day); removePage(proj); clearMemo(); go("today"); }
   });
   test("#455 a known person and a colon opening a line offers Add wait and link, which makes it waiting on them", async () => {
     const path = join(PAGES, "Test455 wait.md");
@@ -13195,23 +13324,27 @@ var GTD_TEST = (() => {
       await settle();
     }
   });
-  test("#192 the review's calendar step goes to the weeks on the review page, also in a list written before it", async () => {
-    const step = () => reviewSteps().flatMap(g => g.steps).find(s => /^Calendar/.test(s.text));
+  test("#192 #508 the review's calendar steps show the weeks on the step's own screen, also in a list written before them", async () => {
+    const step = re => reviewSteps().flatMap(g => g.steps).find(s => re.test(s.text));
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
+    const plain = PREF.get("calendar.quick", "");
     V.pages.delete(REVIEW_LIST_PATH);
     clearMemo();
-    eq(step().doors, ["weeks", "agenda"], "the list the app starts with");
+    eq(step(/^Look back/).doors, ["weeks"], "the list the app starts with");
+    eq(step(/^Look ahead/).doors, ["weeks", "agenda"], "the list the app starts with");
     putPage(REVIEW_LIST_PATH, parsePage("- CURRENT\n  - Calendar two weeks back and four weeks forward [[go/agenda]]\n"), {silent: true});
     try {
-      eq(step().doors, ["weeks", "agenda"], "an older list");
+      PREF.set("calendar.quick", "");
+      clearMemo();
+      eq(step(/^Calendar/).doors, ["weeks", "agenda"], "an older list");
       go("review", {sub: "steps"});
       await settle();
       const row = [...content().querySelectorAll(".rstep")].find(n => /Calendar/.test(n.textContent));
       row.click();
       await settle();
-      eq([state.view, state.sub], ["review", "steps"]);
-      ok(content().querySelector("#rsec-weeks .wkgrid"), "the weeks are on the review page");
-    } finally { if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH); clearMemo(); }
+      eq([state.view, state.sub], ["review", "step"]);
+      ok(content().querySelector(".rstepview #rsec-weeks .wkgrid"), "the weeks are not on the step's screen");
+    } finally { PREF.set("calendar.quick", plain); if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH); REVIEW_STEP = null; clearMemo(); }
   });
   test("#192 the weekly review page: what is left from past weeks, oldest first, then this week and the two after, in Get current (#95)", async () => {
     const old = shiftWeek(weekOf(T()), -3), path = journalPath(old);
@@ -13224,7 +13357,7 @@ var GTD_TEST = (() => {
         await settle();
         // David Allen's order: the calendar is looked at in get current, after the action lists (#95).
         const weeks = content().querySelector("#rsec-weeks");
-        has(weeks && weeks.closest(".rphase").querySelector("summary").textContent, "Get current", "the weeks are in get current");
+        has(weeks && weeks.closest(".rphase").querySelector(".rphase-h").textContent, "Get current", "the weeks are in get current");
         ok(!SUBS.review.some(s => s[0] === "weeks"), "no tab of their own");
         const rows = [...content().querySelectorAll(".card > .wkitem")].map(n => n.textContent);
         const at = t => rows.findIndex(r => r.includes(t));
@@ -13515,6 +13648,25 @@ var GTD_TEST = (() => {
       eq(getPage(path).blocks.length, 8, "nothing is deleted from the page");
     });
   });
+  test("#508 a checklist the app put on a day page, such as the weekly review, is not asked about by Clarify, nor are its steps", async () => {
+    const run = "- [[8/weekly-review][Weekly review]]\n  - Collect loose papers\n  - Empty your inboxes\n    - Email\n";
+    await withDays([[2, run + "- Phone the glazier\n"], [3, run]], async () => {
+      eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Phone the glazier"], "the checklist's lines are asked about");
+      ok(!daysToClarify().includes(journalPath(shiftISO(T(), -3))), "a day with only the checklist waits to be clarified");
+    });
+    // The built-in weekly review as the routine puts it on the day: its lines bare, with no line naming the list.
+    const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
+    try {
+      V.pages.delete(REVIEW_LIST_PATH); ensureReviewList(); clearMemo();
+      await withDays([[4, "- Phone the glazier\n"]], async () => {
+        applyStencil(REVIEW_LIST_PATH, journalPath(shiftISO(T(), -4))); clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Phone the glazier"], "the weekly review's own lines are asked about");
+        // The ticks of a review started that day, kept as trackers under a Weekly review line.
+        writeReviewTrackers(shiftISO(T(), -4), new Set([reviewSteps()[0].steps[0].key])); clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Phone the glazier"], "the line over the review's ticks is asked about");
+      });
+    } finally { if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH); clearMemo(); }
+  });
   test("#95 Clarify deals one loose line at a time, oldest day first, and says what each answer writes", async () => {
     await withDays([[3, "- Call the plumber\n- o Ran 5 km\n- Meeting notes\n  - Ask Kari about the budget\n"],
       [1, "- TODO Already a task\n- Plan the summer party\n"]], async () => {
@@ -13797,6 +13949,16 @@ var GTD_TEST = (() => {
         input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
         eq(meet.children[0].children[0].title, "Two quotes from Havbris", "Enter keeps the new words");
         eq(here(), "Two quotes from Havbris", "the line is still asked");
+        // The same help as on the line itself: a person offered as you type, Enter takes them, Enter again keeps it (#523 follow-up).
+        content().querySelector(".qchere").click(); await settle();
+        const edit = content().querySelector(".qcedit");
+        edit.focus(); edit.value = "Two quotes from Lars Hau"; edit.setSelectionRange(edit.value.length, edit.value.length);
+        edit.dispatchEvent(new Event("input", {bubbles: true})); await settle();
+        ok(SUGGEST && SUGGEST.host === edit && SUGGEST.rows.some(r => r.ref === "p/Lars Haugen"), "no person offered in the card's edit box");
+        edit.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+        ok(content().querySelector(".qcedit"), "Enter on an offered person closed the edit instead of taking them");
+        content().querySelector(".qcedit").dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+        has(meet.children[0].children[0].title, "[[p/Lars Haugen", "the person picked is not linked");
         press(" "); await settle();
         eq(here(), "Plan the party", "Space skips");
         press("ArrowRight"); await settle();
@@ -13808,6 +13970,105 @@ var GTD_TEST = (() => {
         eq(PREF.get("clarify.quick", ""), "", "and remembered");
       });
     } finally { PREF.set("clarify.quick", was); }
+  });
+  test("#523 Clarify Simple: a line with lines under it has a third answer, Notes, with the N under it (0), that answers them all; one Undo takes them all back", async () => {
+    const was = PREF.get("clarify.quick", "");
+    try {
+      await withDays([[3, "- Ceramics class notes\n  - glaze needs two coats\n    - kiln at 1200\n  - bring an apron\n- Tidy the shed\n"]], async () => {
+        PREF.set("clarify.quick", "1");
+        const asked = () => { clearMemo(); return clarifyDeck().map(r => plainTitle(r.block.title)); };
+        await showClarify();
+        const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+        const third = () => content().querySelector(".qcdock .qcall");
+        eq(here(), "Ceramics class notes");
+        ok(third(), "no third answer for a line with lines under it");
+        has(third().textContent, "Notes, with the 3 under it", "the third answer does not say how many lines it answers");
+        eq(third().getAttribute("aria-keyshortcuts"), "0", "the third answer is not on 0");
+        eq(content().querySelectorAll(".qcdock button").length, 3);
+        press("0"); await settle();
+        eq(asked(), ["Tidy the shed"], "0 did not answer the line and every line under it");
+        eq(here(), "Tidy the shed", "on to the next line");
+        ok(!third(), "a line with nothing under it has a third answer");
+        eq(content().querySelectorAll(".qcdock button").length, 2);
+        press("Backspace"); await settle();
+        eq(asked(), ["Ceramics class notes", "glaze needs two coats", "kiln at 1200", "bring an apron", "Tidy the shed"], "one Undo did not take them all back");
+        eq(here(), "Ceramics class notes");
+        third().click(); await settle();
+        eq(asked(), ["Tidy the shed"], "a click on the third answer did not answer them all");
+      });
+    } finally { PREF.set("clarify.quick", was); }
+  });
+  /* #95 regression: a note answered in Clarify stays a plain line, so what was
+     answered has to be kept somewhere that lasts. It was kept on the device for
+     the week only: on Monday, or in a new copy of the app, every note of the
+     last two weeks was asked again. */
+  test("#95 a line answered in Clarify is never asked again: not when the week turns, not on another device or a new copy, not after the day is read back from its file; Undo asks it again", async () => {
+    const was = PREF.get("clarify.quick", ""), dealtWas = PREF.get("clarify.dealt", "");
+    try {
+      await withDays([[3, "- Notes on the quarry visit\n- Gravel for the drive\n"], [5, "- Ferry times in summer\n"]], async () => {
+        const d3 = journalPath(shiftISO(T(), -3)), d5 = journalPath(shiftISO(T(), -5));
+        PREF.set("clarify.quick", "1");
+        const asked = () => { clearMemo(); return clarifyDeck().map(r => plainTitle(r.block.title)); };
+        await showClarify();
+        const here = () => trim(content().querySelector(".qchere")?.textContent || "");
+        eq(here(), "Ferry times in summer", "the oldest day is not asked first");
+        content().querySelector(".qcnote").click(); await settle();
+        eq(here(), "Notes on the quarry visit");
+        content().querySelector(".qcnote").click(); await settle();
+        eq(asked(), ["Gravel for the drive"], "the two notes answered are still asked, or the one not answered is not");
+        // This device forgets: a new copy of the app, another device, cleared storage.
+        PREF.set("clarify.dealt", "");
+        eq(asked(), ["Gravel for the drive"], "notes answered came back when this device forgot them");
+        // The week turns: an old device record, from a past week, must not undo the answers either.
+        PREF.set("clarify.dealt", JSON.stringify({week: "2000-01-03", keys: []}));
+        eq(asked(), ["Gravel for the drive"], "notes answered came back when the week turned");
+        // The day read back from its file, as on another device or after a restart.
+        for (const p of [d3, d5]) putPage(p, parsePage(serializePage(getPage(p))), {silent: true});
+        eq(asked(), ["Gravel for the drive"], "notes answered came back after the day was read from its file");
+        ok(!/Notes on the quarry visit|Ferry times/.test(serializePage(getPage(d3)).split("\n- ")[0]), "the answer writes the line's words into the page's properties");
+        for (const k of Object.keys(getPage(d3).props)) ok(BOOKKEEPING.test(k) || !/clarif/i.test(k), "the answer's property shows on the page: " + k);
+        // Undo asks the last one again.
+        await showClarify();
+        eq(here(), "Gravel for the drive");
+        press("ArrowRight"); await settle();
+        eq(getPage(d3).blocks[1].state, "TODO", "→ is something to do");
+        // The last line answered: Undo that stays on the empty card.
+        [...content().querySelectorAll("button")].find(b => /Undo that/.test(b.textContent)).click(); await settle();
+        ok(!getPage(d3).blocks[1].state, "Undo that did not undo");
+        eq(asked(), ["Gravel for the drive"], "Undo left the line answered, or brought back the others");
+      });
+    } finally { PREF.set("clarify.quick", was); PREF.set("clarify.dealt", dealtWas); }
+  });
+  /* The switch from the device's record: what this device answered before the
+     change, in any week, is still answered (#95). */
+  test("#95 lines answered before the answers were kept on the day page are still answered", async () => {
+    const dealtWas = PREF.get("clarify.dealt", "");
+    try {
+      await withDays([[4, "- Kayak rental prices\n- Moss on the roof\n"]], async () => {
+        const d4 = journalPath(shiftISO(T(), -4));
+        PREF.set("clarify.dealt", JSON.stringify({week: "2000-01-03", keys: [clKey(d4, getPage(d4).blocks[0])]}));
+        clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Moss on the roof"], "a line this device answered before is asked again");
+      });
+    } finally { PREF.set("clarify.dealt", dealtWas); }
+  });
+  /* On update the device's record is written into the day pages at once, so
+     a new copy or another device has it before anybody clears storage (#95). */
+  test("#95 on start, the lines this device answered before are written into their day pages, and only what found its page leaves the device", async () => {
+    const dealtWas = PREF.get("clarify.dealt", "");
+    try {
+      await withDays([[6, "- Bus pass renewal\n- Hedge trimmer manual\n"]], async () => {
+        const d6 = journalPath(shiftISO(T(), -6)), missing = journalPath("1999-02-03") + "|Lost line";
+        PREF.set("clarify.dealt", JSON.stringify({week: "2000-01-03", keys: [clKey(d6, getPage(d6).blocks[0]), missing]}));
+        clMoveDealtToPages();
+        ok(clLineMarks(getPage(d6)).has(clLineMark(getPage(d6).blocks[0])), "the answered line is not written into its day page");
+        ok(!clLineMarks(getPage(d6)).has(clLineMark(getPage(d6).blocks[1])), "a line not answered was written as answered");
+        eq(JSON.parse(PREF.get("clarify.dealt", "") || "{}").keys, [missing], "the device's record did not keep only what found no page");
+        PREF.set("clarify.dealt", ""); clearMemo();
+        eq(clarifyDeck().map(r => plainTitle(r.block.title)), ["Hedge trimmer manual"], "with the device's record gone, the answered line is asked again");
+        ok([...document.scripts].some(s => /\n\s*clMoveDealtToPages\(\);/.test(s.text)), "the move does not run at start");
+      });
+    } finally { PREF.set("clarify.dealt", dealtWas); }
   });
   test("#530 Clarify Quick: the count says where the notes come from, no line under it; a picture is 3 lines tall, whole on click, small in Last", async () => {
     const was = PREF.get("clarify.quick", "");
@@ -13858,7 +14119,8 @@ var GTD_TEST = (() => {
         made = join(DIRS.active, slugify(name) + ".md");
         let c = await showClarify();
         ok(c.querySelector(".qcnote") && c.querySelector(".qcdo"), "the two answers stay");
-        eq(c.querySelectorAll(".qcdock button").length, 2, "no third answer: the layout stays the same");
+        // Notes, with the lines under it, is the one other answer (#523); no Project answer.
+        eq(c.querySelectorAll(".qcdock button:not(.qcall)").length, 2, "an answer for a project: the layout stays the same");
         eq(here(), name);
         press("n"); await settle();
         press("t"); await settle();
@@ -14198,98 +14460,392 @@ var GTD_TEST = (() => {
       eq(fromNote.title, "Order tiles [[1/Refile back A]]", "a refile from a page that is no day changed the line");
     });
   });
-  test("#95 the review's tabs follow its steps, and only the step you are on says what it means", async () => {
-    eq(SUBS.review.map(s => s[0]), ["steps", "days", "actions", "projects", "reflect"]);
-    eq(SUBS.review[1][1], "Clarify");
-    go("review", {sub: "steps"});
-    await settle();
-    const notes = [...content().querySelectorAll(".rstep .rnote")];
-    ok(notes.length <= 1 && notes.every(n => n.closest(".rstep.now")), "a note on a step you are not on");
-    ok(content().querySelectorAll(".rstep.now").length <= 1, "one step at a time");
-    eq(content().querySelectorAll(".rstep:not(.now) .textbtn").length, 0, "buttons on a step you are not on");
-    go("today");
-  });
-  test("#95 the review follows David Allen: get clear, get current, get creative, each with its lists", async () => {
-    const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
+  /* The weekly review as one guided path (#508): David Allen's checklist in
+     his order, a start page with every step in sight, a screen per step with
+     the same rail on top, and a finish screen. */
+  /* No step ticked on this device for the review under way. An empty record,
+     not none: with none the ticks come back from the Journal, where the tests
+     before left theirs. */
+  const noReviewTicks = () => PREF.set("review.ticks", JSON.stringify({at: getSetting("last_review") || "", done: []}));
+  const withBuiltInReview = async fn => {
+    const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null, ticks = PREF.get("review.ticks", "");
     try {
-      putPage(REVIEW_LIST_PATH, {props: {title: "Weekly review"}, blocks: OLD_STARTER_STEPS.map(t => newBlock({title: t}))}, {silent: true});
-      clearMemo();
-      ok(!ownReviewList(), "the old starter list is read as somebody's own");
-      eq(reviewSteps().map(g => g.title), ["CLEAR", "CURRENT", "CREATIVE"]);
-      // #538: empty your head first, onto the day page; Clarify last, so it sorts that too.
-      const clear = reviewSteps()[0].steps.map(s => s.text);
-      ok(/^Mind dump/.test(clear[0]), "Get clear starts with the mind dump: " + clear[0]);
-      ok(/^Clarify/.test(clear[clear.length - 1]), "Get clear ends with Clarify: " + clear[clear.length - 1]);
-      go("review", {sub: "steps"});
-      await settle();
-      eq([...content().querySelectorAll(".rphase > summary")].map(s => s.firstChild.textContent), ["Get clear", "Get current", "Get creative"]);
-      const fold = t => [...content().querySelectorAll(".rgroup")].find(f => f.querySelector("summary").textContent.startsWith(t));
-      const part = t => fold(t)?.parentElement.closest(".rphase")?.querySelector("summary").firstChild.textContent;
-      for (const [t, p] of [["Journal actions", "Get clear"], ["Actions without", "Get current"], ["Waiting for", "Get current"],
-        ["Someday / maybe", "Get creative"]]) if (fold(t)) eq(part(t), p, t);
-      eq(content().querySelectorAll(".wrap > p.hint").length, 0, "a line left open between the folds");
-      getPage(REVIEW_LIST_PATH).blocks[0].title = "Empty the inboxes";
-      clearMemo();
-      ok(ownReviewList(), "a changed list is not somebody's own");
+      V.pages.delete(REVIEW_LIST_PATH); noReviewTicks(); REVIEW_STEP = null; clearMemo();
+      await fn();
     } finally {
       if (had) putPage(REVIEW_LIST_PATH, had, {silent: true}); else V.pages.delete(REVIEW_LIST_PATH);
-      clearMemo();
-      go("today");
+      PREF.set("review.ticks", ticks); REVIEW_STEP = null; clearMemo(); go("today");
     }
-  });
-  test("#95 every headline of the review folds, all folded until you open one", async () => {
-    const keep = PREF.get("review.open", "");
+  };
+  const allSteps = () => reviewSteps().flatMap(g => g.steps);
+  test("#508 the built-in review is David Allen's checklist in his order; a list still word for word an older built-in one is read as built-in", () => withBuiltInReview(async () => {
+    eq(reviewSteps().map(g => g.title), ["CLEAR", "CURRENT", "CREATIVE"]);
+    const texts = i => reviewSteps()[i].steps.map(s => s.text);
+    eq(texts(0), ["Collect loose papers", "Empty your inboxes", "Empty your head", "Clarify to zero"], "Get clear");
+    eq(texts(1), ["Review next actions", "Look back: last 2 weeks", "Look ahead: next 4 weeks", "Chase waiting for",
+      "Review projects", "Run your checklists"], "Get current");
+    eq(texts(2).slice(0, 2), ["Someday/Maybe and on hold", "New ideas"], "Get creative");
+    ok(!texts(2).some(t => /celebrate/i.test(t)), "a Celebrate step (P24)");
+    eq(texts(2).some(t => /horizons/i.test(t)), reviewMonthly(), "Higher horizons only in the first review of a month");
+    ok(reviewSteps()[0].steps[1].subs.some(s => s.text === "Email"), "no email inbox under Empty your inboxes");
+    eq(allSteps().find(s => s.text === "Chase waiting for").doors, ["waiting"], "Waiting for shares its step");
+    // Older built-in lists, written out unchanged, follow the new one; a changed one is somebody's own (P7).
+    for (const old of [OLD_STARTER_STEPS.map(t => newBlock({title: t})), reviewListBlocks(PREV_REVIEW_STEPS)]) {
+      putPage(REVIEW_LIST_PATH, {props: {title: "Weekly review"}, blocks: old}, {silent: true});
+      clearMemo();
+      ok(!ownReviewList(), "an older built-in list is read as somebody's own");
+      eq(texts(0)[0], "Collect loose papers");
+      getPage(REVIEW_LIST_PATH).blocks[0].title = "My own first part";
+      clearMemo();
+      ok(ownReviewList(), "a changed list is not somebody's own");
+    }
+  }));
+  test("#508 the start page: every step in sight, one counter, no tabs, one button that goes on where you are", () => withBuiltInReview(async () => {
+    const all = allSteps();
+    go("review"); await settle();
+    const c = content();
+    eq(c.querySelectorAll(".vswitch").length, 0, "the review has tabs");
+    eq(c.querySelectorAll("details .rstep").length, 0, "a step folded away");
+    eq(c.querySelectorAll(".rstep").length, all.length, "every step in sight");
+    has(c.querySelector(".vhead, h1, .wrap").textContent, "0 of " + all.length + " done", "one counter");
+    eq([...c.querySelectorAll(".rphase-h")].map(h => h.firstChild.textContent), ["Get clear", "Get current", "Get creative"]);
+    ok(c.querySelector(".rrail"), "no rail");
+    eq(c.querySelectorAll(".rrail .rdot").length, all.length, "a dot for each step");
+    const go1 = () => content().querySelector(".btn.primary.rgo");
+    eq(go1().textContent, "Start with step 1 ›");
+    ok(![...c.querySelectorAll("button")].some(b => /mark the review done/i.test(b.textContent)), "Mark the review done before the finish");
+    ok(![...c.querySelectorAll("button")].some(b => /^Celebration/.test(b.textContent)), "a celebration switch");
+    setReviewTick(all[0].key, true); setReviewTick(all[1].key, true); await settle();
+    eq(go1().textContent, "Continue at step 3 ›");
+    for (const s of reviewSteps()[0].steps) setReviewTick(s.key, true);
+    await settle();
+    const clear = content().querySelector(".rphase.done");
+    ok(clear && /Get clear/.test(clear.textContent), "a finished part does not shrink to one line");
+    eq(clear.querySelectorAll(".rstep").length, 0, "a finished part still lists its steps one by one");
+    eq(go1().textContent, "Continue at step 5 ›");
+    go1().click(); await settle();
+    eq([state.view, subNow()], ["review", "actions"], "Continue opens the step's first door");
+    for (const s of all) setReviewTick(s.key, true);
+    go("review", {sub: "steps"}); await settle();
+    eq(go1().textContent, "Finish ›", "all done, the button finishes");
+  }));
+  test("#508 the step ticks come back from the Journal when this device has none, such as after a new copy of the app; a finished review's do not", () => withBuiltInReview(async () => {
+    const all = allSteps(), was = getSetting("last_review");
+    const day = journalPath(todayISO()), keep = V.pages.has(day) ? structuredClone(getPage(day).blocks) : null;
     try {
-      PREF.set("review.open", "");
-      go("review", {sub: "steps"});
-      await settle();
-      const folds = () => [...content().querySelectorAll(".rgroup")];
-      ok(folds().length && folds().every(f => !f.open), "a headline open by itself");
-      const loose = [...content().querySelectorAll(".group")].filter(g => g.tagName !== "SUMMARY").map(g => g.textContent);
-      eq(loose, [], "headlines that do not fold");
-      ok(content().querySelector("#rsec-weeks .rgroup"), "the weeks fold too");
-      eq(folds().reduce((k, f) => k + f.querySelectorAll(".rstep").length, 0),
-        reviewSteps().reduce((k, g) => k + g.steps.length, 0), "every step is in a section");
-      const now = content().querySelector(".rstep.now");
-      if (now) has(now.closest(".rgroup").querySelector("summary").textContent, "next: ", "the folded line says the next step");
-      folds()[0].open = true;
-      folds()[0].dispatchEvent(new Event("toggle"));
-      render();
-      await settle();
-      ok(folds()[0].open, "an opened section stays open");
-      goReviewSection("weeks");
-      await settle();
-      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
-      ok([...content().querySelectorAll("#rsec-weeks details")].every(d => d.open), "going to a headline opens it");
-    } finally { PREF.set("review.open", keep); go("today"); }
-  });
-  test("#539 a step's substeps: checkboxes on the step you are on, the last one ticks it, + Add a substep writes the list", async () => {
+      setSetting("last_review", shiftISO(todayISO(), -10));
+      noReviewTicks();
+      setReviewTick(all[0].key, true); setReviewTick(all[2].key, true);
+      PREF.set("review.ticks", ""); clearMemo();
+      eq([...reviewTicks()].sort(), [all[0].key, all[2].key].sort(), "the ticks written in the Journal are not read back");
+      go("review"); await settle();
+      eq(content().querySelector(".btn.primary.rgo").textContent, "Continue at step 2 ›", "the review starts over");
+      setReviewTick(all[1].key, true);
+      eq(reviewTicks().size, 3, "a tick after the read-back lost the others");
+      setSetting("last_review", todayISO());
+      PREF.set("review.ticks", ""); clearMemo();
+      eq(reviewTicks().size, 0, "the ticks of a review already marked done came back");
+    } finally {
+      setSetting("last_review", was);
+      if (keep) getPage(day).blocks = keep;
+      clearMemo();
+    }
+  }));
+  test("#508 a step done away from the app has a screen of its own: its note, its substeps, Back, Skip, and Done · next names the next step", () => withBuiltInReview(async () => {
+    const all = allSteps();
+    go("review"); await settle();
+    content().querySelector(".btn.primary.rgo").click(); await settle();
+    eq([state.view, subNow()], ["review", "step"]);
+    const c = () => content();
+    ok(c().querySelector(".rrail"), "no rail");
+    has(c().querySelector(".rwhere").textContent, "Step 1 of " + all.length + " · Get clear");
+    eq(trim(c().querySelector(".rstep-h").textContent), "Collect loose papers");
+    has(c().textContent, all[0].note, "the note");
+    eq(c().querySelectorAll(".rsubs input[type=checkbox]").length, all[0].subs.length, "the substeps");
+    eq(c().querySelectorAll(".vswitch").length, 0, "tabs on a step");
+    const btn = t => [...c().querySelectorAll("button")].find(b => b.textContent.trim().startsWith(t));
+    eq(btn("Done").textContent, "Done · next: Empty your inboxes");
+    btn("Skip").click(); await settle();
+    ok(!reviewTicks().has(all[0].key), "Skip ticked the step");
+    eq(trim(c().querySelector(".rstep-h").textContent), "Empty your inboxes", "Skip did not go on");
+    ok(btn("Catch up with an AI"), "Catch up with an AI is not on the inboxes step");
+    btn("◂ Back").click(); await settle();
+    eq(trim(c().querySelector(".rstep-h").textContent), "Collect loose papers", "Back did not go back");
+    btn("Done").click(); await settle();
+    ok(reviewTicks().has(all[0].key), "Done did not tick the step");
+    eq(trim(c().querySelector(".rstep-h").textContent), "Empty your inboxes", "Done did not go on");
+    has(c().querySelector(".rwhere").textContent, "Step 2 of ");
+    c().querySelectorAll(".rrail .rdot")[3].click(); await settle();
+    eq([state.view, subNow()], ["review", "days"], "a dot on the rail does not go to its step");
+  }));
+  test("#508 the finish screen: the steps done, the skipped ones a click away, the next review's date, and Mark the review done", () => withBuiltInReview(async () => {
+    const all = allSteps(), was = getSetting("last_review"), cel = PREF.get("review.celebrate", "on");
+    try {
+      PREF.set("review.celebrate", "off");
+      for (const s of all.slice(1)) setReviewTick(s.key, true);
+      go("review", {sub: "finish"}); await settle();
+      const c = content();
+      has(c.textContent, (all.length - 1) + " of " + all.length + " steps done");
+      const skipped = [...c.querySelectorAll(".rskip")];
+      eq(skipped.length, 1, "the skipped steps");
+      has(skipped[0].textContent, all[0].text);
+      has(c.textContent, "Next review", "the next review's date");
+      [...c.querySelectorAll("button")].find(b => b.textContent === "Mark the review done").click(); await settle();
+      eq(dateIn(getSetting("last_review")), todayISO(), "Mark the review done did not log it");
+    } finally { setSetting("last_review", was); PREF.set("review.celebrate", cel); }
+  }));
+  test("#508 Chase waiting for shows its own list on the step's screen: never asked and oldest first, Got it, and no second list on the start page", () => withBuiltInReview(async () => {
+    const J = n => journalPath(shiftISO(todayISO(), -n));
+    await withPages({
+      [J(21)]: "- WAIT Hear about the long quote\n", [J(16)]: "- WAIT Hear about the signed form\n",
+      [J(30)]: "- WAIT Hear about the asked slides\n",
+    }, async () => {
+      const asked = getPage(J(30)).blocks[0];
+      setBlockProp(asked, ASKED_PROP, "Me " + shiftISO(todayISO(), -2)); clearMemo();
+      const step = allSteps().find(s => s.text === "Chase waiting for");
+      goReviewStep(step); await settle();
+      eq([state.view, subNow()], ["review", "step"], "the step opens another view instead of its own screen");
+      const c = () => content().querySelector(".rstepview");
+      ok(!content().querySelector(".rstrip"), "another view under a strip");
+      has(c().querySelector(".rwhere").textContent, reviewDoorCount("waiting"), "the count is not the start page's");
+      const more = [...c().querySelectorAll("button")].find(b => /^Show all/.test(b.textContent));
+      if (more) { more.click(); await settle(); }
+      const rows = () => [...c().querySelectorAll(".rwait-row")];
+      const mine = rows().map(r => r.textContent).filter(t => /Hear about the/.test(t));
+      eq(mine.map(t => /the (\w+ \w+)/.exec(t)[1]), ["long quote", "signed form", "asked slides"], "never asked and oldest first");
+      has(mine[0], "21 days · never asked");
+      has(mine[2], "asked 2 days ago");
+      const row = rows().find(r => r.textContent.includes("long quote"));
+      [...row.querySelectorAll("button")].find(b => b.textContent === "Got it").click(); await settle();
+      eq(getPage(J(21)).blocks[0].state, "DONE", "Got it did not close it");
+      ok(!rows().some(r => r.textContent.includes("long quote")), "a closed one stays on the list");
+      go("review", {sub: "steps"}); await settle();
+      ok(![...content().querySelectorAll("summary")].some(s => /^Waiting for/.test(s.textContent.trim())), "a second Waiting for list on the start page");
+    });
+  }));
+  test("#508 Review projects asks each active project on one card on the step's screen: outcome, next action, progress; Keep going, H, S, D; Skip this one", () => withBuiltInReview(async () => {
+    const P = n => join(DIRS.active, "Card review " + n + ".md"), moved = join(STATUS_DIRS["2"], "Card review Old.md");
+    // Every other project reviewed this week, so these two are the deck.
+    const others = visibleProjects("1").map(r => [r, inS(r, () => getPage(r.path).props.reviewed)]);
+    try {
+      for (const [r] of others) inS(r, () => { getPage(r.path).props.reviewed = todayStamp(); });
+      await withPages({
+        [P("Never")]: "- Notes\n",
+        [P("Old")]: "outcome:: Tiles laid in the hall\nreviewed:: " + shiftISO(todayISO(), -30) + "\n\n- DONE Pick the tiles\n- TODO Call the tiler\n",
+      }, async () => {
+        const n = visibleProjects("1").filter(r => !inS(r, () => projectHold(r.path))).length;
+        goReviewStep(allSteps().find(s => s.text === "Review projects")); await settle();
+        eq([state.view, subNow()], ["review", "step"], "the step opens another view instead of its own screen");
+        const c = () => content().querySelector(".rstepview"), card = () => c().querySelector(".rproj");
+        const btn = t => [...c().querySelectorAll("button")].find(b => b.textContent.trim().startsWith(t));
+        has(c().querySelector(".rwhere").textContent, "Project " + (n - 1) + " of " + n);
+        has(card().querySelector("h3").textContent, "Card review Never", "never reviewed first");
+        has(card().textContent, "never reviewed");
+        ok(btn("+ What does done look like?"), "no way to state the outcome");
+        ok(btn("+ Add physical next action"), "no way to add a next action");
+        btn("Skip this one").click(); await settle();
+        has(card().querySelector("h3").textContent, "Card review Old", "Skip this one did not go on");
+        has(card().textContent, "reviewed 30 days ago");
+        has(card().textContent, "Tiles laid in the hall", "the outcome");
+        has(card().textContent, "Call the tiler", "the next action");
+        has(card().textContent, "1 of 2 done", "the progress");
+        card().dispatchEvent(new KeyboardEvent("keydown", {key: "s", bubbles: true})); await settle();
+        eq(inS({space: V.space}, () => statusDirOf(moved)), "2", "S did not move it to Someday");
+        has(card().querySelector("h3").textContent, "Card review Never", "a skipped card does not come back");
+        btn("Keep going").click(); await settle();
+        eq(dateIn(getPage(P("Never")).props.reviewed), todayISO(), "Keep going did not mark it reviewed");
+        ok(!card(), "a card after the last");
+        has(c().textContent, "All " + (n - 1) + " reviewed");
+        ok(c().querySelector(".rdone"), "no way on");
+        go("review", {sub: "steps"}); await settle();
+        ok(![...content().querySelectorAll("summary")].some(s => /Stuck active projects|not reviewed lately|not stated as an outcome/.test(s.textContent)),
+          "the start page still asks about projects in lists of its own");
+      });
+    } finally {
+      if (V.pages.has(moved)) V.pages.delete(moved);
+      for (const [r, was] of others) inS(r, () => { const p = getPage(r.path).props; if (was == null) delete p.reviewed; else p.reviewed = was; });
+      clearMemo();
+    }
+  }));
+  test("#558 Review projects: Not a project? (N) turns it into a note (N), one todo (T) or part of a responsibility (R); the review stays, Undo puts a note back", () => withBuiltInReview(async () => {
+    const P = n => join(DIRS.active, "Not a project " + n + ".md"), note = join(DIRS.zettel, "Not a project Recipes.md");
+    const others = visibleProjects("1").map(r => [r, inS(r, () => getPage(r.path).props.reviewed)]);
+    try {
+      for (const [r] of others) inS(r, () => { getPage(r.path).props.reviewed = todayStamp(); });
+      await withPages({
+        [P("Recipes")]: "- Soak the beans overnight\n- TODO Buy smoked paprika\n",
+        [P("Shed")]: "reviewed:: " + shiftISO(todayISO(), -9) + "\n\n- TODO Oil the hinges\n",
+      }, async () => {
+        goReviewStep(allSteps().find(s => s.text === "Review projects")); await settle();
+        const c = () => content().querySelector(".rstepview"), card = () => c().querySelector(".rproj");
+        const link = () => [...card().querySelectorAll("button")].find(b => b.textContent.trim().startsWith("Not a project?"));
+        const rows = () => [...document.querySelectorAll("#modalRoot .modal .pick")];
+        const row = t => rows().find(r => r.textContent.includes(t));
+        has(card().querySelector("h3").textContent, "Not a project Recipes");
+        ok(link() && link().classList.contains("textbtn"), "no quiet Not a project? link on the card");
+        eq([...card().querySelectorAll(".rproj-ans .btn")].map(b => b.textContent.replace(/\s+\S+$/, "")),
+          ["Keep going", "On hold", "Someday", "Done"], "the four answers keep the row to themselves");
+        card().dispatchEvent(new KeyboardEvent("keydown", {key: "n", bubbles: true})); await settle();
+        eq(rows().map(r => r.querySelector(".k").textContent + " " + r.children[1].textContent),
+          ["n Just a note", "t One todo", "r Part of a responsibility"], "N opens the three choices, keyed by their words");
+        row("Just a note").click(); await settle();
+        ok(V.pages.has(note) && !V.pages.has(P("Recipes")), "Just a note did not move it to Notes");
+        ok(!getPage(note).props.status, "the note still says it is a project");
+        eq([state.view, subNow()], ["review", "step"], "Just a note left the review");
+        has(card().querySelector("h3").textContent, "Not a project Shed", "the next project did not come up");
+        const undo = [...document.querySelectorAll("#toasts .toast .act")].find(b => b.textContent === "Undo");
+        ok(undo, "no Undo");
+        undo.click(); await settle();
+        ok(V.pages.has(P("Recipes")) && !V.pages.has(note), "Undo did not put the project back");
+        eq(statusDirOf(P("Recipes")), "1", "Undo did not make it an active project again");
+        // Back first again; One todo makes it a todo, and the review stays.
+        has(card().querySelector("h3").textContent, "Not a project Recipes", "the put-back project is not asked again");
+        link().click(); await settle();
+        row("One todo").click(); await settle();
+        ok(!V.pages.has(P("Recipes")), "One todo did not turn the project into a todo");
+        eq([state.view, subNow()], ["review", "step"], "One todo left the review");
+        has(card().querySelector("h3").textContent, "Not a project Shed");
+      });
+    } finally {
+      if (V.pages.has(note)) V.pages.delete(note);
+      const day = getPage(journalPath(todayISO()));
+      if (day) day.blocks = day.blocks.filter(b => !/Not a project Recipes/.test(b.title || ""));
+      for (const [r, was] of others) inS(r, () => { const p = getPage(r.path).props; if (was == null) delete p.reviewed; else p.reviewed = was; });
+      closeModal(); clearMemo();
+    }
+  }));
+  test("#508 Someday/Maybe and on hold asks each on one card on the step's screen: Start it now (A), Not yet (Enter), Let it go (X); on hold also Hold until", () => withBuiltInReview(async () => {
+    const S = n => join(DIRS.someday, "Someday card " + n + ".md"), held = join(DIRS.active, "Someday card Paused.md");
+    const gone = join(STATUS_DIRS["-"], "Someday card Drop.md"), woke = join(DIRS.active, "Someday card Dream.md");
+    // Everything else on the shelf looked at this week, so these three are the deck.
+    const others = [...visibleProjects("2"), ...["1", "3"].flatMap(visibleProjects).filter(solOpenHold)]
+      .map(r => [r, inS(r, () => getPage(r.path).props.reviewed)]);
+    try {
+      for (const [r] of others) inS(r, () => { getPage(r.path).props.reviewed = todayStamp(); });
+      await withPages({
+        [S("Dream")]: "created:: 2026-03-02\noutcome:: Can order dinner in the language\n\n- Notes\n",
+        [S("Drop")]: "created:: 2026-06-01\n\n- Notes\n",
+        [held]: "hold:: " + HOLD_OPEN + "\ncreated:: 2026-05-01\n\n- TODO Sand the frame\n",
+      }, async () => {
+        goReviewStep(allSteps().find(s => s.text === "Someday/Maybe and on hold")); await settle();
+        eq([state.view, subNow()], ["review", "step"], "the step opens another view instead of its own screen");
+        const c = () => content().querySelector(".rstepview"), card = () => c().querySelector(".rproj");
+        const btn = t => [...c().querySelectorAll("button")].find(b => b.textContent.trim().startsWith(t));
+        const key = k => card().dispatchEvent(new KeyboardEvent("keydown", {key: k, bubbles: true}));
+        ok(!content().querySelector(".rstrip"), "another view under a strip");
+        // The others count too, already looked at: these three are the last of them.
+        has(c().querySelector(".rwhere").textContent, (others.length + 1) + " of " + (others.length + 3));
+        has(card().querySelector("h3").textContent, "Someday card Dream", "someday, longest unlooked first");
+        has(card().textContent, "Someday/Maybe");
+        has(card().textContent, "Can order dinner in the language", "the outcome");
+        ok(btn("Start it now") && btn("Not yet") && btn("Let it go"), "the three answers");
+        ok(!btn("Hold until"), "Hold until on a someday card");
+        ok(btn("Two at a time"), "the duel is gone");
+        btn("Skip this one").click(); await settle();
+        has(card().querySelector("h3").textContent, "Someday card Drop");
+        key("x"); await settle();
+        ok(V.pages.has(gone), "X did not let it go to Cancelled");
+        has(card().querySelector("h3").textContent, "Someday card Paused", "on hold after someday");
+        has(card().textContent, "On hold");
+        ok(btn("Hold until"), "no Hold until on an on-hold card");
+        key("a"); await settle();
+        ok(!getPage(held).props.hold, "A did not take it off hold");
+        has(card().querySelector("h3").textContent, "Someday card Dream", "a skipped card does not come back");
+        btn("Not yet").click(); await settle();
+        eq([dateIn(getPage(S("Dream")).props.reviewed), statusDirOf(S("Dream"))], [todayISO(), "2"], "Not yet does not keep it, looked at");
+        ok(!card(), "a card after the last");
+        has(c().textContent, "All " + (others.length + 1) + " looked at", "Dream and the others; Drop let go, Paused started");
+        ok(c().querySelector(".rdone.primary"), "no blue way on");
+        go("review", {sub: "steps"}); await settle();
+        ok(![...content().querySelectorAll("summary")].some(s => /Someday \/ maybe/.test(s.textContent)), "a second someday list on the start page");
+      });
+    } finally {
+      for (const p of [gone, woke]) if (V.pages.has(p)) V.pages.delete(p);
+      for (const [r, was] of others) inS(r, () => { const p = getPage(r.path).props; if (was == null) delete p.reviewed; else p.reviewed = was; });
+      clearMemo();
+    }
+  }));
+  test("#508 no action lists on the start page: Review next actions counts what its cards ask, the loose nudge opens them, and birthdays are on Look ahead", () => withBuiltInReview(async () => {
+    const lars = getPage(personPath("Lars Haugen")), wasProps = Object.assign({}, lars.props);
+    lars.props = Object.assign({}, lars.props, {birthday: "1980-" + shiftISO(todayISO(), 10).slice(5)});
+    try {
+      await withPages({[journalPath(shiftISO(todayISO(), -2))]: "- TODO Phone the gutter company\n"}, async () => {
+        clearMemo();
+        go("review", {sub: "steps"}); await settle();
+        const folds = [...content().querySelectorAll("summary")].map(s => s.textContent.trim());
+        ok(!folds.some(t => /^(Journal actions without|Actions without|Birthdays coming up)/.test(t)), "a list the steps already go through: " + folds.join(" | "));
+        const row = t => [...content().querySelectorAll(".rstep")].find(n => n.querySelector(".t-title").textContent.startsWith(t));
+        has(row("Review next actions").textContent, "without a home", "the cards' own count");
+        const n = upcomingBirthdays(28).length;
+        has(row("Look ahead").textContent, n + (n === 1 ? " birthday" : " birthdays"));
+        goReviewStep(allSteps().find(s => /^Look ahead/.test(s.text))); await settle();
+        const bday = [...content().querySelectorAll(".rstepview .rbday")].find(r => r.textContent.includes("Lars Haugen"));
+        ok(bday, "the birthday is not on Look ahead");
+        ok([...bday.querySelectorAll("button")].some(b => b.textContent === "open"), "no way to the person");
+        const loose = computeNudges().find(x => x.id === "loose");
+        ok(loose, "no loose nudge");
+        loose.act(); await settle();
+        eq([state.view, subNow(), REVIEW_STEP && REVIEW_STEP.door], ["review", "actions", "actions"], "the nudge does not open the cards of Review next actions");
+      });
+    } finally { lars.props = wasProps; clearMemo(); }
+  }));
+  test("#508 Empty your head is a write box on the step: each line goes under Mind dump on today's Journal, and Clarify asks about it today", () => withBuiltInReview(async () => {
+    const jp = journalPath(todayISO()), had = V.pages.has(jp) ? structuredClone(getPage(jp)) : null, caught = PREF.get(CATCHUP_CAPTURED, "");
+    try {
+      goReviewStep(allSteps().find(s => s.text === "Empty your head")); await settle();
+      eq([state.view, subNow()], ["review", "step"], "the step opens the Journal instead of its own screen");
+      const c = () => content().querySelector(".rstepview");
+      ok(!content().querySelector(".rstrip"), "the Journal under a strip");
+      has(c().querySelector(".rwhy").textContent, "One thing per line", "no plain instruction");
+      const field = () => c().querySelector(".rdump input");
+      for (const t of ["Book the car service", "Fix the squeaky door"]) {
+        field().focus(); field().value = t;
+        field().dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+      }
+      const head = getPage(jp).blocks.find(b => plainTitle(b.title) === "Mind dump");
+      ok(head, "no Mind dump bullet on today's Journal");
+      eq(head.children.map(b => plainTitle(b.title)), ["Book the car service", "Fix the squeaky door"], "one line each, in order");
+      eq([document.activeElement === field(), field().value], [true, ""], "the field is not empty and ready for the next");
+      eq([...c().querySelectorAll(".rdump-line")].map(n => n.textContent.trim()), ["Book the car service", "Fix the squeaky door"], "the lines written");
+      has(c().querySelector(".rwhere").textContent, "2 written");
+      ok(c().querySelector("details.rdump-think summary"), "no prompts for a blank head");
+      ok(daysToClarify().includes(jp), "Clarify waits until tomorrow for them");
+      // A second visit adds to the same bullet.
+      goReviewStep(allSteps()[0]); await settle();
+      goReviewStep(allSteps().find(s => s.text === "Empty your head")); await settle();
+      field().value = "Ask about the budget"; field().dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+      eq(getPage(jp).blocks.filter(b => plainTitle(b.title) === "Mind dump").length, 1, "a second Mind dump bullet");
+    } finally {
+      if (had) putPage(jp, had, {silent: true}); else V.pages.delete(jp);
+      PREF.set(CATCHUP_CAPTURED, caught); clearMemo();
+    }
+  }));
+  test("#539 a step's substeps: checkboxes on the step's own screen, the last one ticks it, + Add a substep writes the list", async () => {
     const keep = PREF.get("review.ticks", ""), opened = PREF.get("review.open", "");
     const had = V.pages.has(REVIEW_LIST_PATH) ? getPage(REVIEW_LIST_PATH) : null;
     try {
-      PREF.set("review.ticks", "");
-      PREF.set("review.open", "phase:clear");
+      noReviewTicks();
       V.pages.delete(REVIEW_LIST_PATH);
       clearMemo();
       const find = t => reviewSteps().flatMap(g => g.steps).find(s => s.text.startsWith(t));
-      const papers = find("Papers");
-      eq(papers.note, "Process all loose physical papers and notes to zero.", "the first line under a step is still its note");
+      const papers = find("Collect loose papers");
+      eq(papers.note, "Gather them in one place. Don't decide yet.", "the first line under a step is still its note");
       eq(papers.subs.map(s => s.text), ["Inbox tray", "Notebook or paper journal", "Wallet and pockets", "Bag", "Desk and car"]);
-      eq(find("Phone messages").subs.length, 3);
+      eq(find("Empty your inboxes").subs.length, 5);
       // Every built-in step done outside the app (no door) has a checklist of its own.
       for (const s of reviewSteps().flatMap(g => g.steps).filter(s => !s.doors.length))
         ok(s.subs.length >= 2, s.text + " has no substeps");
-      eq(find("Mind dump").subs, [], "a step with only a note has no substeps");
-      setReviewTick(find("Mind dump").key, true);
+      eq(find("Empty your head").subs, [], "a step with only a note has no substeps");
       go("review", {sub: "steps"});
       await settle();
-      const now = () => content().querySelector(".rstep.now");
+      const inboxes = [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes("Empty your inboxes"));
+      has(inboxes.textContent, "0 of 5", "another step says how many of its substeps are done");
+      goReviewStep(papers);
+      await settle();
+      const now = () => content().querySelector(".rstepview");
       const boxes = () => [...now().querySelectorAll(".rsubs input[type=checkbox]")];
-      has(now().textContent, "Papers");
-      eq(boxes().length, 5, "the step you are on lists its substeps as checkboxes");
-      eq(content().querySelectorAll(".rsubs").length, 1, "only the step you are on lists them");
-      const phone = [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes("Phone messages"));
-      has(phone.textContent, "0 of 3", "another step says how many of its substeps are done");
+      has(now().querySelector(".rstep-h").textContent, "Collect loose papers");
+      eq(boxes().length, 5, "the step's screen lists its substeps as checkboxes");
       for (let i = 0; i < 4; i++) { boxes()[i].click(); await settle(); }
       ok(!reviewTicks().has(papers.key), "the step ticked before its last substep");
       eq(boxes().filter(b => b.checked).length, 4, "the ticked substeps stay ticked");
@@ -14300,7 +14856,7 @@ var GTD_TEST = (() => {
       ok(!reviewTicks().has(papers.key), "taking a substep back unticks the step");
       render();
       await settle();
-      has(now().textContent, "Papers");
+      has(now().textContent, "Collect loose papers");
       const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
       [...now().querySelectorAll("button")].find(b => /Add a substep/.test(b.textContent)).click();
       await frame();
@@ -14310,8 +14866,8 @@ var GTD_TEST = (() => {
       field.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
       await frame();
       ok(ownReviewList(), "the list is written out to hold it");
-      eq(find("Papers").subs.map(s => s.text).slice(-1), ["Glovebox"], "the new substep is last");
-      eq(find("Papers").note, papers.note, "the note stays the note");
+      eq(find("Collect loose papers").subs.map(s => s.text).slice(-1), ["Glovebox"], "the new substep is last");
+      eq(find("Collect loose papers").note, papers.note, "the note stays the note");
       ok(document.activeElement === now().querySelector(".rsubadd input"), "the field stays, with the focus, for the next one");
       document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
       await settle();
@@ -14324,46 +14880,89 @@ var GTD_TEST = (() => {
       go("today");
     }
   });
-  test("#537 a review step's door keeps the step in sight: where you are, Done next step, and the way back", async () => {
-    const keep = PREF.get("review.ticks", "");
-    try {
-      PREF.set("review.ticks", "");
-      const all = reviewSteps().flatMap(g => g.steps);
-      const i = all.findIndex(s => s.doors[0] === "context" && s.doors.includes("waiting"));
-      ok(i >= 0, "the built-in list has a step with Contexts and Waiting for");
-      const s = all[i];
-      go("review", {sub: "steps"});
-      await settle();
-      ok(!content().querySelector(".rstrip"), "a strip on the review itself");
-      [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes(s.text)).click();
-      await settle();
-      eq(state.view, "contexts", "the step's first door");
-      const strip = () => content().querySelector(".rstrip");
-      ok(strip(), "no strip after a review door");
-      has(strip().textContent, (i + 1) + " of " + all.length, "the strip says which step");
-      has(strip().textContent, s.text, "the strip names the step");
-      ok(!content().querySelector(".vback"), "a second way back beside the strip");
-      const btn = t => [...strip().querySelectorAll("button")].find(b => b.textContent.includes(t));
-      ok(btn("Waiting for"), "the step's other door");
-      ok(!btn("Contexts"), "a door to where you already are");
-      btn("Waiting for").click();
-      await settle();
-      eq(state.view, "waiting");
-      ok(btn("Contexts"), "the strip stays through the step's other door");
-      btn("Done, next step").click();
-      await settle();
-      ok(reviewTicks().has(s.key), "Done did not tick the step");
-      const next = all.slice(i + 1).find(x => !reviewTicks().has(x.key));
-      has(strip()?.textContent || "", next.text, "the strip moved to the next step");
-      btn("Review").click();
-      await settle();
-      eq([state.view, subNow()], ["review", "steps"]);
-      ok(!strip(), "a strip on the review itself");
-      go("contexts");
-      await settle();
-      ok(!strip(), "the strip came back without a review door");
-    } finally { PREF.set("review.ticks", keep); go("today"); }
-  });
+  test("#539 lines under a substep: nested checkboxes, n of m, the substep ticks when all its lines are, + on its row adds one", () => withBuiltInReview(async () => {
+    putPage(REVIEW_LIST_PATH, parsePage("- CLEAR\n  - Empty your inboxes\n    - Bring each one to zero.\n    - Email\n    - Texts and chat apps\n      - App A\n      - App B\n"), {silent: true});
+    clearMemo();
+    const step = () => allSteps().find(s => s.text === "Empty your inboxes");
+    eq(step().note, "Bring each one to zero.");
+    eq(step().subs.map(s => s.text), ["Email", "Texts and chat apps"], "a line under a substep is read as another substep");
+    const chat = () => step().subs[1];
+    eq(chat().kids.map(k => k.text), ["App A", "App B"], "the lines under a substep");
+    goReviewStep(step()); await settle();
+    const now = () => content().querySelector(".rstepview");
+    const box = t => [...now().querySelectorAll(".rsubs label")].find(l => trim(l.textContent) === t).previousElementSibling;
+    eq(now().querySelectorAll(".rsubs input[type=checkbox]").length, 4, "a checkbox for each substep and each line under one");
+    ok(box("App A").closest("ul") !== box("Email").closest("ul"), "the lines are not nested under their substep");
+    has(box("Texts and chat apps").closest("li").textContent, "0 of 2", "the substep does not say how many of its lines are done");
+    box("App A").click(); await settle();
+    box("App B").click(); await settle();
+    ok(reviewTicks().has(chat().key), "the last line does not tick its substep");
+    ok(!reviewTicks().has(step().key), "the step ticked with a substep left");
+    box("Email").click(); await settle();
+    ok(reviewTicks().has(step().key), "the last substep does not tick the step");
+    box("App B").click(); await settle();
+    ok(!reviewTicks().has(chat().key) && !reviewTicks().has(step().key), "taking a line back leaves its substep and step ticked");
+    box("Texts and chat apps").click(); await settle();
+    ok(chat().kids.every(k => reviewTicks().has(k.key)), "ticking the substep does not tick its lines");
+    const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
+    now().querySelector('button[aria-label="Add a line under Texts and chat apps"]').click();
+    await frame();
+    const field = now().querySelector(".rsubadd input");
+    ok(field && document.activeElement === field, "+ gives a field with the focus");
+    ok(field.closest("ul") === box("App A").closest("ul"), "the field is not under its substep");
+    field.value = "App C";
+    field.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+    await frame();
+    eq(chat().kids.map(k => k.text), ["App A", "App B", "App C"], "the new line is last under its substep");
+    eq(step().subs.length, 2, "the new line became a substep");
+    ok(!reviewTicks().has(chat().key), "a new line leaves its substep ticked");
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+    await settle();
+    ok(!now().querySelector(".rsubadd"), "Esc closes the field");
+  }));
+  test("#537 #508 a review step's door keeps the step in sight: the rail, Step n of N, Done · next names the next step, and the way back", () => withBuiltInReview(async () => {
+    // Every built-in step with a door shows it in the review itself, so a list of one's own has the two doors.
+    putPage(REVIEW_LIST_PATH, {props: {title: "Weekly review"}, blocks: reviewListBlocks([["CURRENT", [
+      ["Clarify and go through the actions [[go/days]] [[go/actions]]", "Each line, then each action."], ["Then this one", "A step."]]]])}, {silent: true});
+    clearMemo();
+    const all = allSteps();
+    const i = all.findIndex(s => s.doors.length > 1 && !s.doors.includes("weeks"));
+    ok(i >= 0, "the list has a step with two doors");
+    const s = all[i], [d1, d2] = s.doors;
+    go("review", {sub: "steps"});
+    await settle();
+    ok(!content().querySelector(".rstrip"), "a strip on the review itself");
+    [...content().querySelectorAll(".rstep")].find(n => n.textContent.includes(s.text)).click();
+    await settle();
+    const strip = () => content().querySelector(".rstrip");
+    ok(strip(), "no strip after a review door");
+    ok(strip().querySelector(".rrail"), "no rail on the strip");
+    has(strip().textContent, "Step " + (i + 1) + " of " + all.length, "the strip says which step");
+    has(strip().textContent, s.text, "the strip names the step");
+    ok(!content().querySelector(".vback"), "a second way back beside the strip");
+    eq(content().querySelectorAll(".vswitch").length, 0, "the review's tabs under the strip");
+    const btn = t => [...strip().querySelectorAll("button")].find(b => b.textContent.includes(t));
+    ok(btn(tourLabel(d2)), "the step's other door");
+    ok(!btn(tourLabel(d1)), "a door to where you already are");
+    btn(tourLabel(d2)).click();
+    await settle();
+    ok(btn(tourLabel(d1)), "the strip stays through the step's other door");
+    const next = all.slice(i + 1).find(x => !reviewTicks().has(x.key));
+    eq(btn("Done").textContent, "Done · next: " + next.text, "Done does not name the next step");
+    btn("Weekly review").click();
+    await settle();
+    eq([state.view, subNow()], ["review", "steps"]);
+    ok(!strip(), "a strip on the review itself");
+    go("contexts");
+    await settle();
+    ok(!strip(), "the strip came back without a review door");
+    goReviewStep(s);
+    await settle();
+    btn("Done").click();
+    await settle();
+    ok(reviewTicks().has(s.key), "Done did not tick the step");
+    has(content().querySelector(".rwhere")?.textContent || "", "Step " + (all.indexOf(next) + 1) + " of ", "Done did not go on to the next step");
+  }));
 
   /* ============================================================
      The sidebar, as a page in 8/ (#238)
@@ -14472,7 +15071,7 @@ var GTD_TEST = (() => {
         let shown = null;
         const markDone = async () => {
           shown = null;
-          go("review"); await settle();
+          go("review", {sub: "finish"}); await settle();
           [...content().querySelectorAll(".btn.primary")].find(b => /mark the review done/i.test(b.textContent)).click();
           await settle();
         };
@@ -17750,8 +18349,8 @@ var GTD_TEST = (() => {
       has(bul(kids[3]).title, "Nope.jpg", "the missing picture is named: " + bul(kids[3]).title);
       document.dispatchEvent(new KeyboardEvent("keydown", {key: "z", ctrlKey: true, bubbles: true, cancelable: true})); await settle();
       eq((getPage(SHOW).blocks[0].children || []).length, 0, "one Ctrl+Z takes the slides out");
-      openPageMenu(SHOW); await settle();
-      has(document.querySelector(".modal")?.textContent || "", "Copy for AI", "the page's ☰ menu offers it for the whole page");
+      openShareMenu(SHOW); await settle();
+      has(document.querySelector(".modal")?.textContent || "", "Copy for AI", "the page's Share menu offers it for the whole page");
       closeModal();
     } finally { closeModal(); go("today"); }
   }));
@@ -18315,6 +18914,341 @@ var GTD_TEST = (() => {
         ok(!$("#content .lastplace"), "no offer when you left off on today's Journal");
       } finally { LAST_PLACE_OFFER = null; if (was) setSetting("last", was); else delete settingsPage().props.last; go("today"); }
     });
+  });
+
+  test("#559 contexts dedupe by case (preferring existing pages) and fold numbered copies", () => {
+    const base = contextPath("Testdedupe"), low = contextPath("testdedupe"), copy1 = contextPath("testdedupe (1)");
+    const p = scratchProject("dedupe ctx", [["TODO", "Check valves [[c/testdedupe]]"]]);
+    putPage(base, pageTemplateFor("c", "Testdedupe"));
+    putPage(copy1, pageTemplateFor("c", "testdedupe (1)"));
+    try {
+      const list = contextList();
+      ok(list.includes("Testdedupe"), "existing context page missing from contextList");
+      ok(!list.includes("testdedupe"), "lowercase task link duplicated existing context page in contextList");
+      ok(!list.includes("testdedupe (1)"), "numbered duplicate context still shown in contextList");
+      eq(makeContext("testdedupe"), "Testdedupe", "makeContext did not reuse existing context casing");
+      ok(!V.pages.has(low), "makeContext created a lowercase duplicate page");
+      eq(findExistingPage("c/testdedupe"), base, "findExistingPage did not match context page case-insensitively");
+      eq(createLinkedPages("Check valves [[c/testdedupe]]"), [], "createLinkedPages created a duplicate context page");
+      const rec = {
+        pages: new Map([
+          [base, parsePage("title:: Testdedupe\n- Main note\n")],
+          [contextPath("testdedupe (1)"), parsePage("title:: testdedupe (1)\n- Extra note\n")],
+          [contextPath("testdedupe (2)"), parsePage("title:: testdedupe (2)\n")],
+        ]),
+        copies: new Map(), dirty: new Set(), removed: new Set(),
+      };
+      const folded = foldSyncCopies(rec);
+      ok(folded.includes(base), "foldSyncCopies did not fold numbered context copies into base");
+      ok(!rec.pages.has(contextPath("testdedupe (1)")), "copy (1) still in pages");
+      ok(!rec.pages.has(contextPath("testdedupe (2)")), "copy (2) still in pages");
+      ok(rec.removed.has(contextPath("testdedupe (1)")), "copy (1) not queued for removal");
+      ok(rec.removed.has(contextPath("testdedupe (2)")), "copy (2) not queued for removal");
+      has(serializePage(rec.pages.get(base)), "Extra note", "note from numbered copy was not kept");
+    } finally {
+      if (V.pages.has(base)) removePage(base);
+      if (V.pages.has(low)) removePage(low);
+      if (V.pages.has(copy1)) removePage(copy1);
+      if (V.pages.has(p)) removePage(p);
+    }
+  });
+
+  test("#560 Plan with AI prompt uses hyphen bullets with two-space indent and parses Copilot fenced answers", () => {
+    const prompt = planPromptFor({space: V.space, text: "Check the roof before winter"}, []);
+    has(prompt, "```\n- [[1/<Project name>]]\n", "prompt template does not start with '- [[1/<Project name>]]' inside a fenced code block");
+    has(prompt, "\n  - Stakeholders (Person or customers): <links>\n", "Stakeholders line is not indented with two spaces and '- '");
+    has(prompt, "\n  - Purpose (Why & What standards): <text>\n", "Purpose heading still has formatting error");
+    has(prompt, "\n  - Vision (", "Vision line is not indented with two spaces and '- '");
+    has(prompt, "\n  - Decide (", "Decide line is not indented with two spaces and '- '");
+    has(prompt, "\n    - TODO <Verb>", "action line is not indented with four spaces and '- '");
+    has(prompt, "\n    - WAIT for [[p/First Last]]", "WAIT line is not indented with four spaces and '- '");
+    ok(!/\)\*:/.test(prompt), "prompt still contains stray ')*:' asterisk");
+    const copilotReply = [
+      "Here is your GTD project plan:",
+      "```markdown",
+      "- [[1/Inspect roof before winter]]",
+      "  - Stakeholders (Person or customers): [[p/Alex North]]",
+      "  - Purpose (Why & What standards): Prevent leaks during winter storms.",
+      "  - Vision (Wild success & all details done): Roof inspected and sealed before November.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
+      "```",
+      "Let me know if you want any changes!",
+    ].join("\n");
+    const plan = parsePlanAnswer(copilotReply);
+    eq(plan.name, "Inspect roof before winter", "intro prose before code block became the project name");
+    eq(plan.fields.length, 4, "did not parse all four GTD fields");
+    eq(plan.actions.length, 1, "did not parse the next action");
+    eq(plan.actions[0].state, "TODO");
+    has(plan.actions[0].title, "Call [[p/Alex North]]");
+  });
+
+  test("#561 Plan with AI supports multiple projects in one answer with a single Undo", () => {
+    const prompt = planPromptFor({space: V.space, text: "Fix the roof and order lobby chairs"}, []);
+    has(prompt, "one or more GTD project plans", "prompt does not ask for multiple projects when present");
+    const reply = [
+      "Here are the two project plans:",
+      "```markdown",
+      "- [[1/Inspect roof before winter]]",
+      "  - Stakeholders (Person or customers): [[p/Alex North]]",
+      "  - Purpose (Why & What standards): Prevent winter leaks.",
+      "  - Vision (Wild success & all details done): Roof sealed before November.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Call [[p/Alex North]] to book roof inspection [[c/Phone]]",
+      "- [[1/Order new lobby chairs]]",
+      "  - Stakeholders (Person or customers): [[p/Sam West]]",
+      "  - Purpose (Why & What standards): Replace worn seating.",
+      "  - Vision (Wild success & all details done): Six new chairs delivered.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Email [[p/Sam West]] for chair quotes [[c/PC]]",
+      "```",
+    ].join("\n");
+    const parsed = parsePlanAnswer(reply);
+    eq((parsed.plans || []).length, 2, "parsePlanAnswer did not return 2 projects");
+    eq(parsed.plans[0].name, "Inspect roof before winter");
+    eq(parsed.plans[1].name, "Order new lobby chairs");
+    const srcPath = scratchProject("multi plan source", [[null, "Fix the roof and order lobby chairs"]]);
+    const srcId = getPage(srcPath).blocks[0].id;
+    const p1 = join(DIRS.active, "Inspect roof before winter.md");
+    const p2 = join(DIRS.active, "Order new lobby chairs.md");
+    try {
+      ok(applyPlanAnswer({space: V.space, path: srcPath, ids: [srcId], text: "Fix the roof and order lobby chairs"}, reply),
+        "applyPlanAnswer returned false");
+      ok(getPage(p1), "first project was not created");
+      ok(getPage(p2), "second project was not created");
+      has(getPage(srcPath).blocks[0].title, "[[1/Inspect roof before winter]]", "source line did not link first project");
+      has(getPage(srcPath).blocks[0].title, "[[1/Order new lobby chairs]]", "source line did not link second project");
+      undoLast();
+      ok(!getPage(p1), "Undo did not remove first project");
+      ok(!getPage(p2), "Undo did not remove second project");
+    } finally {
+      for (const p of [p1, p2, srcPath, join(DIRS.people, "Alex North.md"), join(DIRS.people, "Sam West.md")])
+        if (V.pages.has(p)) removePage(p);
+    }
+  });
+
+  test("#562 Plan with AI shows live count with short Create button and optional toast for first-name people and lookalike orgs", async () => {
+    const existingP = join(DIRS.people, "Sam West.md");
+    const existingO = join(DIRS.orgs, "Acme AS.md");
+    const newP = join(DIRS.people, "Sam.md");
+    const newO = join(DIRS.orgs, "Acme.md");
+    const uniqueO = join(DIRS.orgs, "Zeta.md");
+    const proj = join(DIRS.active, "Review vendor contract.md");
+    const srcPath = scratchProject("name match src", [[null, "Check contract with Sam at Acme and Zeta"]]);
+    const srcId = getPage(srcPath).blocks[0].id;
+    putPage(existingP, pageTemplateFor("p", "Sam West"));
+    putPage(existingO, pageTemplateFor("o", "Acme AS"));
+    const reply = [
+      "```markdown",
+      "- [[1/Review vendor contract]]",
+      "  - Stakeholders (Person or customers): [[p/Sam]], [[o/Acme]], [[o/Zeta]]",
+      "  - Purpose (Why & What standards): Confirm renewal terms.",
+      "  - Vision (Wild success & all details done): Contract signed.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Call [[p/Sam]] at [[o/Acme]] about renewal [[c/Phone]]",
+      "```",
+    ].join("\n");
+    try {
+      openPlanWithAI({space: V.space, path: srcPath, ids: [srcId], text: "Check contract with Sam at Acme and Zeta"});
+      await settle();
+      const ta = [...document.querySelectorAll(".scrim .modal textarea")].find(x => !x.readOnly);
+      ta.value = reply;
+      ta.dispatchEvent(new Event("input", {bubbles: true}));
+      await settle();
+      has(document.querySelector(".scrim .modal")?.textContent || "", "1 project and 1 next action detected",
+        "dialog did not show live detected count");
+      const btn = document.querySelector(".scrim .modal .btn.primary");
+      eq(trim(btn?.textContent || ""), "Create", "primary button should be short 'Create'");
+      btn.click();
+      await settle();
+      const matchBtn = [...document.querySelectorAll("#toasts button")].find(b => /Match names/i.test(b.textContent));
+      ok(matchBtn, "optional 'Match names' toast was not shown");
+      matchBtn.click();
+      await settle();
+      const modalText = document.querySelector(".scrim .modal")?.textContent || "";
+      has(modalText, "Sam West", "existing first-name person candidate not shown");
+      has(modalText, "Acme AS", "existing lookalike org candidate not shown");
+      ok(!modalText.includes("Zeta"), "unrelated new org Zeta should not be flagged");
+      const pick = label => [...document.querySelectorAll(".scrim .modal button")].find(b => trim(b.textContent) === label);
+      pick("Sam West").click();
+      pick("Acme AS").click();
+      pick("Apply").click();
+      await settle();
+      ok(!getPage(newP), "first-name person page Sam was not merged");
+      ok(!getPage(newO), "lookalike org page Acme was not merged");
+      has(serializePage(getPage(proj)), "[[p/Sam West]]", "project links were not rewritten to Sam West");
+      has(serializePage(getPage(proj)), "[[o/Acme AS]]", "project links were not rewritten to Acme AS");
+    } finally {
+      closeModal();
+      for (const p of [proj, newP, newO, uniqueO, existingP, existingO, srcPath])
+        if (V.pages.has(p)) removePage(p);
+    }
+  });
+
+  test("#563 projects show distinct status classes and glyphs across inline links, cards, and headers", () => {
+    const pActive = join(DIRS.active, "Test563 Active.md");
+    const pHold = join(DIRS.active, "Test563 Hold.md");
+    const pWait = join(DIRS.waiting, "Test563 Wait.md");
+    const pSomeday = join(DIRS.someday, "Test563 Someday.md");
+    const pDone = join(DIRS.completed, "Test563 Done.md");
+    const pCancel = join(DIRS.cancelled, "Test563 Cancel.md");
+    const pOrg = join(DIRS.orgs, "Test563 Org.md");
+    putPage(pActive, parsePage("title:: Test563 Active\n- TODO Step [[o/Test563 Org]]\n"));
+    putPage(pHold, parsePage("title:: Test563 Hold\nhold:: [[2099-05-01]]\n- TODO Step\n"));
+    putPage(pWait, parsePage("title:: Test563 Wait\n- WAIT Step\n"));
+    putPage(pSomeday, parsePage("title:: Test563 Someday\n"));
+    putPage(pDone, parsePage("title:: Test563 Done\n"));
+    putPage(pCancel, parsePage("title:: Test563 Cancel\n"));
+    putPage(pOrg, parsePage("title:: Test563 Org\n"));
+    try {
+      const box = el("div", {html: renderInline(
+        "[[1/Test563 Active]] [[1/Test563 Hold]] [[3/Test563 Wait]] [[2/Test563 Someday]] [[0/Test563 Done]] [[-/Test563 Cancel]]")});
+      const links = [...box.querySelectorAll(".wikilink.proj")];
+      eq(links.length, 6, "expected 6 project links");
+      ok(links[0].classList.contains("ps-1"), "Active link missing ps-1");
+      ok(links[1].classList.contains("ps-hold"), "On hold link missing ps-hold");
+      ok(links[2].classList.contains("ps-3"), "Waiting link missing ps-3");
+      ok(links[3].classList.contains("ps-2"), "Someday link missing ps-2");
+      ok(links[4].classList.contains("ps-0"), "Done link missing ps-0");
+      ok(links[5].classList.contains("ps-x"), "Cancelled link missing ps-x");
+      eq(links[0].textContent, "Test563 Active", "inline project textContent should stay clean without extra glyphs");
+      has(links[1].getAttribute("title") || "", "On hold", "On hold link tooltip should name its status");
+      const card = projectRow({space: V.space, path: pHold, _held: "2099-05-01", _all: true});
+      ok(card.classList.contains("ps-hold"), "held project card missing ps-hold");
+      const sf = statusFact(pActive, "1").pills();
+      has(sf[0].textContent, "▶", "Active status pill missing ▶ glyph");
+      clearMemo();
+      const bl = backlinksSection(pOrg);
+      const blBtn = bl && bl.querySelector(".bl-src");
+      ok(blBtn && blBtn.classList.contains("proj") && blBtn.classList.contains("ps-1"),
+        "Linked References project heading missing project status styling");
+    } finally {
+      for (const p of [pActive, pHold, pWait, pSomeday, pDone, pCancel, pOrg])
+        if (V.pages.has(p)) removePage(p);
+    }
+  });
+
+  test("#564 Linked References allows selecting and copying text without navigating away", async () => {
+    const path = scratchProject("copy refs", [["TODO", "First step"]]);
+    const ref = pageRef(path), day = journalPath("2026-06-07");
+    putPage(day, parsePage("- Call Sam about [[" + ref + "]] before Friday\n"));
+    clearMemo();
+    const hit = getPage(day).blocks[0];
+    const wasRefs = PREF.get("backlinks.open");
+    const refs = async () => { await settle(); for (let i = 0; i < 40 && !content().querySelector(".deferred-backlinks details"); i++) await new Promise(r => setTimeout(r, 50)); return content().querySelector(".deferred-backlinks"); };
+    try {
+      PREF.set("backlinks.open", "1");
+      openPage(path);
+      const box = await refs();
+      const txt = box.querySelector('.blk[data-id="' + hit.id + '"] .txt');
+      ok(txt, "linked reference text not found");
+      const md = new MouseEvent("mousedown", {bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 10});
+      txt.dispatchEvent(md);
+      ok(!md.defaultPrevented, "mousedown on Linked References prevented default text selection");
+      // Select text and click: must NOT navigate away from the current page.
+      const range = document.createRange();
+      range.selectNodeContents(txt);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const cl = new MouseEvent("click", {bubbles: true, cancelable: true, button: 0, clientX: 60, clientY: 10});
+      txt.dispatchEvent(cl);
+      await settle();
+      eq(state.pagePath, path, "selecting text in Linked References navigated away");
+      has(sel.toString(), "Call Sam", "selected text in Linked References was lost");
+      sel.removeAllRanges();
+    } finally {
+      PREF.set("backlinks.open", wasRefs == null ? "0" : wasRefs);
+      if (V.pages.has(day)) removePage(day);
+      if (V.pages.has(path)) removePage(path);
+      clearMemo(); go("today");
+    }
+  });
+
+  test("#566 holistic page header, Share menu, grouped ⋯ menu with Turn into Note, and Copy into page on Linked References", async () => {
+    const path = scratchProject("566 misplaced note", [["TODO", "Draft outline"]]);
+    const day = journalPath("2026-12-11");
+    const wasRefs = PREF.get("backlinks.open", null);
+    let noteDest = null;
+    try {
+      PREF.set("backlinks.open", "1");
+      if (!V.pages.has(day)) V.pages.set(day, {props: {}, blocks: [], raw: "", dirty: true});
+      const hit = newBlock({title: "Mentioned [[" + pageRef(path) + "]] in meeting"});
+      getPage(day).blocks.push(hit);
+      touch(day); clearMemo();
+      openPage(path); await settle();
+      // 1. Breadcrumb hides raw file path; title hover tooltip carries path.
+      ok(!content().querySelector(".pv-path"), "raw file path is not printed in breadcrumb");
+      has(content().querySelector(".ptitle").getAttribute("title") || "", path, "page title hover shows file path");
+      // 2. Page header has calm controls (Pin left, Pin right, Share, Plan, Focus, ⋯) without Explorer/Copy link/Mind map.
+      const acts = content().querySelector(".pagehead .acts");
+      ok(acts.querySelector(".sidepin"), "page header has Pin to sidebar");
+      ok(acts.querySelector(".panepin"), "page header has Pin to right pane");
+      ok(acts.querySelector(".sharebtn"), "page header has Share button");
+      ok(!/Explorer|Copy link|Mind map/.test(acts.textContent), "Explorer, Copy link, and Mind map are off the page header");
+      // 3. Share menu holds Copy link, Copy file path, Copy for AI, Export / share page.
+      acts.querySelector(".sharebtn").click(); await settle();
+      const sm = document.querySelector(".modal")?.textContent || "";
+      has(sm, "Copy link"); has(sm, "Copy file path"); has(sm, "Copy for AI"); has(sm, "Export / share page");
+      closeModal();
+      // 4. Linked References header offers Copy into page when uncopied refs exist.
+      const lrCopy = content().querySelector(".lr-copy");
+      ok(lrCopy, "Linked References header has Copy into page button");
+      lrCopy.click(); await settle();
+      ok(getPage(path).blocks.some(b => /Copied from linked references/.test(b.title)), "Copy into page copies linked refs onto page");
+      // 5. ⋯ menu has grouped sheet, live filter, Turn into Note/To-do/Responsibility, and no clutter.
+      openPageMenu(path); await settle();
+      const modalEl = document.querySelector(".modal");
+      ok(modalEl.querySelector(".pm-sheet"), "⋯ opens grouped two-column sheet");
+      const mt = modalEl.textContent || "";
+      has(mt, "Turn into"); has(mt, "Note"); has(mt, "To-do"); has(mt, "Responsibility");
+      has(mt, "Rename or move"); has(mt, "Mind map"); has(mt, "Show in Explorer");
+      ok(!/Where the folder is|Make private|Copy linked references here/.test(mt), "redundant items are gone from ⋯");
+      // Filter narrows visible items.
+      const flt = modalEl.querySelector(".pm-filter");
+      ok(flt, "⋯ menu has slim live filter");
+      flt.value = "mind map"; flt.dispatchEvent(new Event("input", {bubbles: true}));
+      const vis = [...modalEl.querySelectorAll(".pm-row, .pm-tile")].filter(n => n.style.display !== "none");
+      eq(vis.length, 1, "filter narrows to matching action");
+      has(vis[0].textContent, "Mind map");
+      flt.value = ""; flt.dispatchEvent(new Event("input", {bubbles: true}));
+      // Clicking Turn into → Note converts the project into a note page.
+      const noteTile = [...modalEl.querySelectorAll(".pm-tile")].find(b => trim(b.textContent) === "Note");
+      ok(noteTile, "Turn into Note tile exists");
+      noteTile.click(); await settle();
+      ok(!V.pages.has(path), "project moved out of active folder");
+      noteDest = [...V.pages.keys()].find(k => k.startsWith(DIRS.zettel + "/") && k.includes("566 misplaced note"));
+      ok(!!noteDest, "project became a note in Notes folder");
+      // 6. Side pane showing a project from ANOTHER area: ⋯ → Turn into Note must act in that page's area.
+      const otherSp = "Test566 Other";
+      LOADED.set(otherSp, {backend: V.backend, pages: new Map(), raw: new Map(), dirty: new Set(), removed: new Set(), space: otherSp});
+      Spaces.list.push({name: otherSp, kind: "memory", color: "#5294ff"});
+      const spPath = inSpace(otherSp, () => scratchProject("566 side area proj", [["TODO", "Note line"]]));
+      try {
+        previewPage(otherSp, spPath); await settle();
+        const moreBtn = $("#pagePane .pagehead .acts button[aria-label='More']");
+        ok(moreBtn, "side pane has ⋯ button");
+        moreBtn.click(); await settle();
+        const tile2 = [...document.querySelectorAll(".modal .pm-tile")].find(b => trim(b.textContent) === "Note");
+        ok(tile2, "side pane ⋯ shows Turn into Note for project in other area");
+        tile2.click(); await settle();
+        ok(!inSpace(otherSp, () => V.pages.has(spPath)), "side-pane project moved out of active folder in its own area");
+        const spDest = inSpace(otherSp, () => [...V.pages.keys()].find(k => k.startsWith(DIRS.zettel + "/") && k.includes("566 side area proj")));
+        ok(!!spDest, "side-pane project became a note in its own area");
+      } finally {
+        closeSidePage();
+        LOADED.delete(otherSp);
+        const si = Spaces.list.findIndex(s => s.name === otherSp);
+        if (si >= 0) Spaces.list.splice(si, 1);
+      }
+    } finally {
+      closeModal();
+      PREF.set("backlinks.open", wasRefs == null ? "0" : wasRefs);
+      if (V.pages.has(day)) removePage(day);
+      if (V.pages.has(path)) removePage(path);
+      if (noteDest && V.pages.has(noteDest)) removePage(noteDest);
+      clearMemo(); go("today");
+    }
   });
 
   /* ============================================================

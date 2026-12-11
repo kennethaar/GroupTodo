@@ -1,0 +1,62 @@
+/* The weekly review as one guided path (#508): the rail on every screen,
+   Step n of N, a step's own screen, the start page's parts and the finish. */
+.rrail{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 16px;margin:4px 0 6px}
+.rrail-ph{display:flex;flex-direction:column;gap:3px}
+.rrail-ph small{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}
+.rrail-ph.on small{color:var(--accent2)}
+.rrail-dots{display:flex;gap:4px}
+.rdot,.rfin{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);background:var(--bg2);
+  color:var(--fg2);font:600 11px/1 inherit;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.rdot svg,.rfin svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2}
+.rdot.done{background:var(--done);border-color:var(--done);color:#fff}
+.rdot.now,.rfin.now{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.rdot:hover,.rfin:hover{border-color:var(--accent)}
+.rdot:focus-visible,.rfin:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rwhere{font-size:13px;color:var(--fg2);margin:6px 0 10px}
+.rwhere b{color:var(--fg)}
+.rstepview .rstep-h{font-size:22px;margin:0 0 4px}
+.rstepview .rwhy{color:var(--fg2);margin:0 0 12px}
+.rstepview .rweeks{margin-top:10px}
+.rfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:18px;padding-top:12px;border-top:1px solid var(--border)}
+.rfoot.rgo-row{border-top:0;padding-top:0;margin:8px 0 14px}
+.rfoot-sp{flex:1}
+.rstart .rphase{border-top:1px solid var(--border);padding-top:6px;margin-top:10px}
+.rstart .rphase-h{font-size:13.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:6px 0 6px}
+.rstart .rphase-h .plain{text-transform:none;letter-spacing:0;font-weight:400;color:var(--fg2)}
+.rstart .rphase-h svg{width:12px;height:12px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:2.2}
+.rstart .rphase.done .rphase-h{color:var(--fg2)}
+.rstart .rphase-line{display:flex;flex-wrap:wrap;gap:2px 6px;padding:8px 12px;color:var(--fg2)}
+.rstart .rphase-line .textbtn{color:var(--fg2)}
+.rstart .rlists{margin:4px 0 0 18px}
+.rstart .rstep .rnum{color:var(--fg3);align-self:center}
+.rfinish .rsum{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.rfinish .rsum>div{flex:1 1 140px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:10px 12px;color:var(--fg2)}
+.rfinish .rsum b{display:block;font-size:20px;color:var(--fg)}
+#content>.rstrip .rrail{flex:1 1 100%;margin:0}
+#content>.rstrip .rwhere{margin:0}
+@media (max-width:820px){
+  .rfoot>.btn,.rfoot>.textbtn{min-height:44px}
+  .rfoot .rdone,.rfoot .rgo{flex:1 1 100%;justify-content:center;text-align:center}
+}
+@media (pointer:coarse){.rdot,.rfin{width:32px;height:32px}}
+/* Review projects: one project on a card (#508). */
+.rproj{padding:12px 14px}
+.rproj-up{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--fg2)}
+.rproj-up .parentline{margin:0}
+.rproj h3{margin:4px 0 8px;font-size:18px}
+.rproj h3 .textbtn{font:inherit;color:var(--fg);padding:0}
+.rproj-row{display:flex;gap:10px;padding:4px 0;border-top:1px solid var(--border)}
+.rproj-k{flex:0 0 96px;color:var(--fg2);font-size:13px}
+.rproj-ans{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.rproj-ans .btn kbd{margin-left:4px;color:inherit;border-color:currentColor;opacity:1;font-size:10.5px}
+.rproj-none{padding:12px 14px}
+/* Empty your head: one field, the lines written under it (#508). */
+.rdump>input{width:100%;font:inherit;font-size:15px;padding:9px 11px;border:1.5px solid var(--accent);border-radius:var(--radius-sm);
+  background:var(--bg);color:var(--fg)}
+.rdump .card{margin-top:8px}
+.rdump-where{font-size:13px;color:var(--fg2)}
+.rdump-think{margin-top:10px;font-size:13px}
+.rdump-think summary{cursor:pointer;color:var(--accent2)}
+.rdump-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}

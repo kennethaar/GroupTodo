@@ -57,7 +57,20 @@ function viewQuickActions(head) {
     edit: () => { CL.editing = r.block.id; render(); },
   };
   const heading = /^\d{4}-\d{2}-\d{2}$/.test(baseName(r.path)) ? dayLong(baseName(r.path)) : inS(r, () => pageTitle(r.path));
-  const out = inS(r, () => qcOutline(r.path, r.block, heading));
+  /* The pill in front of each to do in the box, as on the page: one seen to
+     be done already is ticked here, and leaves the questions; Undo puts it back. */
+  const tick = k => {
+    const done = k.state === "DONE", words = plainTitle(k.title || "");
+    return el("button", {class: "tick", type: "button", data: {state: k.state},
+      title: done ? "Not done after all" : "Done", "aria-label": (done ? "Not done after all: " : "Done: ") + words,
+      onclick: () => {
+        qkPush("a", [[r.space, r.path]], words, done ? "to do" : "done");
+        inS(r, () => setBlockState(r.path, k, done ? "TODO" : "DONE"));
+        clearMemo();
+        render();
+      }}, ...tickParts(k.state, k));
+  };
+  const out = inS(r, () => qcOutline(r.path, r.block, heading, tick));
   const missing = lacks(r);
   c.append(...[out,
     own ? el("p", {class: "aqask"}, "Is ", el("b", {translate: "no"}, "“" + capitalise(own) + "”"), " what you do?",

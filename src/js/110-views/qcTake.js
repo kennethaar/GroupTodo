@@ -4,6 +4,8 @@ function qcTake(what) {
   if (!r) return;
   CL.editing = null;
   if (what === "skip") { clSkip(r); return; }
+  // The line and every line under it as notes (#523).
+  if (what === "all") { if (CL.allAns) clAnswer(r, CL.allAns); return; }
   const ans = CL_ANSWERS.find(a => a.label === (what === "todo" ? "To do" : "Leave it as a note"));
   const up = what === "todo" && qcProjectUp(r.path, r.block);
   if (!up) { clAnswer(r, ans); return; }

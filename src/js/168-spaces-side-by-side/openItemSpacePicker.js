@@ -15,5 +15,11 @@ function openItemSpacePicker(ctx) {
       } catch (e) { notify("The transfer did not finish: " + e.message, "error"); }
     }}, sp.name));
   }
+  if (!ctx.id) {
+    body.append(el("button", {class: "pick", onclick: () => {
+      closeModal();
+      newSpacePrompt(sp => movePageToSpace(ctx.path, sp.name));
+    }}, "+ A new private area"));
+  }
   modal({title: "Move to another area", body, foot: [el("button", {class: "btn ghost", onclick: closeModal}, "Cancel")]});
 }

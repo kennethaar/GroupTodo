@@ -1,0 +1,65 @@
+/* ============================================================
+   PROJECT STATUS VISUALS (#563)
+   Tweaked Option C: always-terracotta project flag at the start,
+   soft semantic status cap at the end, unified hover across the
+   whole pill, and matching 4px status stripe on project cards.
+   ============================================================ */
+.ps-1{--ps:var(--todo)}
+.ps-3{--ps:var(--wait)}
+.ps-hold{--ps:var(--doing)}
+.ps-2{--ps:var(--fg3)}
+.ps-0{--ps:var(--done)}
+.ps-x{--ps:var(--cancel)}
+
+/* Inline project link: one unified pill (terracotta ⚑ left, status glyph right) */
+.wikilink.proj{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:0 0 0 6px;border-radius:999px;vertical-align:baseline;
+  color:var(--fg);font-weight:500;line-height:1.35;text-decoration:none;
+  background:var(--bg2);
+  border:1px solid color-mix(in srgb,var(--ps,var(--proj)) 30%,var(--border));
+  transition:background .12s,border-color .12s;
+}
+.wikilink.proj::before{
+  content:"\2691";color:var(--proj);font-size:.86em;line-height:1;flex:none;
+}
+.wikilink.proj::after{
+  content:"\25B6";display:inline-flex;align-items:center;justify-content:center;
+  margin-left:2px;padding:0 6px 0 5px;border-radius:0 999px 999px 0;
+  font-size:.76em;font-weight:700;line-height:1.35;color:var(--ps,var(--proj));
+  background:color-mix(in srgb,var(--ps,var(--proj)) 13%,transparent);
+}
+.wikilink.proj:hover{
+  text-decoration:none;
+  background:color-mix(in srgb,var(--ps,var(--proj)) 8%,var(--bg2));
+  border-color:color-mix(in srgb,var(--ps,var(--proj)) 55%,var(--border));
+}
+.wikilink.proj.ps-1::after{content:"\25B6"}
+.wikilink.proj.ps-3::after{content:"\25F7"}
+.wikilink.proj.ps-hold::after{content:"\23F8"}
+.wikilink.proj.ps-2{border-style:dashed;color:var(--fg2);background:transparent}
+.wikilink.proj.ps-2::before{opacity:.65}
+.wikilink.proj.ps-2::after{content:"\25CC";background:color-mix(in srgb,var(--fg3) 9%,transparent)}
+.wikilink.proj.ps-0{opacity:.88}
+.wikilink.proj.ps-0::after{content:"\2713"}
+.wikilink.proj.ps-x{opacity:.7;color:var(--fg3);text-decoration:line-through}
+.wikilink.proj.ps-x::before{color:var(--cancel);text-decoration:none}
+.wikilink.proj.ps-x::after{content:"\2715";text-decoration:none}
+
+/* Project cards: matching left accent stripe + terracotta project flag */
+.pcard.ps-1,.pcard.ps-3,.pcard.ps-hold,.pcard.ps-2,.pcard.ps-0,.pcard.ps-x{
+  border-left:4px solid var(--ps);
+}
+.pcard.ps-2{border-left-style:dashed;opacity:.9}
+.pcard.ps-0{opacity:.86}
+.pcard.ps-x{opacity:.68}
+.pcard.ps-x .t-title b{text-decoration:line-through;color:var(--fg3)}
+.pcard .t-title b::before{content:"\2691";color:var(--proj);margin-right:5px;font-weight:600}
+.pcard.ps-2 .t-title b::before{opacity:.65}
+.pcard.ps-x .t-title b::before{color:var(--cancel);display:inline-block;text-decoration:none}
+
+/* Status chips & page header pills */
+.chip.fst{color:var(--ps,var(--fg2));background:color-mix(in srgb,var(--ps,var(--fg3)) 13%,transparent);font-weight:600}
+.chip.fst.ps-2{border:1px dashed color-mix(in srgb,var(--fg3) 45%,transparent);background:transparent}
+.fpill.fst.shold{color:var(--doing);background:color-mix(in srgb,var(--doing) 13%,transparent);border-color:color-mix(in srgb,var(--doing) 30%,transparent)}
+.bl-src.wikilink.proj{text-transform:none;letter-spacing:0;font-size:13px}

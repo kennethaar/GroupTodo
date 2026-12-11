@@ -2,12 +2,13 @@
    responsibility's page when it has one, else on today's page. When other
    pages link to the project, you choose where those links go: to a plain
    page the todo links to (the project's lines kept on it), to the page the
-   todo now sits on, or nowhere. Ctrl-Z puts the project back. */
-function projectToTodo(path) {
+   todo now sits on, or nowhere. Ctrl-Z puts the project back. stay: true keeps
+   you where you are, as the weekly review does (#558). */
+function projectToTodo(path, {stay = false} = {}) {
   const page = getPage(path);
   if (!page) return;
   const linkers = new Set(backlinksTo(path).map(h => h.path).filter(p => p !== path));
-  if (!linkers.size) return projectToTodoAs(path, "here");
+  if (!linkers.size) return projectToTodoAs(path, "here", {stay});
   const area = areaOfProject(path);
   const homeName = area ? "the " + area + " page" : "today's page";
   const plain = join(PAGES, baseName(path) + ".md");
@@ -23,6 +24,6 @@ function projectToTodo(path) {
       el("p", {}, linkers.size + (linkers.size === 1 ? " page links" : " pages link") + " to this project. Where should those links point?"),
       ...radioChoices("todo-links", choices, how, v => { how = v; })),
     foot: [el("button", {class: "btn ghost", onclick: closeModal}, "Cancel"),
-           el("button", {class: "btn primary", onclick: () => { closeModal(); projectToTodoAs(path, how); }}, "Turn into a todo")],
+           el("button", {class: "btn primary", onclick: () => { closeModal(); projectToTodoAs(path, how, {stay}); }}, "Turn into a todo")],
   });
 }

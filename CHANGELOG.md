@@ -5,7 +5,7 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
-## 1.248.0 - 2026-12-11
+## 1.258.1 - 2026-12-11
 
 - A page: a recording in assets/ plays where you click it, as a time in a
   video's description does (#567). A line with [▶ 0:06](assets/x.ogg#t=6)
@@ -13,6 +13,219 @@ that breaks existing vaults. Newest first.
   the bottom of the screen. Another time in the same recording jumps there;
   the time playing is marked, and ✕ closes the player. A recording dropped on
   a line plays from the start instead of downloading.
+- Pages: fixed `⋯` menu (including Turn into → Note), Share menu, and
+  page header actions silently doing nothing when clicked on a page open
+  in the right side pane from another area (#566).
+
+## 1.258.0 - 2026-12-11
+
+- Pages: redesigned the page header and ⋯ menu — Pin to sidebar, Pin to
+  right pane, Share (Copy link, file path, Copy for AI, Export), Plan, and
+  Focus sit calmly on the page; the raw file path moves to a hover tooltip
+  on the title; the ⋯ menu is now a clean two-column grouped sheet with
+  live filter and "Turn into" tiles (including turning a project into a
+  note); "Copy into page" moves to the Linked References header (#566).
+
+## 1.257.10 - 2026-12-11
+
+- Weekly review: in Simple Review projects, an empty "What does done look
+  like?" box shows a clickable "Use project name" chip (or press Tab) that
+  fills in the project's title ready to edit or accept (#565).
+
+## 1.257.9 - 2026-12-11
+
+- Pages: text in Linked References (headings and lines) can be dragged to
+  select and copy without opening the source page, while a plain click
+  still opens it (#564).
+
+## 1.257.8 - 2026-12-11
+
+- Projects: Linked References shows project headings in their normal
+  casing with the project flag and status pill instead of uppercase
+  eyebrows (#563).
+
+## 1.257.7 - 2026-12-11
+
+- Projects: every project now shows a terracotta flag at the start and a
+  status glyph and colour at the end (▶ Active, ◷ Waiting, ⏸ On hold,
+  ◌ Someday with dashed border, ✓ Done, ✕ Cancelled with strikethrough)
+  across inline links, project cards, and page status pills (#563).
+
+## 1.257.6 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI shows how many projects
+  and next actions were detected under the answer box with a short Create
+  button, and offers an optional Match names toast when newly created
+  first-name people or lookalike organisations might match existing pages
+  (#562).
+
+## 1.257.5 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI starts every line with
+  `- ` (two spaces per indentation level) and wraps each project name as
+  `- [[1/<Project name>]]` (#561).
+
+## 1.257.4 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI supports multiple
+  projects in one prompt and answer, creating or updating each project
+  and linking all of them from the source line with a single Undo (#561).
+
+## 1.257.3 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI allows keeping next
+  actions that are already in the notes or explicitly stated (#560).
+
+## 1.257.2 - 2026-12-11
+
+- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden
+  from `contextList()` right away when their base context or folder
+  exists, and folded back into it on vault migration as well as full
+  folder reads (#559).
+
+## 1.257.1 - 2026-12-11
+
+- Contexts: context names are matched without regard to case, preferring
+  the existing context page over a task link in another case, so sensing
+  and links do not create duplicate files. Numbered copies left beside a
+  context page are folded back into it and removed (#559).
+- The line menu and toolbar: Plan it with an AI uses hyphen bullets with
+  two-space indentation inside a fenced code block, fixes stray asterisks
+  in its headings, and reads answers wrapped in prose around a fenced
+  code block (#560).
+
+## 1.257.0 - 2026-12-11
+
+- Weekly review › Clarify: in Simple, a line with lines under it has a
+  third answer, Notes, with the 3 under it (0). It leaves the line and
+  every line under it as notes in one go, as in All answers, and one
+  Undo takes them all back. On a phone it sits under the other two (#523).
+
+## 1.256.1 - 2026-12-11
+
+- Weekly review › Clarify: a line you answered is never asked again. A
+  note stays a plain line, and its answer was kept on the device for
+  that week only, so on Monday, or in a new copy of the app, every note
+  of the last two weeks came back. The answer is now kept on the day
+  page itself, out of sight, and goes with the folder. At the first
+  start after the update, what this device kept is written there too (#95).
+
+## 1.256.0 - 2026-12-11
+
+- Weekly review › Actions: in Simple, each to do in the page around the
+  action has its TODO pill, as on the page. Seen one that is done
+  already? Click its pill: it is done and leaves the questions. Undo
+  puts it back (#532).
+
+## 1.255.1 - 2026-12-11
+
+- Weekly review › Steps: the steps you ticked come back after an update,
+  in a new copy of the app or on another device. They are read from the
+  Weekly review lines in your Journal when this device has none, so the
+  review goes on where you were instead of at step 1.
+
+## 1.255.0 - 2026-12-11
+
+- Weekly review › Steps: a project card in Review projects has Not a
+  project? (N) beside Skip this one. It turns the project into what it
+  really is: just a note, one todo, or part of a responsibility. The
+  review stays on the next card, and Undo puts a note back.
+
+## 1.254.3 - 2026-12-11
+
+- Weekly review › Clarify: editing a line on a Simple card offers
+  people, projects, organisations, @ contexts and dates as you type, as
+  on the line itself, and links a known name when you keep it. The same
+  in Review actions and Review projects.
+
+## 1.254.2 - 2026-12-11
+
+- Weekly review › Clarify: the weekly review list its routine puts on a
+  day page, CLEAR, CURRENT and CREATIVE with their steps and no line
+  naming the list, is not asked about either, nor the Weekly review line
+  the review keeps its ticks under.
+
+## 1.254.1 - 2026-12-11
+
+- Weekly review › Clarify: a checklist the app put on a day page, such
+  as the weekly review routine, is not asked about line by line, nor are
+  its steps. Tick them where they are.
+
+## 1.254.0 - 2026-12-10
+
+- Waiting for › List: a to do that starts with a person you know, such
+  as "Sam send the budget", is a waiting for on them as soon as you
+  leave the line, with Undo in the message. Review actions does the
+  same with the ones already written, and reads the verb after the name.
+
+## 1.253.2 - 2026-12-10
+
+- Weekly review › Actions: a line that starts with a verb of two
+  letters, such as Norwegian "be" (ask) or "se", is asked about that
+  word and can teach it as a verb, in Simple and All answers. Short
+  words that are never verbs, such as "on" or "om", are not asked about.
+
+## 1.253.1 - 2026-12-10
+
+- Weekly review › Steps: the start page no longer repeats the action
+  lists. Actions with no verb, no context or no home are what the cards
+  of Review next actions ask, and its row counts them. The birthdays of
+  the next four weeks are on Look ahead, on Quick each on its own week.
+  The nudges for loose, verb-less and stuck lead to their step.
+
+## 1.253.0 - 2026-12-10
+
+- Weekly review › Steps: a substep can have lines of its own, such as
+  one per chat app under Texts and chat apps. The + on its row adds one;
+  they are ticked under it, the substep says how many are done and ticks
+  itself when all are (#539).
+
+## 1.252.1 - 2026-12-10
+
+- Weekly review › Clarify: the help for the All answers | Simple switch
+  speaks only of the mode you are in, in plain words: Simple asks one
+  question at a time, shows where the line comes from, and E edits it
+  (#508).
+
+## 1.252.0 - 2026-12-10
+
+- Weekly review › Steps: Empty your head is a write box on the step itself,
+  with a plain instruction: one thing per line, don't sort yet. Each line
+  goes under a Mind dump bullet in today's Journal, and Clarify to zero asks
+  about it in the same review. Stuck? Think of… holds a few prompts (#508).
+
+## 1.251.0 - 2026-12-10
+
+- Weekly review › Steps: Someday/Maybe and on hold shows one project at a
+  time on the step itself and asks one question: is it time to start it?
+  Start it now, Not yet or Let it go (A, Enter, X); on hold also Hold
+  until. Two at a time is a link away. The start page no longer lists
+  someday/maybe a second time (#508).
+
+## 1.250.0 - 2026-12-10
+
+- Weekly review › Steps: Review projects shows one active project at a time
+  on the step itself: its outcome, next action and progress, with Keep
+  going, On hold, Someday and Done (Enter, H, S, D). Each answer marks it
+  reviewed. The start page's lists of stuck projects, projects without an
+  outcome and projects not reviewed lately are gone: the card asks all
+  three (#508).
+
+## 1.249.0 - 2026-12-10
+
+- Weekly review › Steps: Chase waiting for shows what you are owed on the
+  step itself, never asked and oldest first, with Ask now and Got it. The
+  start page no longer lists waiting for a second time (#508).
+
+## 1.248.0 - 2026-12-10
+
+- Weekly review › Steps: the review is one path, one step at a time, in
+  David Allen's order: collect papers, empty your inboxes, empty your head,
+  clarify; next actions, look back, look ahead, waiting for, projects,
+  checklists; someday/maybe and on hold, new ideas. A rail on every screen
+  shows where you are and goes to any step. Done · next names the next step.
+  No tabs. A step done away from the app has its own screen; Finish shows
+  what got done and the steps you skipped (#508).
 
 ## 1.247.2 - 2026-12-10
 

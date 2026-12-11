@@ -8,6 +8,7 @@ function viewActSolitaire() {
   // The catch-up's mini review: its head, and the passes it still needs, then its summary (#516 follow-up).
   if (CU_RUN && CU_RUN.phase === "done") return cuSummary();
   const head = CU_RUN ? cuRunHead("Step 2 of 2: sort the to-dos") : vhead("Review actions", null, viewSeg("review"));
+  if (!CU_RUN) waitLeadPeople();
   if (!CU_RUN && simpleOn("actions.quick")) return viewQuickActions(head);
   const vis = visibleSpaces().join("|");
   const pass = solPassNo(), P = ACT_PASSES[pass];

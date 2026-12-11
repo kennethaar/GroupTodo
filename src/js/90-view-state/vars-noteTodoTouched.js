@@ -21,11 +21,16 @@ const SUBS = {
   pages:   [["list", "List"], ["board", "Board"], ["mindmap", "Mind map"], ["graph", "Graph"], ["tree", "Hierarchy"]],
   book:     [["chapters", "Chapters"], ["read", "Read"], ["plot", "Plot"], ["timeline", "Timeline"], ["cast", "Cast"], ["relations", "Relations"], ["revise", "Revise"]],
   // In the order of the steps they are done in: clarify, then actions, then projects.
-  review:   [["steps", "Steps"], ["days", "Clarify"], ["actions", "Actions"], ["projects", "Projects"], ["reflect", "Reflect"]],
+  /* The review is one guided path (#508): no tabs. These are its screens:
+     the start page, a step's own screen, the card decks and the finish. */
+  review:   [["steps", "Steps"], ["days", "Clarify"], ["actions", "Actions"], ["projects", "Projects"], ["reflect", "Reflect"],
+             ["step", "Step"], ["finish", "Finish"]],
 };
 const subOk = (view, sub) => !!(SUBS[view] || []).find(s => s[0] === sub);
 const defaultSub = view => {
   if (!SUBS[view]) return null;
+  // The review always opens on its start page: a screen picked once with the old tabs is not where you are now (#508).
+  if (view === "review") return "steps";
   const kept = PREF.get("sub." + view);
   return subOk(view, kept) ? kept : SUBS[view][0][0];
 };

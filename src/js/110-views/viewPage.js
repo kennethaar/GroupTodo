@@ -16,21 +16,23 @@ function viewPage() {
     badge.title = "Lives in the " + space + " area. Click to move it to another (Alt+S)";
     badge.onclick = () => openItemSpacePicker({space, path});
   }
-  c.append(el("div", {class: "pcrumbs"}, badge,
-    el("span", {}, tracker ? "Tracker" : PAGE_KIND_ONE[kind] || "Page"), el("span", {class: "pv-path"}, path)));
+  const kindLabel = tracker ? "Tracker"
+    : code && PROJ_STATUS_META[projectVisualState(path)] ? PROJ_STATUS_META[projectVisualState(path)].label + " project"
+    : PAGE_KIND_ONE[kind] || "Page";
+  c.append(el("div", {class: "pcrumbs"}, badge, el("span", {}, kindLabel)));
   // A tracker is renamed on every line it is on, so its page's name goes with Rename below.
   const named = !isJournalPath(path) && !tracker;
   const titleEl = el("h1", {
     class: "ptitle", contenteditable: named ? "true" : "false", spellcheck: "true",
-    title: named ? "Click to rename" : "",
+    title: named ? "Click to rename · " + path : path,
     onkeydown: e => {
       if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
       else if (e.key === "Escape") { e.preventDefault(); e.target.textContent = pageTitle(path); e.target.blur(); }
     },
     onblur: e => {
       const next = trim(e.target.textContent);
-      if (next && next !== pageTitle(path)) renamePage(path, next);
-      else e.target.textContent = pageTitle(path);
+      if (next && next !== inSpace(space, () => pageTitle(path))) inSpace(space, () => renamePage(path, next));
+      else e.target.textContent = inSpace(space, () => pageTitle(path));
     },
   }, pageTitle(path));
   // A tracker's folder has no page of its own: up from it is the Trackers view.
@@ -38,25 +40,26 @@ function viewPage() {
       el("span", {class: "pl", role: "link", tabindex: "0", onclick: () => go("trackers"),
         onkeydown: e => { if (e.key === "Enter") go("trackers"); }}, "Trackers"))
     : parentLine(V.space, path) || "");
-  // The pane's 📌 on the full page too; drawn in the pane, its own bar has it.
-  const space = V.space, pinned = isSidePinned(space, path);
+  // Holistic page header (#566): Plan, Pin left (sidebar), Pin right, Share, Focus, ⋯.
+  const space = V.space, pinned = isSidePinned(space, path), sidePinned = isPinned(path);
+  const leftLabel = sidePinned ? "Unpin from the sidebar" : "Pin to the sidebar (left)";
   const pinLabel = pinned ? "Unpin from the right" : "Pin to the right: it stays while you move about";
+  const hdrIc = d => el("span", {html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"}).firstChild;
   c.append(el("div", {class: "pagehead"}, icon ? el("span", {class: "picon"}, icon) : null, titleEl,
     el("div", {class: "acts"},
-      SIDE_DRAWING ? null : el("button", {class: "btn sm ghost panepin" + (pinned ? " on" : ""), title: pinLabel,
-        "aria-label": pinLabel, "aria-pressed": String(pinned),
-        onclick: () => pinned ? unpinSide() : pinToSide(space, path)}, svgIcon(ICON_PIN)),
-      el("button", {class: "btn sm ghost", title: "A link you can paste into chat or email",
-        onclick: () => copyLinkTo(deepLink(path), pageTitle(path))}, "Copy link"),
-      el("button", {class: "btn sm ghost", title: "Show the file in Explorer: copies a line for Win+R",
-        onclick: () => revealInExplorer(path)}, "Explorer"),
       code && !SIDE_DRAWING ? el("button", {class: "btn sm ghost npmbtn", title: "Natural planning: why, outcome, ideas, next actions (w n)",
         onclick: () => npmOpen(space, path)}, svgIcon(ICON_SPARKLE), " " + npmLabel(space, path)[0]) : null,
-      isJournalPath(path) ? null : el("button", {class: "btn sm ghost",
-        onclick: () => go("pages", {sub: "mindmap", graphFocus: (V.space || "") + "\u0000" + path})}, "Mind map"),
+      el("button", {class: "btn sm ghost sidepin" + (sidePinned ? " on" : ""), title: leftLabel,
+        "aria-label": leftLabel, "aria-pressed": String(sidePinned),
+        onclick: () => inSpace(space, () => togglePin(path))}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')),
+      SIDE_DRAWING ? null : el("button", {class: "btn sm ghost panepin" + (pinned ? " on" : ""), title: pinLabel,
+        "aria-label": pinLabel, "aria-pressed": String(pinned),
+        onclick: () => pinned ? unpinSide() : pinToSide(space, path)}, hdrIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>')),
+      el("button", {class: "btn sm ghost sharebtn", title: "Copy link, file path, AI prompt, or share page",
+        onclick: () => openShareMenu(path, space)}, hdrIc('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'), " Share"),
       putsBack(path) && getPage(path).blocks.length ? el("button", {class: "btn sm ghost", title: "What was refiled here, to put back",
-        onclick: () => openPutBack(path)}, "Put back") : null,
-      el("button", {class: "btn sm ghost", title: "More", "aria-label": "More", onclick: () => openPageMenu(path)}, "⋯"),
+        onclick: () => inSpace(space, () => openPutBack(path))}, "Put back") : null,
+      el("button", {class: "btn sm ghost", title: "More", "aria-label": "More", onclick: () => openPageMenu(path, space)}, "⋯"),
       // Focus stands in the top right corner (#323); a chapter has it in its own bar.
       SIDE_DRAWING ? null : presentButton(path),
       SIDE_DRAWING || isChapterPage(path) ? null : focusButton("page", "btn sm ghost"))));

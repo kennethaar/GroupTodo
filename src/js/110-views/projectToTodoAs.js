@@ -1,4 +1,4 @@
-function projectToTodoAs(path, how) {
+function projectToTodoAs(path, how, {stay = false} = {}) {
   const page = getPage(path);
   if (!page) return;
   const code = statusDirOf(path), area = areaOfProject(path), title = pageTitle(path);
@@ -29,7 +29,7 @@ function projectToTodoAs(path, how) {
     deletePageWithUndo(path);
   }
   clearMemo();
-  openPage(home);
-  focusBlock(b.id);
+  if (stay) render();
+  else { openPage(home); focusBlock(b.id); }
   notify("“" + pageTitle(home) + "” now has " + title + " as a todo." + (how === "page" ? "" : " Ctrl-Z brings the project back."));
 }

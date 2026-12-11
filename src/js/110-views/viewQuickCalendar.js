@@ -104,6 +104,7 @@ function viewQuickCalendar() {
     parts.push(input, el("p", {class: "pqthen"}, "Enter adds it as a to do. Esc goes back."));
     requestAnimationFrame(() => input.focus());
   } else {
+    if (it.kind === "ahead") parts.push(reviewBirthdays(it.week));
     parts.push(el("div", {class: "qcdock"},
       qkBig(QK_KEYS.c[1], "Nothing", it.kind === "back" ? "next meeting" : "next week", () => QK_VIEW.c.take("n")),
       qkBig(QK_KEYS.c[0], "A to do", "type it, Enter", () => QK_VIEW.c.take("t"), true)));

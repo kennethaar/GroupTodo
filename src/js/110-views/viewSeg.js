@@ -1,6 +1,8 @@
 /* The readings of a view, as one segmented control at the end of the heading. */
 /* On a phone the same readings are one dropdown, "List ▾", beside the title. */
 function viewSeg(view) {
+  // The weekly review has no tabs: one path, with its rail on every screen (#508).
+  if (view === "review") return null;
   const cur = subNow();
   const subs = SUBS[view].filter(([k]) => k === cur || subShown(view, k));
   /* The weekly review is a reading of Projects that has screens of its own:

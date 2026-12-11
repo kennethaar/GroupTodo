@@ -8,7 +8,7 @@ function daysToClarify() {
     const now = day === today;
     if (now && !caught.size) return false;
     let any = false;
-    walkBlocks(page.blocks, b => { if (!any && dayCandidate(b) && (!now || caught.has(clKey(p, b)))) any = true; });
+    walkBlocks(page.blocks, b => { if (isChecklistRun(b)) return false; if (!any && dayCandidate(b) && (!now || caught.has(clKey(p, b)))) any = true; });
     return any;
   }).sort((a, b) => baseName(a).localeCompare(baseName(b))));
 }

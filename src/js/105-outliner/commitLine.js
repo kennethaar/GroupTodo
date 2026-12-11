@@ -39,7 +39,14 @@ function commitLine(txt, path, b) {
     if (w) offerKeepWords([{block: b, w, keys: applyWhen(b, w)}], path);
     if (dueDate(b)) warnDueConflict(path, b);
   }
-  if (byVerb) notify("A to do: it starts with a verb.", "info", {label: "Keep as note", run: () => {
+  /* A to do that starts with a person is theirs: a waiting for on them
+     (#557). Only when the person is new on the line, so an Undo stays. */
+  const lead = b.state === "TODO" && !(wasTask && leadPerson(before)) ? leadPerson(b.title) : null;
+  if (lead) {
+    b.state = "WAIT";
+    notify("Waiting for " + lead.name + ".", "info", {label: "Undo", run: () => { setBlockState(path, b, "TODO"); render(); }});
+  }
+  if (byVerb && !lead) notify("A to do: it starts with a verb.", "info", {label: "Keep as note", run: () => {
     setBlockState(path, b, null); render();
   }});
   dropUnlinkedAssignee(b, before);
