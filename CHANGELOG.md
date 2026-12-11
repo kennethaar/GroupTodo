@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.6 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI shows how many projects
+  and next actions were detected under the answer box with a short Create
+  button, and offers an optional Match names toast when newly created
+  first-name people or lookalike organisations might match existing pages
+  (#562).
+
 ## 1.257.5 - 2026-12-11
 
 - The line menu and toolbar: Plan it with an AI starts every line with

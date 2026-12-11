@@ -84,5 +84,6 @@ function applyPlanAnswer(src, raw) {
       notify("“" + title + "” was completed.", "warn", {label: "Reopen it", run: () => inSpace(space, () => setProjectStatus(d.target, "1"))});
     }
   }
+  planOfferNameMatch(space, created);
   return true;
 }

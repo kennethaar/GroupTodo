@@ -1228,6 +1228,9 @@ js/90-view-state/parsePlanAnswer.js
 js/90-view-state/planFixLine.js
 js/90-view-state/planFindProject.js
 js/90-view-state/planActionBlock.js
+js/90-view-state/planNameMatches.js
+js/90-view-state/openPlanNameMatch.js
+js/90-view-state/planOfferNameMatch.js
 js/90-view-state/applyPlanAnswer.js
 js/90-view-state/vars-PLAN_DRAFT.js
 js/90-view-state/openPlanWithAI.js

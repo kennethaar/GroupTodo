@@ -18933,6 +18933,64 @@ var GTD_TEST = (() => {
     }
   });
 
+  test("#562 Plan with AI shows live count with short Create button and optional toast for first-name people and lookalike orgs", async () => {
+    const existingP = join(DIRS.people, "Sam West.md");
+    const existingO = join(DIRS.orgs, "Acme AS.md");
+    const newP = join(DIRS.people, "Sam.md");
+    const newO = join(DIRS.orgs, "Acme.md");
+    const uniqueO = join(DIRS.orgs, "Zeta.md");
+    const proj = join(DIRS.active, "Review vendor contract.md");
+    const srcPath = scratchProject("name match src", [[null, "Check contract with Sam at Acme and Zeta"]]);
+    const srcId = getPage(srcPath).blocks[0].id;
+    putPage(existingP, pageTemplateFor("p", "Sam West"));
+    putPage(existingO, pageTemplateFor("o", "Acme AS"));
+    const reply = [
+      "```markdown",
+      "- [[1/Review vendor contract]]",
+      "  - Stakeholders (Person or customers): [[p/Sam]], [[o/Acme]], [[o/Zeta]]",
+      "  - Purpose (Why & What standards): Confirm renewal terms.",
+      "  - Vision (Wild success & all details done): Contract signed.",
+      "  - Decide (Next physical, visible action with everything needed in one go):",
+      "    - TODO Call [[p/Sam]] at [[o/Acme]] about renewal [[c/Phone]]",
+      "```",
+    ].join("\n");
+    try {
+      openPlanWithAI({space: V.space, path: srcPath, ids: [srcId], text: "Check contract with Sam at Acme and Zeta"});
+      await settle();
+      const ta = [...document.querySelectorAll(".scrim .modal textarea")].find(x => !x.readOnly);
+      ta.value = reply;
+      ta.dispatchEvent(new Event("input", {bubbles: true}));
+      await settle();
+      has(document.querySelector(".scrim .modal")?.textContent || "", "1 project and 1 next action detected",
+        "dialog did not show live detected count");
+      const btn = document.querySelector(".scrim .modal .btn.primary");
+      eq(trim(btn?.textContent || ""), "Create", "primary button should be short 'Create'");
+      btn.click();
+      await settle();
+      const matchBtn = [...document.querySelectorAll("#toasts button")].find(b => /Match names/i.test(b.textContent));
+      ok(matchBtn, "optional 'Match names' toast was not shown");
+      matchBtn.click();
+      await settle();
+      const modalText = document.querySelector(".scrim .modal")?.textContent || "";
+      has(modalText, "Sam West", "existing first-name person candidate not shown");
+      has(modalText, "Acme AS", "existing lookalike org candidate not shown");
+      ok(!modalText.includes("Zeta"), "unrelated new org Zeta should not be flagged");
+      const pick = label => [...document.querySelectorAll(".scrim .modal button")].find(b => trim(b.textContent) === label);
+      pick("Sam West").click();
+      pick("Acme AS").click();
+      pick("Apply").click();
+      await settle();
+      ok(!getPage(newP), "first-name person page Sam was not merged");
+      ok(!getPage(newO), "lookalike org page Acme was not merged");
+      has(serializePage(getPage(proj)), "[[p/Sam West]]", "project links were not rewritten to Sam West");
+      has(serializePage(getPage(proj)), "[[o/Acme AS]]", "project links were not rewritten to Acme AS");
+    } finally {
+      closeModal();
+      for (const p of [proj, newP, newO, uniqueO, existingP, existingO, srcPath])
+        if (V.pages.has(p)) removePage(p);
+    }
+  });
+
   /* ============================================================
      The runner
      ============================================================ */
