@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.254.0 - 2026-12-10
+
+- Waiting for › List: a to do that starts with a person you know, such
+  as "Sam send the budget", is a waiting for on them as soon as you
+  leave the line, with Undo in the message. Review actions does the
+  same with the ones already written, and reads the verb after the name.
+
 ## 1.253.2 - 2026-12-10
 
 - Weekly review › Actions: a line that starts with a verb of two

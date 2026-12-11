@@ -12375,6 +12375,34 @@ var GTD_TEST = (() => {
       suggestClose(); document.activeElement?.blur?.(); V.pages.delete(path); clearMemo();
     }
   });
+  test("#557 a to do that starts with a person is a waiting for on them, with Undo, and its verb is the word after the name", async () => {
+    // The verb is the word after the name, linked or not, with or without a colon.
+    ok(startsWithVerb("[[p/Lars Haugen]] send the budget"), "a linked name hides the verb");
+    ok(startsWithVerb("Lars Haugen: send the budget"), "a name and a colon hide the verb");
+    ok(!startsWithVerb("[[p/Lars Haugen]] the budget"), "no verb after the name passes");
+    // Typed: the line waits on them at once, and Undo makes it a to do again.
+    const day = journalPath("2020-01-07"), said = [], was = window.notify;
+    const line = text => { const b = newBlock({title: ""}); putPage(day, {props: {}, blocks: [b]}); commitLine(el("div", {}, text), day, b); return b; };
+    window.notify = (m, l, act) => { said.push([m, act]); };
+    const proj = scratchProject("557 room", [["TODO", "[[p/Lars Haugen]] book the room"], ["TODO", "Book the hall"]]);
+    try {
+      const a = line("TODO Lars Haugen send the budget");
+      eq(a.state, "WAIT", "a to do that starts with a person is not waiting on them");
+      eq(assigneeOf(a, getPage(day)), "Lars Haugen", "not waiting on the person it names");
+      const toast = said.find(([m, act]) => /Lars Haugen/.test(m) && act);
+      ok(toast && /undo/i.test(toast[1].label), "no toast with Undo: " + JSON.stringify(said.map(s => s[0])));
+      toast[1].run();
+      eq(a.state, "TODO", "Undo did not make it a to do again");
+      eq(line("TODO Book the hall with Lars Haugen").state, "TODO", "a person later in the line made it waiting");
+      // In Review actions: one already written is waiting when the cards open, and is not dealt.
+      said.length = 0;
+      go("review", {sub: "actions"}); await settle();
+      const [room, hall] = getPage(proj).blocks;
+      eq([room.state, hall.state], ["WAIT", "TODO"], "Review actions did not make the line with a person waiting");
+      ok(!actDeck().some(r => r.block === room), "a waiting for is still dealt as an action");
+      ok(said.some(([m, act]) => /waiting/i.test(m) && act && /undo/i.test(act.label)), "Review actions said nothing, or gave no Undo");
+    } finally { window.notify = was; V.pages.delete(day); removePage(proj); clearMemo(); go("today"); }
+  });
   test("#455 a known person and a colon opening a line offers Add wait and link, which makes it waiting on them", async () => {
     const path = join(PAGES, "Test455 wait.md");
     putPage(path, parsePage("- Oskar: send the budget\n- Call Oskar: today\n- WAIT Oskar: the report\n"));

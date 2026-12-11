@@ -423,6 +423,7 @@ js/40-verbs/vars-VERB_LOOKUP.js
 js/40-verbs/scanVerbs.js
 js/40-verbs/scanVerbPage.js
 js/40-verbs/withoutMarks.js
+js/40-verbs/leadPerson.js
 js/40-verbs/startsWithVerb.js
 js/40-verbs/verbList.js
 js/45-org-import/orgToPage.js
@@ -2484,6 +2485,8 @@ js/110-views/qkBig.js
 js/110-views/viewQuickActions.js
 js/110-views/viewQuickProjects.js
 js/110-views/viewQuickCalendar.js
+js/110-views/vars-LEAD_WAIT_KEPT.js
+js/110-views/waitLeadPeople.js
 js/110-views/viewActSolitaire.js
 js/110-views/vars-ACT_COL.js
 js/110-views/actHomeTable.js

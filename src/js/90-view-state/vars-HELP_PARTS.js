@@ -239,6 +239,7 @@ const HELP = {
       ["?.chip.said", "A reply: who said it, and when."],
       ["?.duepill", "When it is due. Red is late."]],
     more: [
+      "A to do that starts with a person, such as Sam send the budget, is waiting for Sam as soon as you leave the line. Undo in the message keeps it a to do. Review actions does the same with the ones already written. A one-word name that is also a verb counts only before a colon.",
       "The message you send has a tracking ID on each line. It is kept out of the text you edit and added when it goes.",
       "Change the message and Update the task text with my edits appears. Leave it ticked and the task says the same.","Write a waiting task as [[p/Person]]: the question. The link files it under them, and the ask sends only the question.",
       "A project waits by itself when all its actions wait on someone. It reads Waiting for (auto).",
@@ -870,6 +871,7 @@ const HELP = {
     keys: [["7–9", "Aim at a box"], ["Enter", "Take it"], ["Enter or →, A or ←", "Simple: the likeliest, or another"], ["Space", "Simple: skip the action"]],
     legend: [[".solpasses", "The passes and how many each has."], [".solcard", "The action."], [".solopt", "An answer."]],
     more: ["Chores on track are left out. One missed for 2 rounds comes up: change how often, or let it go.",
+      "In a line that starts with a person, the verb is the word after the name. Such a to do is waiting for them before the cards are dealt.",
       "Verb › All shows the line's own words. Press one, and it counts as a verb from now on. Type a verb the list does not have, and + Add puts it first in the line.",
       "The step that comes first goes under the one that waits for it. They can all go at once is written on the project page, so it is not asked again. + N more steps deals the waiting ones too, in Still to do only. A step with open steps under it waits, even set to Doing.",
       "Done already throws confetti. Every tenth one this week is a big burst. With Celebration: off on the review page, it is quiet.",
