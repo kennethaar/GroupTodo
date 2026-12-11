@@ -829,7 +829,7 @@ const HELP = {
       ["Simple, where it starts, asks only: to do, or a note? Two to-dos under one line make it a project.", "?.clmode"]],
     keys: [["1–9", "Aim at an answer, laid out like a numpad"], ["5", "The line; again skips it"], ["0", "All under it as notes"],
       ["Enter", "Take it"], ["Backspace", "Undo the last answer"],
-      ["T or →, N or ←", "Simple: to do, or a note"], ["Space", "Simple: skip the line"], ["E", "Simple: edit the line"]],
+      ["T or →, N or ←", "Simple: to do, or a note"], ["Space", "Simple: skip the line"], ["E", "Simple: edit the line, with names offered as on the line itself"]],
     legend: [["?.clmode button[aria-pressed=\"true\"]:last-child", "Simple: one question at a time. You see where the line comes from, and E edits it.", {only: true}],
       ["?.clmode button[aria-pressed=\"true\"]:first-child", "All answers: every choice at once, each with its key.", {only: true}], ["?.cllast", "What the last answer did. Undo that takes it back, then the one before."],
       ["?.clcard", "The line, and the day it is from. A table shows as a table."],

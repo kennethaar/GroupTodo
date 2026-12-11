@@ -2,6 +2,7 @@
 function qcEdit(path, b, text) {
   CL.editing = null;
   const t = trim(text || "");
-  if (t && t !== b.title) { b.title = t; createLinkedPages(t); touch(path); }
+  // A known name typed in full is linked, as on the line itself.
+  if (t && t !== b.title) { b.title = linkKnownNames(t, b.title); createLinkedPages(b.title); touch(path); }
   render();
 }

@@ -13830,6 +13830,16 @@ var GTD_TEST = (() => {
         input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
         eq(meet.children[0].children[0].title, "Two quotes from Havbris", "Enter keeps the new words");
         eq(here(), "Two quotes from Havbris", "the line is still asked");
+        // The same help as on the line itself: a person offered as you type, Enter takes them, Enter again keeps it (#523 follow-up).
+        content().querySelector(".qchere").click(); await settle();
+        const edit = content().querySelector(".qcedit");
+        edit.focus(); edit.value = "Two quotes from Lars Hau"; edit.setSelectionRange(edit.value.length, edit.value.length);
+        edit.dispatchEvent(new Event("input", {bubbles: true})); await settle();
+        ok(SUGGEST && SUGGEST.host === edit && SUGGEST.rows.some(r => r.ref === "p/Lars Haugen"), "no person offered in the card's edit box");
+        edit.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+        ok(content().querySelector(".qcedit"), "Enter on an offered person closed the edit instead of taking them");
+        content().querySelector(".qcedit").dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+        has(meet.children[0].children[0].title, "[[p/Lars Haugen", "the person picked is not linked");
         press(" "); await settle();
         eq(here(), "Plan the party", "Space skips");
         press("ArrowRight"); await settle();

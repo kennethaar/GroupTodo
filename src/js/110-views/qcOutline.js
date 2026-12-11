@@ -8,7 +8,11 @@ function qcOutline(path, b, heading = null) {
       const input = el("input", {class: "qcedit", value: b.title || "", "aria-label": "The line's words"});
       let done = false;
       const end = keep => { if (done) return; done = true; if (keep) qcEdit(path, b, input.value); else { CL.editing = null; render(); } };
+      /* The same help as on the line itself: people, projects, orgs, @ and
+         dates offered as you type; the key that takes one does not save (#523). */
+      attachSuggest(input, {dates: true});
       input.addEventListener("keydown", e => {
+        if (suggestKey(e)) { e.stopPropagation(); return; }
         if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); end(true); }
         else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(false); }
       });

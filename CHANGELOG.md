@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.254.3 - 2026-12-11
+
+- Weekly review › Clarify: editing a line on a Simple card offers
+  people, projects, organisations, @ contexts and dates as you type, as
+  on the line itself, and links a known name when you keep it. The same
+  in Review actions and Review projects.
+
 ## 1.254.2 - 2026-12-11
 
 - Weekly review › Clarify: the weekly review list its routine puts on a
