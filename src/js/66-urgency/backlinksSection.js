@@ -30,8 +30,11 @@ function backlinksSection(path) {
     const subtree = el("div", {class: "backlink-subtree"}, backlinkWithTrail(h, hideDone));
     subtree.addEventListener("mousedown", e => { if (onWords(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
     subtree.addEventListener("click", e => { if (onWords(e)) open(e); }, true);
+    const isProj = !isHorizonPage(h.path) && !!statusDirOf(h.path);
+    const pm = isProj ? (PROJ_STATUS_META[projectVisualState(h.path)] || PROJ_STATUS_META["1"]) : null;
     card.append(el("div", {class: "backlink-entry"},
-      el("button", {class: "bl-src", title: "Open " + title + " at this line", onmousedown: keep, onclick: open},
+      el("button", {class: "bl-src" + (pm ? " wikilink proj " + pm.cls : ""),
+        title: "Open " + title + (pm ? " \u00B7 " + pm.label : "") + " at this line", onmousedown: keep, onclick: open},
         el("span", {class: "bl-warn"}, "Editing: \""), title, el("span", {class: "bl-open"}, "\" · Open")),
       subtree
     ));

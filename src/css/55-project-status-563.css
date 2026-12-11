@@ -62,3 +62,4 @@
 .chip.fst{color:var(--ps,var(--fg2));background:color-mix(in srgb,var(--ps,var(--fg3)) 13%,transparent);font-weight:600}
 .chip.fst.ps-2{border:1px dashed color-mix(in srgb,var(--fg3) 45%,transparent);background:transparent}
 .fpill.fst.shold{color:var(--doing);background:color-mix(in srgb,var(--doing) 13%,transparent);border-color:color-mix(in srgb,var(--doing) 30%,transparent)}
+.bl-src.wikilink.proj{text-transform:none;letter-spacing:0;font-size:13px}

@@ -18998,12 +18998,14 @@ var GTD_TEST = (() => {
     const pSomeday = join(DIRS.someday, "Test563 Someday.md");
     const pDone = join(DIRS.completed, "Test563 Done.md");
     const pCancel = join(DIRS.cancelled, "Test563 Cancel.md");
-    putPage(pActive, parsePage("title:: Test563 Active\n- TODO Step\n"));
+    const pOrg = join(DIRS.orgs, "Test563 Org.md");
+    putPage(pActive, parsePage("title:: Test563 Active\n- TODO Step [[o/Test563 Org]]\n"));
     putPage(pHold, parsePage("title:: Test563 Hold\nhold:: [[2099-05-01]]\n- TODO Step\n"));
     putPage(pWait, parsePage("title:: Test563 Wait\n- WAIT Step\n"));
     putPage(pSomeday, parsePage("title:: Test563 Someday\n"));
     putPage(pDone, parsePage("title:: Test563 Done\n"));
     putPage(pCancel, parsePage("title:: Test563 Cancel\n"));
+    putPage(pOrg, parsePage("title:: Test563 Org\n"));
     try {
       const box = el("div", {html: renderInline(
         "[[1/Test563 Active]] [[1/Test563 Hold]] [[3/Test563 Wait]] [[2/Test563 Someday]] [[0/Test563 Done]] [[-/Test563 Cancel]]")});
@@ -19021,8 +19023,13 @@ var GTD_TEST = (() => {
       ok(card.classList.contains("ps-hold"), "held project card missing ps-hold");
       const sf = statusFact(pActive, "1").pills();
       has(sf[0].textContent, "▶", "Active status pill missing ▶ glyph");
+      clearMemo();
+      const bl = backlinksSection(pOrg);
+      const blBtn = bl && bl.querySelector(".bl-src");
+      ok(blBtn && blBtn.classList.contains("proj") && blBtn.classList.contains("ps-1"),
+        "Linked References project heading missing project status styling");
     } finally {
-      for (const p of [pActive, pHold, pWait, pSomeday, pDone, pCancel])
+      for (const p of [pActive, pHold, pWait, pSomeday, pDone, pCancel, pOrg])
         if (V.pages.has(p)) removePage(p);
     }
   });

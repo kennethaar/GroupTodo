@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.8 - 2026-12-11
+
+- Projects: Linked References shows project headings in their normal
+  casing with the project flag and status pill instead of uppercase
+  eyebrows (#563).
+
 ## 1.257.7 - 2026-12-11
 
 - Projects: every project now shows a terracotta flag at the start and a
