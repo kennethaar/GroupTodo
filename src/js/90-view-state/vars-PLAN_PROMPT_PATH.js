@@ -14,7 +14,7 @@
    the list of everything you are working on.
    ============================================================ */
 const PLAN_PROMPT_PATH = join(PROMPT_DIR, "GTD project.md");
-const PLAN_PROMPT_DEFAULT = `You are a GTD master trainer helping {name}. Turn the text at the bottom into a GTD project plan with exactly ONE next action. "{name}", "I" or "me" in the text is the user; {name} is never a stakeholder. Write in the same language as the text.
+const PLAN_PROMPT_DEFAULT = `You are a GTD master trainer helping {name}. Turn the text at the bottom into a GTD project plan with exactly ONE next action unless one is already in the notes or otherwise explicitly stated. "{name}", "I" or "me" in the text is the user; {name} is never a stakeholder. Write in the same language as the text.
 
 {project}
 

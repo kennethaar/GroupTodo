@@ -5,6 +5,11 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.3 - 2026-12-11
+
+- The line menu and toolbar: Plan it with an AI allows keeping next
+  actions that are already in the notes or explicitly stated (#560).
+
 ## 1.257.2 - 2026-12-11
 
 - Contexts: numbered duplicate contexts (such as `home (1)`) are hidden
