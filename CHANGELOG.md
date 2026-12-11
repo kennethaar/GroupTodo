@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.257.10 - 2026-12-11
+
+- Weekly review: in Simple Review projects, an empty "What does done look
+  like?" box shows a clickable "Use project name" chip (or press Tab) that
+  fills in the project's title ready to edit or accept (#565).
+
 ## 1.257.9 - 2026-12-11
 
 - Pages: text in Linked References (headings and lines) can be dragged to

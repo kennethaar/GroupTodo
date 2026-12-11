@@ -51,7 +51,22 @@ function viewQuickProjects() {
   const parts = [out];
   if (asking) {
     const input = el("input", {class: "pqfield", value: outcome || "", "aria-label": "What does done look like?"});
+    // Start from the project name when the box is empty (#565).
+    const useChip = el("button", {type: "button", class: "pquse"}, "Use project name ", el("kbd", {}, "Tab"));
+    const syncChip = () => { useChip.hidden = input.value.length > 0; };
+    const fillFromName = () => {
+      input.value = name;
+      syncChip();
+      input.focus();
+      input.setSelectionRange(name.length, name.length);
+    };
+    syncChip();
+    useChip.onclick = fillFromName;
+    input.addEventListener("input", syncChip);
     input.addEventListener("keydown", e => {
+      if (e.key === "Tab" && !input.value && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault(); e.stopPropagation(); fillFromName(); return;
+      }
       if (e.key === "Escape" && outcome) { e.preventDefault(); e.stopPropagation(); QK.p.editing = null; render(); return; }
       if (e.key !== "Enter") return;
       e.preventDefault(); e.stopPropagation();
@@ -66,7 +81,7 @@ function viewQuickProjects() {
       render();
     });
     parts.push(el("label", {class: "aqask pqask"}, el("b", {}, "What does done look like?"), input),
-      el("p", {class: "pqthen"}, "Enter, then: Someday or Active"));
+      el("div", {class: "pqbar"}, useChip, el("p", {class: "pqthen"}, "Enter, then: Someday or Active")));
     requestAnimationFrame(() => input.focus());
   } else {
     parts.push(el("p", {class: "aqask"}, "Done when: ", el("b", {translate: "no"}, outcome), " ",

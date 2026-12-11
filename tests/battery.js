@@ -3988,6 +3988,49 @@ var GTD_TEST = (() => {
       clearMemo();
     }
   });
+  test("#565 Review projects Quick: Use project name chip and Tab fill the empty outcome box for editing", async () => {
+    const was = PREF.get("projects.quick", ""), wasNew = PREF.get("clarify.newproj", "");
+    const path = scratchProject("565 repaint hallway", [["TODO", "Buy primer"]]);
+    const name = pageTitle(path);
+    try {
+      PREF.set("projects.quick", "1");
+      PREF.set("clarify.newproj", JSON.stringify([path]));
+      go("review", {sub: "projects"}); await settle();
+      const c = content();
+      const input = c.querySelector(".pqfield");
+      const chip = c.querySelector(".pquse");
+      ok(input && chip, "Use project name chip is shown when outcome is empty");
+      has(chip.textContent, "Use project name", "chip names what it does");
+      eq(trim(chip.querySelector("kbd")?.textContent || ""), "Tab", "chip hints Tab");
+      ok(!chip.hidden, "chip is visible while input is empty");
+      // Tab while empty fills project name, places caret at end, and hides chip
+      const tabEmpty = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+      input.dispatchEvent(tabEmpty);
+      ok(tabEmpty.defaultPrevented, "Tab on empty input is handled instead of moving focus");
+      eq(input.value, name, "Tab fills input with project name");
+      eq(input.selectionStart, name.length, "caret starts at end of project name");
+      eq(input.selectionEnd, name.length, "caret ends at end of project name");
+      ok(chip.hidden, "chip hides once input has text");
+      // Tab while non-empty does not hijack focus
+      const tabFilled = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
+      input.dispatchEvent(tabFilled);
+      ok(!tabFilled.defaultPrevented, "Tab moves focus normally once input has text");
+      // Clearing input brings the chip back; clicking it fills and lets you edit + Enter
+      input.value = "";
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+      ok(!chip.hidden, "chip returns when input is cleared");
+      chip.click();
+      eq(input.value, name, "clicking chip fills project name");
+      ok(chip.hidden, "chip hides after click");
+      input.value += " in warm white";
+      input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
+      eq(outcomeOf(path), name + " in warm white", "edited outcome saves on Enter");
+    } finally {
+      PREF.set("projects.quick", was); PREF.set("clarify.newproj", wasNew);
+      if (V.pages.has(path)) removePage(path);
+      clearMemo();
+    }
+  });
   test("#522 Review actions: the page on the right is at the card's line, marked, as in Clarify", async () => {
     const lines = Array.from({length: 40}, (_, i) => ["TODO", "Call supplier " + i]);
     const path = scratchProject("side line", lines);
