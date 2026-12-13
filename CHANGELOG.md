@@ -5,6 +5,10 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.259.1 - 2026-12-13
+
+- Getting started: What's new shows Use as an app as a short animation (#568).
+
 ## 1.259.0 - 2026-12-13
 
 - Getting started: Use as an app gives GroupToDo its own window and icon.
