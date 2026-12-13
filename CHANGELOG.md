@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.259.0 - 2026-12-13
+
+- Getting started: Use as an app gives GroupToDo its own window and icon.
+  Press Install or open in the Getting started list, or in Settings ›
+  GroupToDo. If it is already installed, the browser offers to open it. It
+  shows in Edge and Chrome 158 or later on a computer, when GroupToDo was
+  opened from a web address (#568).
+- Getting started: the list is no longer cut off by the sidebar, so Go, Show
+  and Open are in sight (#540).
+
 ## 1.258.1 - 2026-12-11
 
 - A page: a recording in assets/ plays where you click it, as a time in a

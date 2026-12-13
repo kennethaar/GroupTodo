@@ -8928,6 +8928,72 @@ var GTD_TEST = (() => {
       closeModals(); go("today");
     }
   });
+  /* #568 Use as an app: an optional row under the import in Getting started,
+     and a row in Settings. Only where the browser can install this page: from
+     a web address, with navigator.install, outside the installed window. The
+     browser opens the app instead when it is already there. Cancelling is not
+     an error. */
+  test("#568 Install or open: offered only where it can work, cancel is silent, a failure names the browser's menu", async () => {
+    const keys = ["gs", "gs.import", "gs.install"], was = keys.map(k => PREF.get(k, ""));
+    const served = CAP.served, mm = window.matchMedia, own = Object.getOwnPropertyDescriptor(navigator, "install");
+    let asked = 0, answer = async () => ({}), mode = "browser";
+    const offer = fn => Object.defineProperty(navigator, "install", {configurable: true, value: fn});
+    const row = () => $("#gsPanel")?.querySelector('.gsit[data-k="install"]');
+    const setting = () => [...content().querySelectorAll(".srow")].find(r => /Use as an app/.test(r.textContent));
+    const button = r => [...r.querySelectorAll("button")].find(b => b.textContent === "Install or open");
+    const show = async () => { GS_OPEN = true; go("checklists"); GS_OPEN = true; render(); await settle(); };
+    const said = () => [...$("#toasts").children].map(t => t.textContent).join("\n");
+    try {
+      keys.forEach(k => PREF.set(k, "")); PREF.set("gs", "1");
+      window.matchMedia = q => /display-mode/.test(q) ? {matches: q.includes("display-mode: " + mode + ")")} : mm.call(window, q);
+      const fn = () => { asked++; return answer(); };
+      // Each thing missing on its own hides both rows.
+      for (const [why, isServed, can, m] of [["a downloaded file", false, fn, "browser"], ["no navigator.install", true, undefined, "browser"],
+          ["the installed window", true, fn, "standalone"], ["the installed window, title bar hidden", true, fn, "window-controls-overlay"]]) {
+        CAP.served = isServed; offer(can); mode = m;
+        await show();
+        ok($("#gsPanel"), "the checklist is not open");
+        ok(!row() && !setting(), "offered in " + why);
+      }
+      CAP.served = true; offer(fn); mode = "browser";
+      await show();
+      ok(row() && setting(), "not offered where it can work");
+      eq(row().previousElementSibling.dataset.k, "import", "not under the import");
+      has(row().textContent, "optional");
+      has($("#gsLaunch").textContent, " of 10", "installing is counted");
+      // The list is wider than the sidebar: its buttons are still in sight.
+      const inSight = b => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; };
+      ok(inSight(button(row())), "the sidebar cuts the button off");
+      ok(inSight($("#gsPanel .gshead button")), "the sidebar cuts Close off");
+      // Cancelled: nothing said, the button stays.
+      $("#toasts").replaceChildren();
+      answer = async () => { throw new DOMException("", "AbortError"); };
+      button(row()).click(); await settle();
+      eq(asked, 1, "the button did not ask the browser");
+      eq(said(), "", "cancelling said something");
+      ok(button(row()), "the button went after a cancel");
+      // Failed: one line that names the way round.
+      answer = async () => { throw new DOMException("", "DataError"); };
+      button(setting()).click(); await settle();
+      has(said(), "browser's menu");
+      ok(button(row()) && button(setting()), "a button went after a failure");
+      // Done: ticked in the list; Settings still opens it.
+      answer = async () => ({});
+      button(row()).click(); await settle();
+      ok(row().classList.contains("ok") && !button(row()), "not ticked after installing");
+      ok(button(setting()), "Settings no longer opens it");
+      // Not now: the cross puts the row away for good.
+      PREF.set("gs.install", ""); await show();
+      row().querySelector('button[aria-label="Not now"]').click(); await settle();
+      ok(!row(), "the crossed-off row stayed");
+    } finally {
+      window.matchMedia = mm; CAP.served = served;
+      if (own) Object.defineProperty(navigator, "install", own); else delete navigator.install;
+      keys.forEach((k, i) => PREF.set(k, was[i]));
+      $("#toasts").replaceChildren(); GS_OPEN = false;
+      go("today"); await settle();
+    }
+  });
   /* #540 Lines inside lines: each rule card shows on its page once that
      page's own job is done, so one thing talks at a time. It waits for
      ▶ Play; watching ticks it (Tab ticks by doing). Got it closes it, and

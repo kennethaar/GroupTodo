@@ -6,6 +6,7 @@
                already onboarded, #356 #457)
      gs.<k>    "1" done
      gs.import "1" brought in, "x" nothing to bring (optional, not counted)
+     gs.install "1" installed or opened, "x" not now (the same, #568)
      gs.rc.<k> "1" that rule's card closed with Got it
    ============================================================ */
 const GS_JOBS = [

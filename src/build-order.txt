@@ -3063,6 +3063,8 @@ js/142-onboarding/gsTickedHere.js
 js/142-onboarding/gsDraw.js
 js/142-onboarding/gsUnderTitle.js
 js/142-onboarding/gsLaunchDraw.js
+js/142-onboarding/canInstallApp.js
+js/142-onboarding/installApp.js
 js/142-onboarding/gsPanel.js
 js/142-onboarding/gsRuleCard.js
 js/142-onboarding/gsFolderBar.js

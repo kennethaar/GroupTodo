@@ -19,7 +19,7 @@ Process unfiled notes and review what is next, late, delegated, or stuck
 Share work without moving it to a SaaS platform
 
 Your data stays in plain Markdown files on your device.
-**[Try GroupToDo](https://kennethaar.github.io/GroupTodo)** in Chrome or Edge, or download `grouptodo.html` and double-click it.
+**[Try GroupToDo](https://kennethaar.github.io/GroupTodo)** in Chrome or Edge, or download `grouptodo.html` and double-click it. Once it is open, you can install it as an app from Getting started or Settings.
 
 ---
 

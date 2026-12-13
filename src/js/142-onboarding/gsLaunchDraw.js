@@ -16,5 +16,7 @@ function gsLaunchDraw() {
     onclick: () => { GS_OPEN = !GS_OPEN; gsLaunchDraw(); }},
     el("span", {class: "gsltxt"}, el("b", {}, "Getting started"), " · " + got + " of " + all.length),
     el("span", {class: "pbar", "aria-hidden": "true"}, el("i", {style: "width:" + Math.round(100 * got / all.length) + "%"})));
-  box.replaceChildren(...(GS_OPEN ? [gsPanel()] : []), launch);
+  const panel = GS_OPEN ? gsPanel() : null;
+  box.replaceChildren(...(panel ? [panel] : []), launch);
+  if (panel) panel.style.bottom = Math.round(innerHeight - launch.getBoundingClientRect().top + 6) + "px";
 }

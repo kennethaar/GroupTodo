@@ -89,6 +89,9 @@ function vaultSettingsParts() {
   const placesRow = settingsRow("Saved places", null, btn("Manage", () => { closeModal(); openSenseSetup(); }));
 
   /* GroupToDo */
+  const appRow = canInstallApp()
+    ? settingsRow(hinted("Use as an app", "Its own window and icon, from " + location.host), null, btn("Install or open", installApp))
+    : null;
   const langs = langNames(), curLang = PREF.get("lang", "") || LANG_BASE;
   const langRow = settingsRow("Language", null,
     settingsSelect("Language", [...langs.map(n => [n, n]), ["\u0000more", "More languages…"]], curLang, v => {
@@ -144,7 +147,7 @@ function vaultSettingsParts() {
     you: settingsGroup("You", [profileRow, hoursRow]),
     prefs: settingsGroup("Preferences", [clockRow, choreRow, linksRow, askRow, senseRow, placesRow]),
     area: areaSettingsSection(),
-    app: settingsGroup("GroupToDo", [langRow, zoneRow, ...updateRows, newsRow, importRow]),
+    app: settingsGroup("GroupToDo", [appRow, langRow, zoneRow, ...updateRows, newsRow, importRow]),
     danger: settingsGroup(null, [settingsRow("Start afresh", null,
       el("button", {class: "btn sm danger", onclick: () => openStartAfreshDialog()}, "Start afresh…"))], "danger"),
   };
