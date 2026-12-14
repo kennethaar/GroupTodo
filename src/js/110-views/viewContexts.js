@@ -48,7 +48,7 @@ function viewContexts() {
      with the rows above and below. */
   const facts = (n, row) => {
     const here = acts.filter(a => inContext(a, n));
-    const late = here.filter(a => a.due && a.due < todayISO()).length;
+    const late = here.filter(a => isLate(a.block)).length;
     const rounds = here.map(freshnessOf).filter(Boolean);
     const fresh = freshScore(here);
     const gap = row ? el("span", {}) : null;

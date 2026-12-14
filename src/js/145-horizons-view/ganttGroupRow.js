@@ -13,8 +13,7 @@ function ganttGroupRow(row, pct) {
     render();
   };
 
-  const barEl = el("span", {class: ganttBarClass(row.openN ? "TODO" : "DONE",
-                                                 row.late ? "0000-00-00" : row.end) +
+  const barEl = el("span", {class: ganttBarClass(row.openN ? "TODO" : "DONE", row.late) +
                              (movable ? " movable" : "") + (g.trouble ? " clash" : ""),
     data: {proj: g.project ? g.path : ""},
     style: "left:" + left + "%;width:" + Math.max(0.6, right - left) + "%",

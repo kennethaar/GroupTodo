@@ -18,8 +18,8 @@ function handoverData(path, {includeRefs = false, strip = false} = {}) {
         done.push({text: words(b.title), date, who: who(closedBy(b))});
         history.push({date, what: "Done: " + words(b.title), who: who(closedBy(b))});
       } else if (OPEN_STATES[b.state]) {
-        const due = dueDate(b) || "";
-        open.push({depth, text: words(b.title), state: b.state, due, late: !!due && due < today,
+        const late = isLate(b), due = (late ? lateDay(b) : dueDate(b)) || "";
+        open.push({depth, text: words(b.title), state: b.state, due, late,
           context: blockContext(b) || "", assigned: linkWords(blockProp(b, "assigned") || ""),
           leaf: !hasOpenDescendant(b)});
       }

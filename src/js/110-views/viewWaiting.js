@@ -16,7 +16,7 @@ function viewWaiting() {
   const due = stakeholdersDue();
   if (due.length) c.append(stakeDueCard(due));
   const all = waitingRows().concat(mentionRows());
-  const late = a => !!(a.due && a.due < todayISO());
+  const late = a => isLate(a.block);
   /* What to show is one choice (#372): everything, what is late, what was
      never asked, or one stage of a task type such as Ordered. */
   const stageOf = a => (a.block && stageLabel(a.block)) || "";

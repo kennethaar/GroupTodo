@@ -32,7 +32,7 @@ function peopleRows() {
     }
     for (const r of rows.values()) {
       r.open = openActionsOf(r.name);
-      r.late = r.open.filter(a => a.due && a.due < todayISO()).length;
+      r.late = r.open.filter(a => isLate(a.block)).length;
       r.owes = r.me ? 0 : owing.get(slugPerson(r.name)) || 0;
       r.seen = r.me ? "here now" : (r.member ? (lastSeenOf(r.name) ? "last seen " + lastSeenOf(r.name) : "not seen yet") : "outside the area");
     }

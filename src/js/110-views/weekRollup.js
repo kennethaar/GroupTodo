@@ -11,7 +11,7 @@ function weekRollup(id) {
       if (start) put(start, {a, kind: "start"});
       // Waited for past its day is still waiting: that is for the review to chase.
       const w = dueWhen(a.block), wait = a.state === "WAIT";
-      const late = open && !wait && end < today ? dateDiffDays(end, today) : 0;
+      const late = open && !wait && end < today && isLate(a.block) ? dateDiffDays(end, today) : 0;
       put(end, {a, time: w && w.day === end ? w.time : null, late, kind: wait ? "wait" : late ? "late" : "due"});
     };
     myOpen().forEach(place);

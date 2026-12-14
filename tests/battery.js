@@ -11227,6 +11227,89 @@ var GTD_TEST = (() => {
     openPage(path); await settle();
     check(content().querySelector(".props .duepill"), "on the page");
   });
+  test("#569 late is a missed Due, follow-up or repeat; a start date, a step's too, never is", () => {
+    const path = scratchProject("569 late", []), page = getPage(path);
+    const add = (title, props, state = "TODO") => { const b = stampAuthor(newBlock({state, title, props})); page.blocks.push(b); return b; };
+    const on = n => "[[" + shiftISO(T(), n) + "]]";
+    const want = [
+      [add("Start only", {SCHEDULED: on(-3)}), null],
+      [add("Due only", {DEADLINE: on(-3)}), -3],
+      [add("Start passed, due ahead", {SCHEDULED: on(-3), DEADLINE: on(2)}), null],
+      [add("Both passed", {SCHEDULED: on(-5), DEADLINE: on(-2)}), -2],
+      [add("Due missed, start ahead", {SCHEDULED: on(3), DEADLINE: on(-1)}), -1],
+      [add("Follow up passed", {SCHEDULED: on(-2)}, "WAIT"), -2],
+      [add("Chore passed", {SCHEDULED: on(-2), repeat: "weekly"}), -2],
+      [add("Due today", {DEADLINE: on(0)}), null],
+    ];
+    const over = add("Parent with a start", {SCHEDULED: on(-4)}), missed = add("Parent with a due", {DEADLINE: on(-4)});
+    for (const [up, title] of [[over, "Step of a start"], [missed, "Step of a due"]]) up.children.push(stampAuthor(newBlock({state: "TODO", title})));
+    touch(path); clearMemo();
+    try {
+      const row = t => leafActions().find(a => a.path === path && a.block.title === t);
+      for (const [b, n] of [...want, [over.children[0], null], [missed.children[0], -4]]) {
+        eq(isLate(b), n != null, b.title);
+        if (n != null) eq(lateDay(b), shiftISO(T(), n), b.title + ": the day missed");
+        eq(row(b.title).group === "LATE", n != null, b.title + ": its group");
+      }
+      const late = projectSummary(V.space, path, T()).lines.filter(l => l.label === "late").map(l => l.text);
+      ok(late.includes("Due only") && !late.includes("Start only"), "the update says late: " + late);
+      ok(!handoverData(path).stands.some(s => s.label === "Late" && s.text === "Start only"), "the handover calls a start late");
+      const past = unfinishedPast().find(x => x.a.block === want[0][0]);
+      ok(past, "the review's look back lost it");
+      ok(!past.late && !weekItem(past).querySelector(".late"), "the look back calls it late");
+    } finally { removePage(path); clearMemo(); }
+  });
+  test("#569 in the Journal a started task stands under Started earlier, with a quiet since, and turns nothing red", async () => {
+    const was = new Map([...V.pages].map(([p, page]) => [p, structuredClone(page)]));
+    const path = join(STATUS_DIRS["1"], "started-569.md"), on = n => "[[" + shiftISO(T(), n) + "]]";
+    const draw = async rows => {
+      V.pages.clear(); V.pages.set(path, projectTemplateLines("started-569", "1"));
+      getPage(path).blocks = rows.map(([title, props]) => stampAuthor(newBlock({state: "TODO", title, props})));
+      clearMemo(); PREF.set("today.tab", "due"); go("today", {sub: null, todayDay: null}); renderNav(); await settle();
+    };
+    const order = () => [...content().querySelectorAll(".tpanel .task .t-title, .tpanel .startedhead")].map(n => n.textContent.trim());
+    const row = t => [...content().querySelectorAll(".tpanel .task")].find(r => r.textContent.includes(t));
+    const weekday = n => parseISO(shiftISO(T(), n)).toLocaleDateString(appLocale(), {weekday: "short"});
+    const hot = () => document.querySelector('[data-nav="today"] .hot, [data-nav="today"].hot');
+    try {
+      await draw([["Sweep the yard", {SCHEDULED: on(-3)}], ["Paint the gate", {SCHEDULED: on(-9)}],
+        ["Order the gravel", {SCHEDULED: on(-2), DEADLINE: on(3)}]]);
+      eq(order(), ["Started earlier", "Paint the gate", "Sweep the yard", "Order the gravel"], "only started");
+      const tab = content().querySelector(".ttab-due");
+      has(tab.textContent, "Today & Late");
+      ok(!tab.classList.contains("late") && !tab.querySelector(".tlate"), "the tab is red");
+      ok(!content().querySelector(".jmorebtn.late, .tpanel .chip.late"), "something in the Journal is red");
+      ok(!hot(), "the sidebar is red");
+      const pill = t => row(t).querySelector(".duepill");
+      eq(pill("Sweep the yard").textContent.trim(), "since " + weekday(-3));
+      eq(pill("Paint the gate").textContent.trim(), "since " + parseISO(shiftISO(T(), -9)).toLocaleDateString(appLocale(), {day: "numeric", month: "short"}), "over a week ago");
+      eq(pill("Order the gravel").textContent.trim(), "Due " + weekday(3), "what it runs up against");
+      ok(/^Started /.test(pill("Sweep the yard").title), "on hover: " + pill("Sweep the yard").title);
+      await draw([["Sweep the yard", {SCHEDULED: on(-3)}], ["Fix the hinge", {DEADLINE: on(0)}], ["Start the hedge", {SCHEDULED: on(0)}],
+        ["Return the ladder", {DEADLINE: on(-1), SCHEDULED: on(4)}]]);
+      eq(order(), ["Return the ladder", "Fix the hinge", "Start the hedge", "Started earlier", "Sweep the yard"], "late, today, then started");
+      has(content().querySelector(".ttab-due .tlate").textContent, "1 late");
+      await draw([["Fix the hinge", {DEADLINE: on(0)}]]);
+      ok(!content().querySelector(".startedhead"), "a heading over nothing");
+    } finally {
+      V.pages.clear();
+      for (const [p, page] of was) { V.pages.set(p, page); V.removed.delete(p); }
+      clearMemo(); render();
+    }
+  });
+  test("#569 a new day picked on a Due pill moves the Due date and keeps the start", async () => {
+    const path = scratchProject("569 pill", [["TODO", "Order the paving"]]), b = getPage(path).blocks[0];
+    b.props.SCHEDULED = "[[" + shiftISO(T(), -2) + "]]"; b.props.DEADLINE = "[[" + shiftISO(T(), 3) + "]]";
+    touch(path); clearMemo();
+    try {
+      openDueChipMenu({path, block: b, space: V.space, due: dueDate(b)}, document.body);
+      const day = document.querySelector('.whenpop input[type="date"]');
+      eq(day.value, shiftISO(T(), 3), "the menu opens on the day the pill says");
+      day.value = shiftISO(T(), 5);
+      [...document.querySelectorAll(".modal .btn.primary")].find(x => x.textContent === "Save").click();
+      eq([dateIn(blockProp(b, "SCHEDULED")), dateIn(blockProp(b, "DEADLINE"))], [shiftISO(T(), -2), shiftISO(T(), 5)]);
+    } finally { closeAll(); removePage(path); clearMemo(); }
+  });
   test("#160 the Due tab pairs open with done, before and after a tick, and lists what is done today (#459)", async () => {
     const {path, blocks} = await journalDue([["TODO", "Finish the first thing"], ["TODO", "Finish the second thing"]]);
     const tab = () => content().querySelector(".ttab-due");
@@ -13166,7 +13249,7 @@ var GTD_TEST = (() => {
   test("#222 on a phone the Due tab is one line, and still pairs done with open", async () => {
     await journalDue([["TODO", "Send the late thing"]], shiftISO(T(), -1));
     const tab = content().querySelector(".ttab-due");
-    has(tab.querySelector(".tshort").textContent, "Due");
+    has(tab.querySelector(".tshort").textContent, "Today");
     const {f, d} = await phoneJournal();
     try {
       const t = d.querySelector(".ttab-due");

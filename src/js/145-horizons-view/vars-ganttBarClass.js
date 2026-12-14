@@ -1,5 +1,5 @@
-const ganttBarClass = (stateKey, end) =>
-  "gbar " + (OPEN_STATES[stateKey] && end < todayISO() ? "late" : stateKey);
+const ganttBarClass = (stateKey, late) =>
+  "gbar " + (OPEN_STATES[stateKey] && late ? "late" : stateKey);
 
 /* ---------- the drag ----------
    One pointer handler for both kinds of row. It never writes while the pointer

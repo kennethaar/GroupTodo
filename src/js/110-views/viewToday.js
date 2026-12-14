@@ -5,8 +5,14 @@ function viewToday() {
   const who = state.todayWho && !samePerson(state.todayWho, me) && !isMe(state.todayWho) ? state.todayWho : "";
   const nm = who ? firstNameOf(who) + "'s" : "Your";
   const acts = who ? openActionsOf(who) : myOpen();
-  const now = acts.filter(a => a.due && a.due <= today).sort((x, y) => x.due.localeCompare(y.due));
-  const week = acts.filter(a => a.due && a.due > today && a.due <= shiftISO(today, 7))
+  /* Late first, then today's, then what started on an earlier day and is not
+     due yet: on the list until it is done or moved, and never late (#569). */
+  const missed = a => { const d = lateDay(a.block); return d && d <= today ? d : null; };
+  const startedBefore = a => a.due < today && !missed(a);
+  const keyOf = a => (startedBefore(a) ? "1" : "0") + (missed(a) || a.due);
+  const now = acts.filter(dayCome).sort((x, y) => keyOf(x).localeCompare(keyOf(y)));
+  const lateN = now.filter(a => isLate(a.block)).length;
+  const week = acts.filter(a => a.due && !dayCome(a) && a.due > today && a.due <= shiftISO(today, 7))
     .sort((x, y) => x.due.localeCompare(y.due));
   const spaces = who ? [Spaces.active] : visibleSpaces().filter(n => LOADED.has(n));
   /* The journals can show another day; what is due stays about today. */
@@ -62,7 +68,13 @@ function viewToday() {
      are working down, and the row to open them again (#160). */
   const doneNow = who ? [] : doneToday().filter(a => a.due && a.due <= today);
   const dueCard = (open, done, empty) => {
-    const card = taskCard(open, empty, DUEROW);
+    const from = open.findIndex(startedBefore);
+    const card = pagedCard(open, (a, i) => {
+      if (i !== from) return taskRow(a, DUEROW);
+      const both = document.createDocumentFragment();
+      both.append(el("h3", {class: "startedhead"}, "Started earlier"), taskRow(a, DUEROW));
+      return both;
+    }, empty);
     if (!done.length) return card;
     const shown = PREF.get("today.done", "") === "1";
     card.append(el("button", {class: "donetoday", "aria-expanded": String(shown),
@@ -107,8 +119,8 @@ function viewToday() {
        const path = dayPath(sp);
        return trkNode(sp, path, [factSpaces.length > 1 ? spaceBadge(sp) : null, dayTrackersBlock(path, {add: sp === trkHome})]);
      })), sheetsToday(day))} : null,
-    now.length || doneNow.length ? {id: "due", title: "Due Today & Late", short: "Due", late: now.some(a => a.due < today), count: now.length,
-     done: doneNow.length, lateN: now.filter(a => a.due < today).length,
+    now.length || doneNow.length ? {id: "due", title: "Today & Late", short: "Today", late: lateN > 0, count: now.length,
+     done: doneNow.length, lateN,
      body: () => dueBy("Nothing due. Nothing late.")} : null,
     week.length ? {id: "week", title: "Next 7 Days", count: week.length,
      body: () => tasksBy(week, "Nothing in the next seven days.")} : null,
@@ -225,7 +237,6 @@ function viewToday() {
     todayIcon("History", "Everything that happened, newest first", () => openHistory()),
     people.length && !who ? todayIcon("People", "Somebody else's day page", () => chipMenu("Whose day page", null,
       people.slice(0, 9).map((n, i) => [String(i + 1), firstNameOf(n) + "'s page", null, () => go("today", {todayWho: n})]))) : null);
-  const lateN = now.filter(a => a.due < today).length;
   head.querySelector(".vhead-r").append(el("button", {class: "textbtn jmorebtn" + (lateN ? " late" : ""),
     "aria-expanded": String(JOURNAL_MORE_OPEN), "aria-label": "Day or week, trackers, what is due, history" + (lateN ? ": " + lateN + " late" : ""),
     title: lateN ? lateN + " late" : "Day or week, trackers, what is due, history",

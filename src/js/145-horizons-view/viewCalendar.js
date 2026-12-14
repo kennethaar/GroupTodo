@@ -43,7 +43,7 @@ function viewCalendar() {
   for (const day of monthGrid(anchor)) {
     const items = byDay.get(day) || [];
     const outside = day.slice(0, 7) !== anchor;
-    const late = a => a.due < todayISO() && OPEN_STATES[a.state];
+    const late = a => OPEN_STATES[a.state] && isLate(a.block);
     // The whole square is the control: on a phone, picking a day is the gesture,
     // and the day's tasks are listed underneath where there is room to read them.
     const cell = el("button", {

@@ -71,6 +71,9 @@
 .jrow>.t-meta{margin:0 0 0 auto;flex-wrap:nowrap}
 .jrow>.t-meta>.t-pills,.jrow .t-info{flex-wrap:nowrap;margin-left:0}
 .jrow>.t-menu{margin-left:auto;opacity:.7}
+/* #569 a start that has passed is said in words alone, and its tasks stand under a small heading. */
+.chip.calm{background:none;color:var(--fg2)}
+.startedhead{margin:0;padding:14px 12px 4px;font-size:12.5px;font-weight:600;color:var(--fg2)}
 .jrow>.t-meta~.t-menu{margin-left:0}
 /* A finger needs more than a pointer does. */
 @media (pointer:coarse){.task.jrow{min-height:44px}}

@@ -6,12 +6,11 @@ function chipsFor(a, opts = {}) {
     onclick: e => {e.stopPropagation(); openContextChipMenu(a);}}, "@" + a.context));
   if (a.project) out.push(el("span", {class: "chip proj b", title: a.project + " - open it, move this, take it out",
     onclick: e => {e.stopPropagation(); openProjectChipMenu(a);}}, a.project));
-  const w = a.due ? dueWhen(a.block) : null;
+  const w = a.due ? pillWhen(a.block, a.due) : null;
   // Under Due today, today goes without saying: only a time or a late day is told.
-  if (a.due && !(opts.todayImplied && a.due === todayISO() && !(w && w.time))) {
-    const {words, ago} = dueText(a.due, w && w.time, !!OPEN_STATES[a.state]);
-    const cls = "when " + (a.due < todayISO() ? "late" : a.due === todayISO() ? "today" : "") + (ago ? " ago" : "");
-    out.push(duePill(a, cls, opts.journal && !ago ? dueWords(words) : words));
+  if (a.due && !(opts.todayImplied && w.day === todayISO() && !w.time)) {
+    const {words, whole, cls} = pillSays(a.block, a.due);
+    out.push(duePill(a, "when " + cls, opts.journal && !whole ? dueWords(words) : words));
   }
   // Under Due today & late the day it is due is what counts; how old it is shows where it was written.
   if (a.age != null && a.age > 0 && !opts.todayImplied) out.push(el("span", {class: "chip age when"}, a.age + "d"));

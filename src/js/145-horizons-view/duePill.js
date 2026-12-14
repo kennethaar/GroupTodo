@@ -2,7 +2,7 @@
 function duePill(a, cls, words) {
   const r = remindInfo(a.block);
   // The pill may say only how late it is, so the date itself is always on hover.
-  const when = a.due ? "Due " + humanWhen(a.due, dueWhen(a.block)?.time) + " · " : "";
+  const when = a.due ? pillSays(a.block, a.due).title + " · " : "";
   const pill = el("span", {class: "chip b duepill " + cls, tabindex: "0", role: "button",
     title: when + (r ? r.title + " · " : "") + (dueDate(a.block) ? "Change the time, the reminder, or clear it"
                                                           : "From the line above. Give this step its own date"),

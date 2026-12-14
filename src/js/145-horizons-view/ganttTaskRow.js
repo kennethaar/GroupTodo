@@ -22,7 +22,7 @@ function ganttTaskRow(t, pct) {
     after(null, "Due " + dateIn(blockProp(t.block, "DEADLINE")) + ".")();
   });
 
-  const barEl = el("span", {class: ganttBarClass(t.state, t.span.end) + (movable ? " movable" : ""),
+  const barEl = el("span", {class: ganttBarClass(t.state, isLate(t.block)) + (movable ? " movable" : ""),
     style: "left:" + left + "%;width:" + Math.max(0.6, right - left) + "%",
     title: t.span.start + " → " + t.span.end + "  ·  " + t.state +
            (movable ? "  ·  drag to move, drag an end to stretch" : "  ·  closed, so it stays put")},

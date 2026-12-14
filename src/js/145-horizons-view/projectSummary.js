@@ -15,7 +15,7 @@ function projectSummary(space, path, since) {
       // Ticked-off steps are no longer actions; the Planner card reads them the same way, page and day pages both.
       ...plannerSteps(r).filter(a => a.state === "DONE" && (closedOn(a.block) || "") >= since).map(a => line("done", a)),
       // A late next action is said twice: that the next step is overdue is the news.
-      ...open.filter(a => a.due && a.due < todayISO()).map(a => line("late", a)),
+      ...open.filter(a => isLate(a.block)).map(a => line("late", a)),
       ...open.filter(a => a.state === "WAIT").map(a => line("wait", a)),
     ]};
   });

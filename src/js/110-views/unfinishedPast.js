@@ -1,6 +1,6 @@
 /* ---------- the weekly review: the weeks ----------
    Looking back is one list -- what is still open on a past week page, and
-   what is late -- oldest first, each with the way to where it was written.
+   what is late or was to start by now -- oldest first, each with the way to where it was written.
    Looking ahead is this week and the two after, one at a time. */
 function unfinishedPast() {
   const today = todayISO(), now = weekOf(today), out = [];
@@ -14,7 +14,7 @@ function unfinishedPast() {
     const end = taskEnd(a.block);
     if (!end || end >= today) continue;
     const dt = parseISO(end);
-    out.push({a, key: end, late: dateDiffDays(end, today), kind: a.state === "WAIT" ? "wait" : "late",
+    out.push({a, key: end, late: isLate(a.block) ? dateDiffDays(end, today) : 0, kind: a.state === "WAIT" ? "wait" : "late",
       where: capitalise(dt.toLocaleDateString(appLocale(), {weekday: "short", day: "numeric", month: "short"})),
       go: () => go("today", {sub: null, todayWeek: null, todayDay: end})});
   }

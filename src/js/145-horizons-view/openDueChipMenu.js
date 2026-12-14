@@ -1,6 +1,6 @@
 function openDueChipMenu(a, anchor) {
   const {path, block, space} = a;
-  const w = dueWhen(block) || {day: a.due || todayISO(), time: null};
+  const w = pillWhen(block, a.due) || {day: todayISO(), time: null};
   const today = todayISO();
   const timeIn_ = el("input", {value: w.time || "", placeholder: "14:30, kl 13, in 45 minutes", autocomplete: "off"});
   const dateIn_ = el("input", {type: "date", value: w.day});
@@ -15,7 +15,8 @@ function openDueChipMenu(a, anchor) {
 
   /* Due is a deadline; Scheduled is the day to start. The one it is now is
      pressed -- Due for a new date -- and Save moves the date to the one picked. */
-  let kind = w.key === "SCHEDULED" ? "SCHEDULED" : "DEADLINE";
+  const wasKind = w.key === "SCHEDULED" ? "SCHEDULED" : "DEADLINE";
+  let kind = wasKind;
   const kindName = k => k === "DEADLINE" ? "Due" : "Scheduled";
   const kindBtns = ["DEADLINE", "SCHEDULED"].map(k => el("button", {type: "button", "aria-pressed": String(k === kind),
     onclick: () => { kind = k; for (const b of kindBtns) b.setAttribute("aria-pressed", String(b.dataset.k === kind)); m.root.querySelector("h2").replaceChildren(kindName(kind) + " · " + humanWhen(w.day, w.time)); },
@@ -28,8 +29,11 @@ function openDueChipMenu(a, anchor) {
     if (day === null) clearDates(path, block);
     else {
       const wrote = blockProp(block, "SCHEDULED") && !blockProp(block, "DEADLINE") ? "SCHEDULED" : "DEADLINE";
-      setDue(block, day, time);
-      if (kind !== wrote) {
+      // With a start and a Due, only the one the pill is about moves (#569).
+      const both = blockProp(block, "SCHEDULED") && (blockProp(block, "DEADLINE") || blockProp(block, "due"));
+      if (both && kind === wasKind) setBlockProp(block, w.key || kind, whenValue(day, time));
+      else setDue(block, day, time);
+      if (kind !== (both ? wasKind : wrote)) {
         for (const k of Object.keys(block.props)) if (/^(scheduled|deadline|due)$/i.test(k)) delete block.props[k];
         setBlockProp(block, kind, whenValue(day, time));
       }

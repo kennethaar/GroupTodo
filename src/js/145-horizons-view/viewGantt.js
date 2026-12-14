@@ -70,7 +70,7 @@ function viewGantt() {
        inside it was due a fortnight ago, so the group bar goes red when any
        open task in it has run past its end. The whole point of the row is to
        show that without opening it. */
-    const late = tasks.some(t => OPEN_STATES[t.state] && t.span.end < todayISO());
+    const late = tasks.some(t => OPEN_STATES[t.state] && isLate(t.block));
     shown.push({group: g, tasks, start, end, openN, late});
   }
   shown.sort((a, b) => a.start.localeCompare(b.start) || a.group.label.localeCompare(b.group.label));

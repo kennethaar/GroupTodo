@@ -54,10 +54,8 @@ function leafActionsHere() {
 
       // An undated step answers to its parent's date: it is what is due now.
       const due = effectiveDue(b);
-      if (due) {
-        if (due < todayISO()) group = "LATE";
-        else if (due === todayISO()) group = "TODAY";
-      }
+      if (isLate(b)) group = "LATE";
+      else if (due && due <= todayISO()) group = "TODAY";
       /* A step of the tour is a door, not a next action: telling somebody on
          their first morning that "Find everything you have open" lacks a
          context is the method talking to itself. */

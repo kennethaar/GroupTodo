@@ -5,11 +5,10 @@ function lineMeta(b, path = null, readonly = false) {
   if (hl) out.push(hlChip(b, hl, path, readonly));
   const due = dueDate(b);
   if (b.state && due && OPEN_STATES[b.state]) {
-    const {words, ago} = dueText(due, dueWhen(b)?.time);
-    const cls = (due < todayISO() ? "late" : due === todayISO() ? "today" : "") + (ago ? " ago" : "");
+    const {words, cls, title} = pillSays(b, due);
     // A page shown read-only, or a line with no page to write to, keeps the plain pill.
     out.push(path && !readonly ? duePill({path, block: b, space: V.space, due}, cls, words)
-      : el("span", {class: "chip " + cls, title: "Due " + humanWhen(due, dueWhen(b)?.time)}, words));
+      : el("span", {class: "chip " + cls, title}, words));
   }
   if (repeatOf(b)) out.push(path && !readonly ? repeatPill(path, b) : el("span", {class: "chip"}, svgIcon(ICON_REPEAT), " " + repeatOf(b)));
   const who = b.state ? assigneeOf(b) : "";

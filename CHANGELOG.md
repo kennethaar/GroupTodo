@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.260.0 - 2026-12-14
+
+- Dates and reminders: only a missed Due date is late, or the day of a
+  Waiting task or a repeat. A task past its start day is no longer red or
+  counted as late. In the Journal it stands under Started earlier and says
+  since Mon. With a start and a Due, it is late only after the Due (#569).
+- Journal: the list Due Today & Late is now called Today & Late (#569).
+- Dates and reminders: a new day picked on a task with both a start and a Due
+  moves the one you clicked and keeps the other (#569).
+
 ## 1.259.3 - 2026-12-14
 
 - Vault and sync: on a phone, the app's language file, 8/Languages/English.md,

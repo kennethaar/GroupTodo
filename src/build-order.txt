@@ -110,6 +110,7 @@ js/00-bootstrap/dateDiffDays.js
 js/00-bootstrap/relDue.js
 js/00-bootstrap/dueText.js
 js/00-bootstrap/humanDate.js
+js/00-bootstrap/shortDay.js
 js/00-bootstrap/vars-DATE_FORMATS.js
 js/00-bootstrap/isoWeek.js
 js/00-bootstrap/vars-WEEK_RE.js
@@ -437,6 +438,8 @@ js/50-block-helpers/setBlockProp.js
 js/50-block-helpers/vars-addedDate.js
 js/50-block-helpers/dueDate.js
 js/50-block-helpers/effectiveDue.js
+js/50-block-helpers/lateDay.js
+js/50-block-helpers/isLate.js
 js/50-block-helpers/findBlock.js
 js/50-block-helpers/removeBlockFrom.js
 js/50-block-helpers/hasOpenDescendant.js
@@ -1716,6 +1719,8 @@ js/145-horizons-view/openAssigneeChipMenu.js
 js/145-horizons-view/clearDates.js
 js/145-horizons-view/vars-REMIND_CHOICES.js
 js/145-horizons-view/remindInfo.js
+js/145-horizons-view/pillWhen.js
+js/145-horizons-view/pillSays.js
 js/145-horizons-view/duePill.js
 js/145-horizons-view/remindRearm.js
 js/145-horizons-view/whenFromBox.js

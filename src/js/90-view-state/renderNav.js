@@ -32,7 +32,7 @@ function renderNav() {
     const due = (it.id === "projects" || it.id === "review") && reviewDue();
     // The review is marked only when it is due: what needs attention, or a dot.
     const n = it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
-    const hot = (it.id === "today" && dueNow().some(a => a.due < todayISO())) || due;
+    const hot = (it.id === "today" && dueNow().some(a => isLate(a.block))) || due;
     /* Next unfolds into its contexts, Waiting for into the people you are
        waiting on, Chores into its rooms, Projects into its areas once any
        active project has one; each remembers whether it was left open. */

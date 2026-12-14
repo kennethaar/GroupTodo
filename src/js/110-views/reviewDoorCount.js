@@ -2,7 +2,7 @@
 function reviewDoorCount(id) {
   switch (id) {
     case "today": {
-      const late = myOpen().filter(a => a.due && a.due < todayISO()).length;
+      const late = myOpen().filter(a => isLate(a.block)).length;
       return late ? late + " late" : "";
     }
     case "waiting": {
