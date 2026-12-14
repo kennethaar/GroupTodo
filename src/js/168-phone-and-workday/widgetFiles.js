@@ -5,17 +5,27 @@
 function widgetFiles(rec) {
   const today = todayISO();
   const acts = nextActions().filter(a => (a.space || V.space) === rec.name);
-  const ctxs = new Set();
-  for (const p of rec.pages.keys()) if (isContextPath(p)) ctxs.add(ctxNameOf(p));
-  for (const a of acts) if (a.context) ctxs.add(a.context);
-  for (const c of [...ctxs]) {
+  /* c/Computer and c/computer are one context here, spelled as its page is:
+     two files that differ only in case are one file on a phone, which made
+     "@computer (1).md" instead, one more at every start. */
+  const named = new Map();
+  const add = c => {
     const s = c.split("/");
-    for (let i = 1; i < s.length; i++) ctxs.add(s.slice(0, i).join("/"));
-  }
+    for (let i = 1; i <= s.length; i++) {
+      const name = s.slice(0, i).join("/"), low = name.toLowerCase();
+      if (!named.has(low)) named.set(low, name);
+    }
+  };
+  for (const p of rec.pages.keys()) if (isContextPath(p)) add(ctxNameOf(p));
+  for (const a of acts) if (a.context) add(a.context);
+  const under = (a, ctx) => {
+    const c = (a.context || "").toLowerCase(), low = ctx.toLowerCase();
+    return c === low || c.startsWith(low + "/") || inContext(a, ctx, true);
+  };
   const soon = a => a.due && a.due <= today ? a.due : "9999-99-99";
   const files = new Map(), ids = {};
-  for (const ctx of [...ctxs].sort()) {
-    const rows = acts.filter(a => inContext(a, ctx, true))
+  for (const ctx of [...named.values()].sort()) {
+    const rows = acts.filter(a => under(a, ctx))
       .sort((x, y) => soon(x).localeCompare(soon(y)))
       .slice(0, WIDGET_MAX).map(a => ({a, t: widgetLine(a, ctx)}));
     const {file, head} = widgetName(ctx);

@@ -6,4 +6,5 @@ const WIDGET_IDS = WIDGET_DIR + "/.ids.json";   // which widget line is which pa
 const WIDGET_MAX = 20;
 const isWidgetPath = p => String(p || "").startsWith(WIDGET_DIR + "/");
 const WIDGET_SEEN = new WeakMap();   // backend -> Map(file -> its text as last read or written)
+const WIDGET_NAMES = new WeakMap();  // backend -> the files in Widgets/, listed once
 let WIDGET_TIMER = 0, WIDGET_READ = false;

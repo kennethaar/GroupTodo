@@ -31,7 +31,8 @@ async function syncWidgets(rec, {read = false, backend = rec && rec.backend} = {
       if (rec.name === V.space) renderUnlessTyping();
     }
   }
-  const {files, ids} = inSpace(rec.name, () => widgetFiles(rec));
+  const made = inSpace(rec.name, () => widgetFiles(rec));
+  const {files, ids, extra} = widgetsAsNamed(made, await widgetNames(backend));
   let before = {};
   try { before = JSON.parse((await look(WIDGET_IDS)) || "{}"); } catch (_) { before = {}; }
   let wrote = 0, gone = 0;
@@ -41,11 +42,14 @@ async function syncWidgets(rec, {read = false, backend = rec && rec.backend} = {
     seen.set(file, text);
     wrote++;
   }
-  if (!partly) for (const file of Object.keys(before)) {
-    if (files.has(file) || !isWidgetPath(file)) continue;
+  const kept = new Set([...files.keys()].map(f => f.toLowerCase()));
+  const old = Object.keys(before).filter(f => isWidgetPath(f) && !kept.has(f.toLowerCase()));
+  if (!partly) for (const file of new Set([...old, ...extra])) {
+    if (files.has(file)) continue;
     try { await backend.remove(file); gone++; } catch (_) {}
     seen.delete(file);
   }
+  if (!partly) WIDGET_NAMES.set(backend, [...files.keys()]);
   if (wrote || gone) appLog("widgets of " + rec.name + ": " + wrote + " of " + files.size + " files written to " + WIDGET_DIR + "/" +
     (gone ? ", " + gone + " of contexts gone taken away" : "") + (partly ? " (more as the folder comes in)" : ""));
   // Kept for what is still to come: a file waiting on a tick, and those of contexts not read yet.

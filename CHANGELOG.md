@@ -10,6 +10,9 @@ that breaks existing vaults. Newest first.
 - Vault and sync: on a phone, the app's language file, 8/Languages/English.md,
   is no longer turned into bullets and doubled when you allow the folder. A
   file that was is put right the next time the area opens (#232).
+- Contexts: a context your lines spell two ways, @Computer and @computer, has
+  one widget file. The empty copies a phone made of it, "@computer (1).md" and
+  up, are taken away (#474).
 
 ## 1.259.2 - 2026-12-14
 

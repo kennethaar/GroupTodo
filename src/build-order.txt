@@ -3334,6 +3334,8 @@ js/168-phone-and-workday/widgetName.js
 js/168-phone-and-workday/widgetLine.js
 js/168-phone-and-workday/widgetFiles.js
 js/168-phone-and-workday/applyWidgetTicks.js
+js/168-phone-and-workday/widgetNames.js
+js/168-phone-and-workday/widgetsAsNamed.js
 js/168-phone-and-workday/syncWidgets.js
 js/168-phone-and-workday/scheduleWidgets.js
 js/168-phone-and-workday/installWidgets.js

@@ -3,7 +3,7 @@
 function widgetLine(a, ctx) {
   const words = plainTitle(String(a.title || "").replace(/\s*\[\[c\/[^\]]*\]\]/gi, ""))
     .replace(/\s{2,}/g, " ").trim();
-  const sub = a.context && a.context !== ctx && a.context.startsWith(ctx + "/")
+  const sub = a.context && a.context.toLowerCase().startsWith(ctx.toLowerCase() + "/")
     ? a.context.slice(ctx.length + 1).split("/").join(" › ") : "";
   return words + (sub ? " (" + sub + ")" : "");
 }

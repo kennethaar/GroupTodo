@@ -6464,6 +6464,7 @@ const WIDGET_IDS = WIDGET_DIR + "/.ids.json";
 const WIDGET_MAX = 20;
 const isWidgetPath = p => String(p || "").startsWith(WIDGET_DIR + "/");
 const WIDGET_SEEN = new WeakMap();
+const WIDGET_NAMES = new WeakMap();
 let WIDGET_TIMER = 0, WIDGET_READ = false;
 const safeLS = {
 get(k, d = null) {
@@ -22006,7 +22007,7 @@ onclick: () => helpGoShow(id, null)}, "Go there") : null));
 box.append(helpFeedback());
 return box;
 }
-const HELP_NEWS = "## 1.259.3 - 2026-12-14\n\n- Vault and sync: on a phone, the app's language file, 8/Languages/English.md,\n  is no longer turned into bullets and doubled when you allow the folder. A\n  file that was is put right the next time the area opens (#232).\n\n## 1.259.2 - 2026-12-14\n\n- Getting started: help and What's new send you to Settings to open the\n  installed app. Once installed, Use as an app is ticked in the list and has\n  no button there (#568).\n\n## 1.259.1 - 2026-12-13\n\n- Getting started: What's new shows Use as an app as a short animation (#568).\n\n## 1.259.0 - 2026-12-13\n\n- Getting started: Use as an app gives GroupToDo its own window and icon.\n  Press Install or open in the Getting started list, or in Settings ›\n  GroupToDo. If it is already installed, the browser offers to open it. It\n  shows in Edge and Chrome 158 or later on a computer, when GroupToDo was\n  opened from a web address (#568).\n- Getting started: the list is no longer cut off by the sidebar, so Go, Show\n  and Open are in sight (#540).\n\n## 1.258.1 - 2026-12-11\n\n- A page: a recording in assets/ plays where you click it, as a time in a\n  video's description does (#567). A line with [▶ 0:06](assets/x.ogg#t=6)\n  shows ▶ 0:06; click it and the recording plays from 0:06 in a player at\n  the bottom of the screen. Another time in the same recording jumps there;\n  the time playing is marked, and ✕ closes the player. A recording dropped on\n  a line plays from the start instead of downloading.\n- Pages: fixed `⋯` menu (including Turn into → Note), Share menu, and\n  page header actions silently doing nothing when clicked on a page open\n  in the right side pane from another area (#566).\n\n## 1.258.0 - 2026-12-11\n\n- Pages: redesigned the page header and ⋯ menu — Pin to sidebar, Pin to\n  right pane, Share (Copy link, file path, Copy for AI, Export), Plan, and\n  Focus sit calmly on the page; the raw file path moves to a hover tooltip\n  on the title; the ⋯ menu is now a clean two-column grouped sheet with\n  live filter and \"Turn into\" tiles (including turning a project into a\n  note); \"Copy into page\" moves to the Linked References header (#566).\n\n## 1.257.10 - 2026-12-11\n\n- Weekly review: in Simple Review projects, an empty \"What does done look\n  like?\" box shows a clickable \"Use project name\" chip (or press Tab) that\n  fills in the project's title ready to edit or accept (#565).\n\n## 1.257.9 - 2026-12-11\n\n- Pages: text in Linked References (headings and lines) can be dragged to\n  select and copy without opening the source page, while a plain click\n  still opens it (#564).\n\n## 1.257.8 - 2026-12-11\n\n- Projects: Linked References shows project headings in their normal\n  casing with the project flag and status pill instead of uppercase\n  eyebrows (#563).\n\n## 1.257.7 - 2026-12-11\n\n- Projects: every project now shows a terracotta flag at the start and a\n  status glyph and colour at the end (▶ Active, ◷ Waiting, ⏸ On hold,\n  ◌ Someday with dashed border, ✓ Done, ✕ Cancelled with strikethrough)\n  across inline links, project cards, and page status pills (#563).\n\n## 1.257.6 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI shows how many projects\n  and next actions were detected under the answer box with a short Create\n  button, and offers an optional Match names toast when newly created\n  first-name people or lookalike organisations might match existing pages\n  (#562).\n\n## 1.257.5 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI starts every line with\n  `- ` (two spaces per indentation level) and wraps each project name as\n  `- [[1/<Project name>]]` (#561).\n\n## 1.257.4 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI supports multiple\n  projects in one prompt and answer, creating or updating each project\n  and linking all of them from the source line with a single Undo (#561).\n\n## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n";
+const HELP_NEWS = "## 1.259.3 - 2026-12-14\n\n- Vault and sync: on a phone, the app's language file, 8/Languages/English.md,\n  is no longer turned into bullets and doubled when you allow the folder. A\n  file that was is put right the next time the area opens (#232).\n- Contexts: a context your lines spell two ways, @Computer and @computer, has\n  one widget file. The empty copies a phone made of it, \"@computer (1).md\" and\n  up, are taken away (#474).\n\n## 1.259.2 - 2026-12-14\n\n- Getting started: help and What's new send you to Settings to open the\n  installed app. Once installed, Use as an app is ticked in the list and has\n  no button there (#568).\n\n## 1.259.1 - 2026-12-13\n\n- Getting started: What's new shows Use as an app as a short animation (#568).\n\n## 1.259.0 - 2026-12-13\n\n- Getting started: Use as an app gives GroupToDo its own window and icon.\n  Press Install or open in the Getting started list, or in Settings ›\n  GroupToDo. If it is already installed, the browser offers to open it. It\n  shows in Edge and Chrome 158 or later on a computer, when GroupToDo was\n  opened from a web address (#568).\n- Getting started: the list is no longer cut off by the sidebar, so Go, Show\n  and Open are in sight (#540).\n\n## 1.258.1 - 2026-12-11\n\n- A page: a recording in assets/ plays where you click it, as a time in a\n  video's description does (#567). A line with [▶ 0:06](assets/x.ogg#t=6)\n  shows ▶ 0:06; click it and the recording plays from 0:06 in a player at\n  the bottom of the screen. Another time in the same recording jumps there;\n  the time playing is marked, and ✕ closes the player. A recording dropped on\n  a line plays from the start instead of downloading.\n- Pages: fixed `⋯` menu (including Turn into → Note), Share menu, and\n  page header actions silently doing nothing when clicked on a page open\n  in the right side pane from another area (#566).\n\n## 1.258.0 - 2026-12-11\n\n- Pages: redesigned the page header and ⋯ menu — Pin to sidebar, Pin to\n  right pane, Share (Copy link, file path, Copy for AI, Export), Plan, and\n  Focus sit calmly on the page; the raw file path moves to a hover tooltip\n  on the title; the ⋯ menu is now a clean two-column grouped sheet with\n  live filter and \"Turn into\" tiles (including turning a project into a\n  note); \"Copy into page\" moves to the Linked References header (#566).\n\n## 1.257.10 - 2026-12-11\n\n- Weekly review: in Simple Review projects, an empty \"What does done look\n  like?\" box shows a clickable \"Use project name\" chip (or press Tab) that\n  fills in the project's title ready to edit or accept (#565).\n\n## 1.257.9 - 2026-12-11\n\n- Pages: text in Linked References (headings and lines) can be dragged to\n  select and copy without opening the source page, while a plain click\n  still opens it (#564).\n\n## 1.257.8 - 2026-12-11\n\n- Projects: Linked References shows project headings in their normal\n  casing with the project flag and status pill instead of uppercase\n  eyebrows (#563).\n\n## 1.257.7 - 2026-12-11\n\n- Projects: every project now shows a terracotta flag at the start and a\n  status glyph and colour at the end (▶ Active, ◷ Waiting, ⏸ On hold,\n  ◌ Someday with dashed border, ✓ Done, ✕ Cancelled with strikethrough)\n  across inline links, project cards, and page status pills (#563).\n\n## 1.257.6 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI shows how many projects\n  and next actions were detected under the answer box with a short Create\n  button, and offers an optional Match names toast when newly created\n  first-name people or lookalike organisations might match existing pages\n  (#562).\n\n## 1.257.5 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI starts every line with\n  `- ` (two spaces per indentation level) and wraps each project name as\n  `- [[1/<Project name>]]` (#561).\n\n## 1.257.4 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI supports multiple\n  projects in one prompt and answer, creating or updating each project\n  and linking all of them from the source line with a single Undo (#561).\n\n## 1.257.3 - 2026-12-11\n\n- The line menu and toolbar: Plan it with an AI allows keeping next\n  actions that are already in the notes or explicitly stated (#560).\n\n## 1.257.2 - 2026-12-11\n\n- Contexts: numbered duplicate contexts (such as `home (1)`) are hidden\n  from `contextList()` right away when their base context or folder\n  exists, and folded back into it on vault migration as well as full\n  folder reads (#559).\n\n## 1.257.1 - 2026-12-11\n\n- Contexts: context names are matched without regard to case, preferring\n  the existing context page over a task link in another case, so sensing\n  and links do not create duplicate files. Numbered copies left beside a\n  context page are folded back into it and removed (#559).\n- The line menu and toolbar: Plan it with an AI uses hyphen bullets with\n  two-space indentation inside a fenced code block, fixes stray asterisks\n  in its headings, and reads answers wrapped in prose around a fenced\n  code block (#560).\n\n## 1.257.0 - 2026-12-11\n\n- Weekly review › Clarify: in Simple, a line with lines under it has a\n  third answer, Notes, with the 3 under it (0). It leaves the line and\n  every line under it as notes in one go, as in All answers, and one\n  Undo takes them all back. On a phone it sits under the other two (#523).\n\n## 1.256.1 - 2026-12-11\n\n- Weekly review › Clarify: a line you answered is never asked again. A\n  note stays a plain line, and its answer was kept on the device for\n  that week only, so on Monday, or in a new copy of the app, every note\n  of the last two weeks came back. The answer is now kept on the day\n  page itself, out of sight, and goes with the folder. At the first\n  start after the update, what this device kept is written there too (#95).\n\n## 1.256.0 - 2026-12-11\n\n- Weekly review › Actions: in Simple, each to do in the page around the\n  action has its TODO pill, as on the page. Seen one that is done\n  already? Click its pill: it is done and leaves the questions. Undo\n  puts it back (#532).\n\n## 1.255.1 - 2026-12-11\n\n- Weekly review › Steps: the steps you ticked come back after an update,\n  in a new copy of the app or on another device. They are read from the\n  Weekly review lines in your Journal when this device has none, so the\n  review goes on where you were instead of at step 1.\n";
 function newsEntries(text) {
 const out = [];
 for (const e of String(text || "").split(/^## /m).slice(1)) {
@@ -61256,24 +61257,31 @@ return {file: join(WIDGET_DIR, "@" + segs.join(" - ") + ".md"), head: "# @" + se
 function widgetLine(a, ctx) {
 const words = plainTitle(String(a.title || "").replace(/\s*\[\[c\/[^\]]*\]\]/gi, ""))
 .replace(/\s{2,}/g, " ").trim();
-const sub = a.context && a.context !== ctx && a.context.startsWith(ctx + "/")
+const sub = a.context && a.context.toLowerCase().startsWith(ctx.toLowerCase() + "/")
 ? a.context.slice(ctx.length + 1).split("/").join(" › ") : "";
 return words + (sub ? " (" + sub + ")" : "");
 }
 function widgetFiles(rec) {
 const today = todayISO();
 const acts = nextActions().filter(a => (a.space || V.space) === rec.name);
-const ctxs = new Set();
-for (const p of rec.pages.keys()) if (isContextPath(p)) ctxs.add(ctxNameOf(p));
-for (const a of acts) if (a.context) ctxs.add(a.context);
-for (const c of [...ctxs]) {
+const named = new Map();
+const add = c => {
 const s = c.split("/");
-for (let i = 1; i < s.length; i++) ctxs.add(s.slice(0, i).join("/"));
+for (let i = 1; i <= s.length; i++) {
+const name = s.slice(0, i).join("/"), low = name.toLowerCase();
+if (!named.has(low)) named.set(low, name);
 }
+};
+for (const p of rec.pages.keys()) if (isContextPath(p)) add(ctxNameOf(p));
+for (const a of acts) if (a.context) add(a.context);
+const under = (a, ctx) => {
+const c = (a.context || "").toLowerCase(), low = ctx.toLowerCase();
+return c === low || c.startsWith(low + "/") || inContext(a, ctx, true);
+};
 const soon = a => a.due && a.due <= today ? a.due : "9999-99-99";
 const files = new Map(), ids = {};
-for (const ctx of [...ctxs].sort()) {
-const rows = acts.filter(a => inContext(a, ctx, true))
+for (const ctx of [...named.values()].sort()) {
+const rows = acts.filter(a => under(a, ctx))
 .sort((x, y) => soon(x).localeCompare(soon(y)))
 .slice(0, WIDGET_MAX).map(a => ({a, t: widgetLine(a, ctx)}));
 const {file, head} = widgetName(ctx);
@@ -61312,6 +61320,33 @@ if (b) { setBlockState(r.p, b, "DONE"); done++; }
 if (done) clearMemo();
 return {done, waiting};
 }
+async function widgetNames(backend) {
+if (!WIDGET_NAMES.has(backend)) {
+let names = [];
+try {
+names = backend.kind === "fs" ? (await backend.assetsIn(WIDGET_DIR)).map(n => join(WIDGET_DIR, n))
+: (await backend.names()).filter(isWidgetPath);
+} catch (_) { return []; }
+WIDGET_NAMES.set(backend, names);
+}
+return WIDGET_NAMES.get(backend);
+}
+function widgetsAsNamed({files, ids}, names) {
+const there = new Set(names), byLow = new Map(), out = {files: new Map(), ids: {}, extra: []};
+for (const n of names) if (!byLow.has(n.toLowerCase())) byLow.set(n.toLowerCase(), n);
+for (const [file, text] of files) {
+const name = there.has(file) ? file : byLow.get(file.toLowerCase()) || file;
+out.files.set(name, text);
+out.ids[name] = ids[file];
+}
+const kept = new Set([...out.files.keys()].map(f => f.toLowerCase()));
+for (const n of names) {
+const of = syncCopyOf(n) || n.replace(/ \(\d+\)(\.md)$/i, "$1");
+if (out.files.has(n) || !kept.has(of.toLowerCase())) continue;
+if (of === n || !kept.has(n.toLowerCase())) out.extra.push(n);
+}
+return out;
+}
 async function syncWidgets(rec, {read = false, backend = rec && rec.backend} = {}) {
 if (!rec || !backend || !/^(fs|http)$/.test(backend.kind || "") || rec.hold) return;
 if (!visibleSpaces().includes(rec.name)) return;
@@ -61338,7 +61373,8 @@ scheduleFlush();
 if (rec.name === V.space) renderUnlessTyping();
 }
 }
-const {files, ids} = inSpace(rec.name, () => widgetFiles(rec));
+const made = inSpace(rec.name, () => widgetFiles(rec));
+const {files, ids, extra} = widgetsAsNamed(made, await widgetNames(backend));
 let before = {};
 try { before = JSON.parse((await look(WIDGET_IDS)) || "{}"); } catch (_) { before = {}; }
 let wrote = 0, gone = 0;
@@ -61348,11 +61384,14 @@ await backend.write(file, text);
 seen.set(file, text);
 wrote++;
 }
-if (!partly) for (const file of Object.keys(before)) {
-if (files.has(file) || !isWidgetPath(file)) continue;
+const kept = new Set([...files.keys()].map(f => f.toLowerCase()));
+const old = Object.keys(before).filter(f => isWidgetPath(f) && !kept.has(f.toLowerCase()));
+if (!partly) for (const file of new Set([...old, ...extra])) {
+if (files.has(file)) continue;
 try { await backend.remove(file); gone++; } catch (_) {}
 seen.delete(file);
 }
+if (!partly) WIDGET_NAMES.set(backend, [...files.keys()]);
 if (wrote || gone) appLog("widgets of " + rec.name + ": " + wrote + " of " + files.size + " files written to " + WIDGET_DIR + "/" +
 (gone ? ", " + gone + " of contexts gone taken away" : "") + (partly ? " (more as the folder comes in)" : ""));
 const keep = {...ids};

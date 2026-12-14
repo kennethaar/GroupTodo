@@ -1850,6 +1850,56 @@ var GTD_TEST = (() => {
     }
   });
 
+  test("#474 a context spelled two ways has one widget file, and the copies a phone made are taken away", async () => {
+    /* Reported: "@computer (1).md" to "(14)", all empty. Links said c/Testcase
+       and c/testcase, and a phone's folder that ignores case made a numbered
+       copy instead of the second file, again at every start. */
+    makeContext("Testcase");
+    const path = scratchProject("474 case", [
+      ["TODO", "Oil the hinge [[c/Testcase]]"],
+      ["TODO", "Wind the clock [[c/testcase]]"],
+    ]);
+    clearMemo();
+    const rec = LOADED.get(V.space);
+    const mine = t => Object.keys(t[WIDGET_DIR]).filter(k => /testcase/i.test(k)).sort();
+    const phone = (tree, writes) => {            // ignores case when making a file, as Android does
+      const wrap = d => ({...d,
+        getDirectoryHandle: async (k, o) => wrap(await d.getDirectoryHandle(k, o)),
+        getFileHandle: async (k, o) => {
+          const names = []; for await (const [n] of d.entries()) names.push(n);
+          if (o && o.create && !names.includes(k) && names.some(n => n.toLowerCase() === k.toLowerCase())) {
+            let n = 1; while (names.includes(k.replace(/\.md$/, " (" + n + ").md"))) n++;
+            return d.getFileHandle(k.replace(/\.md$/, " (" + n + ").md"), o);
+          }
+          return d.getFileHandle(k, o);
+        }});
+      return Backends.fs(wrap(fakeDir("Case474", tree, writes)));
+    };
+    try {
+      const tree = {}, writes = [];
+      await syncWidgets(rec, {backend: phone(tree, writes)});
+      eq(mine(tree), ["@Testcase.md"], "two files for one context");
+      has(tree[WIDGET_DIR]["@Testcase.md"], "Oil the hinge");
+      has(tree[WIDGET_DIR]["@Testcase.md"], "Wind the clock", "the line under the other spelling is missing");
+      // A folder left by the old app: another spelling on disk, numbered and conflict copies, and a file of the user's own.
+      const old = {[WIDGET_DIR]: {"@testcase.md": "# @testcase\n", "@testcase (1).md": "", "@Testcase (12).md": "",
+        "@testcase.sync-conflict-20261214-014147-ABCDEFG.md": "# @testcase\n", "Mine (1).md": "kept\n",
+        ".ids.json": JSON.stringify({[join(WIDGET_DIR, "@Testcase.md")]: [], [join(WIDGET_DIR, "@testcase.md")]: []})}};
+      const backend = phone(old, writes);
+      await syncWidgets(rec, {backend});
+      eq(mine(old), ["@testcase.md"], "the copies stayed, or the file on disk was not the one written");
+      has(old[WIDGET_DIR]["@testcase.md"], "Wind the clock", "the file on disk was not brought up to date");
+      eq(old[WIDGET_DIR]["Mine (1).md"], "kept\n", "a file that is not a context's was taken away");
+      writes.length = 0;
+      await syncWidgets(rec, {backend});
+      eq(writes, [], "files were written again with nothing changed");
+    } finally {
+      removePage(path);
+      if (V.pages.has(contextPath("Testcase"))) removePage(contextPath("Testcase"));
+      clearMemo();
+    }
+  });
+
   test("#232 lines typed in the browser copy while the folder is read behind are kept when the folder takes over", async () => {
     /* Reported again: typing on a phone while the folder was read, what was
        written was lost when the journal came in. The lines on screen belong
