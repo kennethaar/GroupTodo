@@ -7,6 +7,10 @@ async function mergeMirror(rec) {
     const open = mode === "full" ? await unconfirmed(rec) : null;
     let pruned = false;
     for (const [path, text] of await m.list()) {
+      /* A language file or a prompt is no page. An area opened from its browser
+         copy writes English.md there, and after "Allow" it went into the folder
+         as a page: bullets, a page's fields, every line doubled (#232). */
+      if (isLangPath(path) || isPromptPath(path) || isGuidePath(path)) continue;
       const fromBackend = rec.pages.get(path);
       /* The folder is still being read: a page not in yet is not missing, and
          taken for one the whole browser copy went to the folder again --

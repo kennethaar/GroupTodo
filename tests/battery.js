@@ -1518,6 +1518,39 @@ var GTD_TEST = (() => {
     } finally { await m.remove(today); Backends.idb = realIdb; }
   });
 
+  test("#232 the browser copy's language file is never saved into the folder as a page, and one that was is put right", async () => {
+    /* Reported: 8/Languages/English.md turned into bullets with a page's
+       fields, and doubled, each time a phone opened the area from its browser
+       copy and was then allowed into the folder. */
+    const name = "Lang232", realIdb = Backends.idb, path = langPath(LANG_BASE);
+    Backends.idb = ns => Backends.memory("Mirror|" + ns);
+    const m = Backends.idb(name), other = langPath("Norsk232");
+    await m.write(path, langFileText(LANG_BASE, {}, new Map()));
+    await m.write(other, "language:: Norsk232\n\nToday => I dag\n");
+    try {
+      const rec = newRecord(name, {kind: "fs"});
+      rec.langs = new Map([[path, "language:: English\n"]]);
+      await mergeMirror(rec);
+      eq([...rec.pages.keys()].filter(isLangPath), [], "a language file became a page");
+      eq([...rec.dirty].filter(isLangPath), [], "a language file waits to be saved as a page");
+      has((await m.readText?.(other)) ?? (await m.list()).get(other), "I dag", "a translation in the browser copy was dropped");
+    } finally { await m.remove(path); await m.remove(other); Backends.idb = realIdb; }
+    // As the folder was left: read as a page and saved, with the fields a page and a task get.
+    const page = parsePage(langFileText(LANG_BASE, {}, new Map([["Today", "Today!"]])));
+    Object.assign(page.props, {title: "Home", type: "context", created: "2026-11-10", template_source: "pages/8/c.md"});
+    const hurt = serializePage(page).replace(/^(- TODO .*)$/m, "$1\n  added:: [[2026-12-12]]\n  started::");
+    has(hurt, "- # GroupToDo language file", "the fixture is not damaged");
+    let wrote = null;
+    const rec = newRecord(name, {kind: "fs", writable: true, write: async (p, t) => { wrote = t; }});
+    rec.langs = new Map([[path, hurt]]);
+    await langAfterLoad(rec);
+    ok(wrote, "the damaged file was left as it was");
+    eq(wrote, langFileText(LANG_BASE, {}, new Map([["Today", "Today!"]])), "not put right");
+    wrote = null;
+    await langAfterLoad(rec);
+    eq(wrote, null, "a file put right was written again");
+  });
+
   test("#340 after Allow, a page in browser storage the folder has not delivered yet is not saved again", async () => {
     const name = "Mir340", old = shiftISO(T(), -10), realIdb = Backends.idb;
     const OLD = "- old line\n", BOAT = "title:: Boat\nupdated:: 2026-10-01T00:00:00Z\n\n- TODO Sand the hull\n";

@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.259.3 - 2026-12-14
+
+- Vault and sync: on a phone, the app's language file, 8/Languages/English.md,
+  is no longer turned into bullets and doubled when you allow the folder. A
+  file that was is put right the next time the area opens (#232).
+
 ## 1.259.2 - 2026-12-14
 
 - Getting started: help and What's new send you to Settings to open the
