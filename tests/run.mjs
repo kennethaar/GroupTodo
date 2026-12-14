@@ -17,6 +17,7 @@ import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {openDemo, ROOT} from "./browser.mjs";
+import {cliTest} from "./cli-test.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const only = process.argv[2] || "";
@@ -76,6 +77,9 @@ try {
   if (!only || serveTest.toLowerCase().includes(only.toLowerCase())) {
     results.push(await serveCacheTest(serveTest));
   }
+  /* The command line runs the same app code with no browser at all. */
+  const cliName = "the command line reads, writes, renames and restores, and never shows what is private";
+  if (!only || cliName.toLowerCase().includes(only.toLowerCase())) results.push(cliTest(cliName));
   const serveLogTest = "#355 serve.py starts with a box, logs to a file of at most 500 lines, and never shows a calendar link in full";
   if (!only || serveLogTest.toLowerCase().includes(only.toLowerCase())) {
     results.push(await serveLogTestRun(serveLogTest));

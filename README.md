@@ -266,6 +266,8 @@ manifest.webmanifest     Home-screen install manifest
 icon.svg                 App icon
 index.html               Redirect so https://host/ works
 serve.py                 Optional sync server and calendar fetcher
+grouptodo-cli.mjs        Optional command line, for scripts and AI assistants
+skills/                  What an AI assistant reads to use the command line
 languages/               Language files; English.md lists every line to translate
 docs/                    Setup sheets, mockups, and demo.html (app with sample data)
 docs/vault-format.md     File format spec and Obsidian/Logseq conversion guide
@@ -309,6 +311,18 @@ tailscale serve --bg 8777                            # HTTPS to your devices
 ```
 
 Refuses non-localhost connections without a 10+ character password (HTTP Basic; put TLS in front). Without a password, it answers only the app on `localhost` (use `--allow-host <name>` for passwordless tunnels, or `--calendars-only` for iCal fetching alone).
+
+### Command Line & AI Assistants
+`grouptodo-cli.mjs` works on a folder with no browser, app or server running. It needs Node 22 and `grouptodo.html` beside it, because it runs the app's own code: a rename takes every link with it, a task ticked off is stamped, a repeat gets its next one.
+
+```bash
+node grouptodo-cli.mjs --vault ~/OneDrive/GroupToDo/Work tasks --due today
+node grouptodo-cli.mjs help
+```
+
+* **Safe to undo:** the old file goes to `.history/` before every change, `restore` brings it back, and `--dry-run` only says what would change.
+* **For an assistant:** put a `grouptodo` command on the path that starts the file, and link `skills/grouptodo-cli` into the assistant's skills folder: `~/.claude/skills` (Claude Code), `~/.gemini/skills` (Gemini CLI), `~/.gemini/config/skills` (Antigravity) or `~/.hermes/skills` (Hermes).
+* **What it reads goes to the model.** Name your areas, and the pages and lines an assistant must not see, in `~/.config/grouptodo/cli.json`. The top of `grouptodo-cli.mjs` shows how.
 
 ### Privacy & GTD Nudges
 

@@ -1,0 +1,159 @@
+/* grouptodo-cli.mjs, run as a person or an agent runs it, on a vault made here
+   and thrown away.
+
+       node tests/cli-test.mjs
+
+   run.mjs runs it as one test of the battery. No browser is needed. */
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {tmpdir} from "node:os";
+import {dirname, join} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+
+const PAGES = {
+  "pages/1/Garden shed.md": `title:: Garden shed
+status:: 1 = active
+outcome:: The shed is dry
+
+- TODO Order roofing felt [[c/computer]]
+  Added:: [[2026-10-01]]
+- WAIT Quote from [[p/Rolf Moe]]
+- DONE Measure the roof
+- A note about the roof
+`,
+  "pages/1/Choir trip.md": "title:: Choir trip\nstatus:: 1 = active\n\n- DONE Book the bus\n",
+  "pages/1/Water plants.md": "title:: Water plants\nstatus:: 1 = active\n\n- TODO Water the ferns\n  DEADLINE:: [[2026-10-05]]\n  repeat:: weekly\n",
+  "pages/2/Build a boat.md": "title:: Build a boat\nstatus:: 2 = someday\ndepends_on:: [[1/Garden shed]]\n\n- TODO Find drawings\n",
+  "pages/p/Rolf Moe.md": "title:: Rolf Moe\ntype:: person\n\n- Met at [[1/Garden shed]]\n",
+  "pages/c/computer.md": "title:: computer\ntype:: context\n",
+  "pages/z/Lonely.md": "title:: Lonely\n\n- Nobody links here, and [[p/Nobody Known]] has no page\n",
+  "pages/z/Secret mail.md": "title:: Secret mail\n\n- Swordfish about [[1/Garden shed]]\n",
+  "journals/Kari Lund/2026-10-02.md": `title:: 2026-10-02
+
+- TODO Paint the door of [[1/Garden shed][the shed]]
+- TODO Swordfish for dinner [[1/Garden shed]]
+  id:: vn-20261002-1
+  - under the Swordfish
+`,
+};
+
+export function cliTest(name) {
+  const dir = mkdtempSync(join(tmpdir(), "gtd-cli-test-"));
+  const vault = join(dir, "vault"), config = join(dir, "cli.json");
+  const file = rel => join(vault, rel);
+  const read = rel => readFileSync(file(rel), "utf-8");
+  const snapshot = () => Object.fromEntries(readdirSync(vault, {recursive: true, withFileTypes: true})
+    .filter(d => d.isFile()).map(d => { const p = join(d.parentPath, d.name); return [p, readFileSync(p, "utf-8")]; }));
+  const run = (...args) => {
+    const r = spawnSync(process.execPath, [join(ROOT, "grouptodo-cli.mjs"), ...args], {encoding: "utf-8", env: {...process.env, GTD_CLI_CONFIG: config}});
+    return {code: r.status, out: r.stdout, err: r.stderr};
+  };
+  const good = (...args) => {
+    const r = run(...args);
+    if (r.code !== 0) throw new Error(args.join(" ") + " failed: " + (r.err || r.out));
+    return r.out;
+  };
+  const json = (...args) => JSON.parse(good(...args, "--json"));
+  const ok = (v, what) => { if (!v) throw new Error(what); };
+  const has = (text, part, what) => ok(text.includes(part), what + ": no " + JSON.stringify(part) + " in " + JSON.stringify(text.slice(0, 600)));
+  const hasNot = (text, part, what) => ok(!text.includes(part), what + ": " + JSON.stringify(part) + " is in " + JSON.stringify(text.slice(0, 600)));
+  const idOf = (words, ...more) => {
+    const t = json("tasks", ...more).tasks.find(t => t.title.includes(words));
+    ok(t, "no task with " + words);
+    return t.id;
+  };
+  try {
+    for (const [rel, text] of Object.entries(PAGES)) { mkdirSync(dirname(file(rel)), {recursive: true}); writeFileSync(file(rel), text); }
+    writeFileSync(config, JSON.stringify({areas: {Home: vault}, private: {pages: ["pages/z/Secret *"], ids: ["vn-"]}}));
+
+    // Reading changes nothing, and what is private is in none of it.
+    writeFileSync(file("pages/2/Build a boat.md"), PAGES["pages/2/Build a boat.md"].replace(/\n/g, "\r\n"));
+    const before = JSON.stringify(snapshot());
+    const reads = [good("areas"), good("tasks"), good("projects"), good("page", "1/Garden shed"), good("page", "2026-10-02"),
+      good("search", "shed"), good("links", "[[1/Garden shed]]"), good("check"), good("search", "Swordfish"), good("tasks", "--json")];
+    ok(JSON.stringify(snapshot()) === before, "a read wrote to the vault");
+    hasNot(reads.join("\n"), "Swordfish for", "a private line is never shown");
+    hasNot(reads.join("\n"), "under the Swordfish", "nor what is under it");
+    hasNot(reads.join("\n"), "Secret mail", "a private page is never named");
+    has(reads[4], "not shown", "a page says that lines were left out");
+    ok(run("page", "z/Secret mail").code === 1, "a private page cannot be opened");
+    has(reads[1], "Order roofing felt", "tasks lists the open steps");
+    hasNot(reads[1], "Find drawings", "someday is not a next action");
+    has(reads[6], "p/Rolf Moe", "links lists the pages that link here");
+    has(reads[7], "p/Nobody Known", "check finds a broken link");
+    has(reads[7], "z/Lonely", "check finds a page nobody links to");
+    has(reads[7], "1/Choir trip", "check finds a project with no next action");
+    ok(json("tasks", "--context", "computer").tasks.length === 1, "tasks by context");
+    ok(json("tasks", "--state", "WAIT").tasks.length === 1, "tasks by state");
+    ok(json("tasks", "--due", "overdue").tasks.map(t => t.title).join() === "Water the ferns", "tasks that are overdue");
+
+    // --dry-run says what would change, and changes nothing.
+    has(good("rename", "1/Garden shed", "Garden house", "--dry-run"), "pages/1/Garden house.md", "a dry run names the files");
+    ok(JSON.stringify(snapshot()) === before, "a dry run wrote to the vault");
+
+    // A rename takes every link with it, private lines too, labels kept.
+    const renamed = good("rename", "1/Garden shed", "Garden house");
+    hasNot(renamed, "Secret", "a rename does not name a private page it changed");
+    ok(!existsSync(file("pages/1/Garden shed.md")) && existsSync(file("pages/1/Garden house.md")), "the file is renamed");
+    has(read("pages/2/Build a boat.md"), "depends_on:: [[1/Garden house]]", "a link in a page property follows");
+    has(read("journals/Kari Lund/2026-10-02.md"), "[[1/Garden house][the shed]]", "a label is kept");
+    has(read("pages/z/Secret mail.md"), "[[1/Garden house]]", "a private page's link follows");
+    ok(readdirSync(file(".history/pages/1/Garden shed.md")).length === 1, "the old file is in .history");
+    ok(run("rename", "1/Garden house", "Choir trip").code === 1 && existsSync(file("pages/1/Garden house.md")), "a rename never merges two pages");
+
+    ok(!/[^\r]\n/.test(read("pages/2/Build a boat.md")), "a file with Windows line endings keeps them");
+
+    // A project's status is its folder.
+    good("move", "1/Choir trip", "0");
+    has(read("pages/0/Choir trip.md"), "status:: 0", "moved to completed");
+
+    // Ticking off stamps the line as the app does, and a repeat gets its next one.
+    rmSync(file("pages/GTD.md"), {force: true});        // a new folder: the app makes its settings page on this tick
+    hasNot(good("done", idOf("Order roofing felt")), "It repeats", "only a repeating task says it repeats");
+    has(read("pages/1/Garden house.md"), "- DONE Order roofing felt", "ticked off");
+    has(read("pages/1/Garden house.md"), "done_by:: Kari Lund", "by whom");
+    has(good("done", idOf("Water the ferns")), "It repeats", "and that one does");
+    ok((read("pages/1/Water plants.md").match(/Water the ferns/g) || []).length === 2, "a repeating task gets its next one");
+    ok(run("done", "t000000").code === 1, "an unknown task is an error");
+
+    // Adding: to today's page, or to a page that is named.
+    good("add", "Ring [[p/Rolf Moe]] about nails @computer", "--to", "1/Garden house", "--due", "2026-11-20");
+    has(read("pages/1/Garden house.md"), "- TODO Ring [[p/Rolf Moe]] about nails [[c/computer]]", "added to the page");
+    has(read("pages/1/Garden house.md"), "DEADLINE:: [[2026-11-20]]", "with its date");
+    good("add", "The key is under the pot", "--note");
+    const days = readdirSync(file("journals/Kari Lund")).filter(f => f !== "2026-10-02.md");
+    ok(days.length === 1, "today's page is made");
+    has(read("journals/Kari Lund/" + days[0]), "- The key is under the pot", "a note is a plain line");
+    const ring = idOf("Ring");
+    good("due", ring, "2026-12-01");
+    has(read("pages/1/Garden house.md"), "DEADLINE:: [[2026-12-01]]", "a date is changed");
+    good("new", "1/Bird table", "--outcome", "Birds eat there");
+    has(read("pages/1/Bird table.md"), "outcome:: Birds eat there", "a project is started");
+    ok(run("new", "1/Bird table").code === 1, "never twice");
+    good("set", "1/Bird table", "area", "[[a/Garden]]");
+    has(read("pages/1/Bird table.md"), "area:: [[a/Garden]]", "a page property is set");
+
+    // Deleted is not gone.
+    const was = read("pages/1/Bird table.md");
+    good("delete", "1/Bird table");
+    ok(!existsSync(file("pages/1/Bird table.md")), "deleted");
+    good("restore", "1/Bird table");
+    ok(read("pages/1/Bird table.md") === was, "restored as it was");
+
+    // Nothing outside the vault, whatever the name.
+    ok(run("new", "../../escaped").code === 1 || !existsSync(join(dir, "escaped.md")), "a name cannot leave the vault");
+    ok(!readdirSync(dir).some(n => n.includes("escaped")), "nothing was written beside the vault");
+    ok(!Object.keys(snapshot()).some(p => p.endsWith(".tmp")), "no half-written file is left");
+    return {name, ok: true};
+  } catch (e) {
+    return {name, ok: false, error: String(e.message || e)};
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const r = cliTest("the command line");
+  console.log(r.ok ? "ok" : "FAIL " + r.error);
+  process.exit(r.ok ? 0 : 1);
+}

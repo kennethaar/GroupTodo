@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.261.0 - 2026-12-15
+
+- Vault and sync: a command line, `grouptodo-cli.mjs`, reads and changes a
+  folder with no browser or server running, for scripts and AI assistants. It
+  runs the app's own code, so a rename takes its links with it. Every change
+  can be undone, and pages and lines you name as private are never shown (#571).
+
 ## 1.260.1 - 2026-12-14
 
 - Vault and sync: pages kept in the browser could trade texts, so one page
