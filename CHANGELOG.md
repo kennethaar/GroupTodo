@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.259.2 - 2026-12-14
+
+- Getting started: help and What's new send you to Settings to open the
+  installed app. Once installed, Use as an app is ticked in the list and has
+  no button there (#568).
+
 ## 1.259.1 - 2026-12-13
 
 - Getting started: What's new shows Use as an app as a short animation (#568).

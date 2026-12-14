@@ -32,7 +32,7 @@ const HELP = {
     more: ["Getting started, at the foot of the sidebar, has one job per page. Each one ticks itself when you do it. Lines inside lines, under it, shows the four outline rules, each on its own page.",
       "The first time you open a page, Show me round lights its parts one at a time. Settings › Help turns the offers off.",
       "Coming from Obsidian, Logseq, WorkFlowy or Dynalist? Bring notes from another app, on the welcome screen or in Getting started. Pick your app, then Get them out, Convert and Open here. Your old files are not changed.",
-      "Use as an app gives GroupToDo its own window and icon. Press Install or open, in Getting started or in Settings › GroupToDo. It shows in Edge and Chrome on a computer, when you opened GroupToDo from a web address.",
+      "Use as an app gives GroupToDo its own window and icon. Press Install or open in Settings › GroupToDo, or the first time in Getting started. It shows in Edge and Chrome on a computer, when you opened GroupToDo from a web address.",
       "Each address is an app of its own, with its own lists until you choose a folder.",
       "Your list stays in this browser until you choose a folder. After a few lines GroupToDo asks.",
       "Each file is Markdown. It opens in Notepad, so your list outlives the app."],

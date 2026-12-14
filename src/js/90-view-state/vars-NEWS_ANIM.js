@@ -55,8 +55,8 @@ const NEWS_ANIM = {
     o o wb below | No tabs, no address bar
     w 3400
     - o
-    say | Already installed? The same button opens it. It is in Settings too.
-    w 4000`,
+    say | Back in the browser? Press Install or open in Settings to open it again.
+    w 4500`,
   "1.258.1#567": `
     cap | Play a recording from a time
     say | A ▶ time on a line plays its recording from there, as in a video.
