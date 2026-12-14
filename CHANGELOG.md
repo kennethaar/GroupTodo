@@ -5,6 +5,19 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.260.1 - 2026-12-14
+
+- Vault and sync: pages kept in the browser could trade texts, so one page
+  showed another's lines, when a save ended while they were being read. They
+  are now read in one go (#570).
+- Vault and sync: an old file or a conflict copy is deleted only once the page
+  its lines went into is saved. A page that could not be saved stays in the
+  browser until it can (#570).
+- Vault and sync: a line or page is no longer moved onto a page that is still
+  loading, where it was lost. The app says so, and nothing moves (#570).
+- Vault and sync: a page named with a dot first, such as .NET, is saved as
+  -NET. Its file was hidden and the page gone at the next start (#570).
+
 ## 1.260.0 - 2026-12-14
 
 - Dates and reminders: only a missed Due date is late, or the day of a

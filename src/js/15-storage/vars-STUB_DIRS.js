@@ -36,3 +36,11 @@ const SHOWN_DAYS = 30;               // how far back the days after today's are 
 /* A stand-in knows nothing: no outcome, no next action. What looks at a
    project's lines to find fault leaves it be until its file is in. */
 const isStandIn = path => STUB_PAGES.has(getPage(path));
+/* Nothing is moved onto a stand-in: its file wins when it comes in, and what
+   was moved would be in neither place (#570). True when it has said so. */
+function targetLoading(path) {
+  const rec = LOADED.get(V.space);
+  if (!rec || !stillLoading(rec, path)) return false;
+  notify("\u201C" + pageTitle(path) + "\u201D is still loading, so nothing was moved. Try again in a moment.", "warn");
+  return true;
+}

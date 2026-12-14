@@ -2988,6 +2988,154 @@ var GTD_TEST = (() => {
     try { eq((await folderCheckReport(s.rec.name)).notIn, []); } finally { LOADED.delete(s.rec.name); }
   });
 
+  /* #570: the ways a page, or a line moved to one, could be lost. */
+  const mirrored = async fn => {
+    const real = Backends.idb;
+    Backends.idb = ns => Backends.memory("Mirror570|" + ns);
+    try { return await fn(ns => Backends.idb(ns)); }
+    finally { Backends.idb = real; for (const k of [...MEM.keys()]) if (k.startsWith("Mirror570|")) MEM.delete(k); }
+  };
+  const loaded = async (rec, fn) => {
+    LOADED.set(rec.name, rec);
+    try { return await fn(); } finally { LOADED.delete(rec.name); }
+  };
+  const told = async fn => {
+    const was = window.notify, said = [];
+    window.notify = m => { said.push(m); };
+    try { await fn(); } finally { window.notify = was; }
+    return said;
+  };
+  test("#570 browser storage read while a page leaves it never gives a page another page's text", async () => {
+    // The demo hides IndexedDB; a frame beside it still has one.
+    const frame = document.createElement("iframe"), hidden = Object.getOwnPropertyDescriptor(window, "indexedDB");
+    document.body.append(frame);
+    Object.defineProperty(window, "indexedDB", {value: frame.contentWindow.indexedDB, configurable: true});
+    IDB.close();
+    try {
+    const b = Backends.idb("Pair570"), names = ["Aaa", "Bbb", "Ccc", "Ddd"].map(n => "pages/o/" + n + ".md");
+    const mixed = [];
+    for (let i = 0; i < 25; i++) {
+      for (const n of names) await b.write(n, "text of " + n);
+      const read = b.list(), gone = b.remove(names[0]);
+      for (const [p, t] of await read) if (t !== "text of " + p) mixed.push(p + " holds the " + t);
+      await gone;
+    }
+    for (const n of names) await b.remove(n);
+    eq([...new Set(mixed)], [], "pages mixed up");
+    } finally { IDB.close(); Object.defineProperty(window, "indexedDB", hidden); frame.remove(); }
+  });
+  test("#570 a page named with a leading dot gets a file the folder lists", async () => {
+    eq(slugify(".NET upgrade"), "-NET upgrade");
+    eq(resolveWikiPath("1/.NET upgrade"), join(DIRS.active, "-NET upgrade.md"), "a page started by a link");
+    const s = await synced("Dot570", "Boat.md", BOAT);
+    await loaded(s.rec, async () => {
+      inSpace(s.rec.name, () => renamePage(s.path, ".NET upgrade"));
+      await doFlush();
+    });
+    const again = newRecord("Dot570", Backends.fs(fakeDir("Dot570", s.tree, [])));
+    await readInto(again);
+    const page = [...again.pages.values()].find(p => p.props?.title === ".NET upgrade");
+    ok(page, "the renamed page is gone after a reload");
+    has(serializePage(page), "Sand the hull");
+  });
+  test("#570 a page moved to a name the folder refuses keeps its old file and its browser copy", () => mirrored(async mirror => {
+    const s = await synced("Refuse570", "Boat.md", BOAT), bad = join(DIRS.active, "Bad.md"), good = join(DIRS.active, "Good.md");
+    const no = p => { if (p === bad) throw new TypeError("Name is not allowed."); };
+    const write = s.rec.backend.write.bind(s.rec.backend), remove = s.rec.backend.remove.bind(s.rec.backend);
+    s.rec.backend.write = async (p, t) => { no(p); return write(p, t); };
+    s.rec.backend.remove = async p => { no(p); return remove(p); };
+    await loaded(s.rec, async () => {
+      inSpace(s.rec.name, () => moveFile(s.path, bad));
+      await doFlush();
+      has(s.disk() || "", "Sand the hull", "the old file was deleted and the new one never written");
+      has((await mirror(s.rec.name).list()).get(bad) || "", "Sand the hull", "the browser copy was let go of");
+      ok(!inSpace(s.rec.name, () => tombstones()).has(s.path), "the old file is marked deleted for the next load and the other devices");
+      // Renamed to a name it takes, it is saved like any other.
+      inSpace(s.rec.name, () => moveFile(bad, good));
+      await doFlush();
+      has(s.tree.pages["1"]["Good.md"] || "", "Sand the hull", "not saved under the new name");
+      ok(!s.rec.removed.size && !V.error, "the refused name is tried for ever");
+    });
+  }));
+  test("#570 work on a page whose file would not open stays in the browser until it does", () => mirrored(async mirror => {
+    const s = await synced("Shut570", "Boat.md", BOAT);
+    s.rec.backend.unread.set(s.path, "TimeoutError");
+    s.page().blocks[0].title = "Sand the hull twice";
+    s.page().props.updated = "2026-10-05T00:00:00Z";
+    await s.save();
+    has(s.disk(), "TODO Sand the hull\n", "the file");
+    has((await mirror(s.rec.name).list()).get(s.path) || "", "Sand the hull twice", "the edit was let go of");
+    s.rec.dirty.clear();
+    await readInto(s.rec);                                  // Check the folder: now it opens
+    has(serializePage(s.page()), "Sand the hull twice", "the edit is not back");
+    ok(s.rec.dirty.has(s.path), "the edit is not queued to be saved");
+  }));
+  test("#570 a conflict copy stays until the page it goes into is saved", () => mirrored(async () => {
+    const extra = BOAT + "- TODO Fit the mast\n";
+    // The page will not open: the copy is left alone, and folded at a read where it does.
+    const shut = Promise.reject(new DOMException("no", "NotReadableError"));
+    shut.catch(() => {});
+    const tree = {pages: {"GTD.md": "title:: GTD\n", "1": {"Boat.md": BOAT, [COPY]: extra}}}, gate = {"Boat.md": shut};
+    const rec = newRecord("Copy570", Backends.fs(fakeDir("Copy570", tree, [], gate)));
+    await readInto(rec);
+    await loaded(rec, doFlush);
+    has(tree.pages["1"][COPY] || "", "Fit the mast", "the copy was deleted while its page would not open");
+    eq(tree.pages["1"]["Boat.md"], BOAT, "the page's file");
+    delete gate["Boat.md"];
+    await readInto(rec);
+    await loaded(rec, doFlush);
+    has(tree.pages["1"]["Boat.md"], "Fit the mast", "not folded once the page opens");
+    ok(!(COPY in tree.pages["1"]), "the copy is still there");
+    // The save of the page waits for a line being typed: so does the delete.
+    const s = await withCopy("Copy570b", BOAT, extra);
+    s.folder()["Boat.md"] = BOAT + "- TODO Varnish\n";
+    const busy = busyEditing;
+    busyEditing = () => true;
+    try {
+      await s.save();
+      has(s.folder()[COPY] || "", "Fit the mast", "the copy was deleted before its page was saved");
+      busyEditing = () => false;        // whatever an earlier test left in focus
+      await s.save();
+    } finally { busyEditing = busy; }
+    has(s.folder()["Boat.md"], "Fit the mast");
+    ok(!(COPY in s.folder()), "the copy is still there once the page is saved");
+  }));
+  test("#570 nothing is moved onto a page that is still loading", async () => {
+    const s = await synced("Load570", "Boat.md", BOAT), kayak = join(DIRS.active, "Kayak.md"), stub = parsePage("");
+    STUB_PAGES.add(stub);
+    s.rec.pages.set(kayak, stub); s.rec.stubs = new Set([kayak]);
+    await loaded(s.rec, async () => {
+      const was = serializePage(s.page());
+      const ways = {
+        "refile a line": () => refileBlock(s.path, s.page().blocks[0], kayak),
+        "paste a cut line": () => moveBranchHere({space: s.rec.name, id: s.page().blocks[0].id}, {path: kayak}),
+        "merge a page": () => mergePageInto(s.path, kayak),
+        "merge two pages": () => mergePages(s.path, kayak),
+        "rename onto it": () => moveFile(s.path, kayak),
+      };
+      for (const [way, run] of Object.entries(ways)) {
+        const said = await told(() => inSpace(s.rec.name, run));
+        ok(s.rec.pages.has(s.path) && serializePage(s.page()) === was, way + ": the line or page left its place");
+        ok(said.some(m => /Kayak/.test(m) && /loading/.test(m)), way + ": not told, " + JSON.stringify(said));
+      }
+    });
+  });
+  test("#570 a line or page moved to another area stays here when the file there is not written", () => mirrored(async () => {
+    const a = await synced("From570", "Boat.md", BOAT), b = await synced("To570", "Kayak.md", "title:: Kayak\n");
+    b.rec.backend.write = async () => { throw new TypeError("Name is not allowed."); };
+    LOADED.set(b.rec.name, b.rec);
+    try {
+      await loaded(a.rec, async () => {
+        await told(async () => {
+          ok(!await transferBranch({space: "From570", path: a.path, id: a.page().blocks[0].id}, "To570",
+            {mode: "move", references: false, inner: true}, {path: b.path}), "the line counts as moved");
+          ok(!await copyPagesToSpace([{path: a.path, from: "From570"}], "To570", {mode: "move", inner: true}), "the page counts as moved");
+        });
+        has(a.disk() || "", "Sand the hull", "the original was deleted");
+      });
+    } finally { LOADED.delete(b.rec.name); }
+  }));
+
   /* ============================================================
      Dates, clocks and repeats
      ============================================================ */

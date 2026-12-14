@@ -7589,6 +7589,7 @@ your own area, {1}, could not be opened. Show it once at the top (a folder may n
 “{1}” is not read as a time =>
 “{1}” is now the name in its folder. =>
 “{1}” is off hold and back on your lists. =>
+“{1}” is still loading, so nothing was moved. Try again in a moment. =>
 “{1}” is the verb =>
 “{1}” is under hidden values =>
 “{1}” lists {2} pages. {3} are in the app. =>

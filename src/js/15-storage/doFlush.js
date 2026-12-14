@@ -18,7 +18,9 @@ async function doFlush() {
     // A read of this area under way may have listed the files before these went.
     for (const edited of rec.readers || []) for (const p of [...dirty, ...gone]) edited.add(p);
     // A page still loading is an empty stand-in, and must not overwrite its file.
+    const kept = rec.kept || (rec.kept = new Set());      // not written, and not to be: see notSaved()
     if (rec.stubs) {
+      for (const p of dirty) if (stillLoading(rec, p)) kept.add(p);
       dirty = dirty.filter(p => !stillLoading(rec, p));
       gone  = gone.filter(p => !stillLoading(rec, p));
       if (!dirty.length && !gone.length) continue;
@@ -70,16 +72,18 @@ async function doFlush() {
             notify("\"" + p.split("/").pop() + "\" is in the folder but would not open, so it is left as it is. " +
                    "Vault & sync \u2192 More \u2192 Check the folder reads it again.", "warn");
           }
+          kept.add(p);
           continue;
         }
         /* Each page is let go of as soon as the folder has it: a save of many
            files cut off half way goes on with what is left, not all again (#340). */
         try {
-          if (await writePageChecked(rec, p, page, merged)) { put.push(p); await confirmMirror(rec, [p]); }
+          if (await writePageChecked(rec, p, page, merged)) { put.push(p); kept.delete(p); await confirmMirror(rec, [p]); }
           else held.push(p);
         }
         catch (e) {
           if (!(e instanceof TypeError) || !/name is not allowed/i.test(e.message || "")) throw e;
+          kept.add(p);
           rec.badNames = rec.badNames || new Set();
           if (!rec.badNames.has(p)) {
             rec.badNames.add(p);
@@ -94,10 +98,21 @@ async function doFlush() {
          the project is back on its old shelf at the next load. So a delete
          that fails is kept and tried again, and said, rather than swallowed.
          One already gone is what was wanted. */
+      /* The text of a moved page, or of a conflict copy, is in another page
+         now. While that one is not written its old file is the only one, so it
+         stays: until the next try for a page held for a merge, for good where
+         the folder will not take the page (#570). */
+      const staying = gone.filter(p => { const into = rec.after?.get(p); return into && (held.includes(into) || kept.has(into)); });
+      for (const p of staying) {
+        if (held.includes(rec.after.get(p))) { rec.removed.add(p); continue; }
+        rec.after.delete(p);
+        if (!syncCopyOf(p)) inSpace(rec.name, () => dropTombstone(p));
+      }
+      gone = gone.filter(p => !staying.includes(p));
       const stuck = [];
       for (const p of gone) {
-        try { await rec.backend.remove(p); rec.base?.delete(p); }
-        catch (e) { if (!/NotFound/i.test((e && (e.name + " " + e.message)) || "")) stuck.push([p, e]); }
+        try { await rec.backend.remove(p); rec.base?.delete(p); rec.after?.delete(p); }
+        catch (e) { if (!/NotFound|name is not allowed/i.test((e && (e.name + " " + e.message)) || "")) stuck.push([p, e]); }
         sent++; saving();
       }
       if (stuck.length) {
@@ -108,8 +123,9 @@ async function doFlush() {
          dirty, and still in the mirror. */
       held.forEach(p => rec.dirty.add(p));
       if (held.length) waiting = true;
-      // A page with nothing to write (gone meanwhile, or a bad name) is let go of too.
-      await confirmMirror(rec, dirty.filter(p => !held.includes(p) && !put.includes(p)));
+      /* A page gone meanwhile is let go of too. One that could not be written
+         is not: the browser's copy is the only one there is (#570). */
+      await confirmMirror(rec, dirty.filter(p => !held.includes(p) && !put.includes(p) && !kept.has(p)));
       tellSiblings(rec, put, gone);
       if (merged.length) { sayMerged(rec, merged); if (rec.name === V.space) render(); }
       V.error = null;

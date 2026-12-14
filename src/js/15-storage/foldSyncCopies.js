@@ -9,11 +9,14 @@ function foldSyncCopies(record) {
   for (const [copy, text] of copies) {
     if (looksLikeBundle(text)) continue;
     const path = syncCopyOf(copy);
+    // Its page is there but would not open: folded at a read where it does (#570).
+    if (record.backend?.unread?.has(path)) continue;
     const ours = record.pages.get(path);
     record.pages.set(path, ours ? mergeSyncCopy(path, ours, parsePage(text)) : parsePage(text));
     record.removed.delete(path);
     record.dirty.add(path);
     record.removed.add(copy);
+    removeOnceSaved(record, copy, path);
     if (!done.includes(path)) done.push(path);
   }
   const byLow = new Map([...record.pages.keys()].map(p => [p.toLowerCase(), p]));
@@ -28,7 +31,7 @@ function foldSyncCopies(record) {
       const child = [...record.pages.keys()].find(p => p.toLowerCase().startsWith(dirLow));
       if (child) target = child.slice(0, m[1].length) + m[2];
     }
-    if (!target || target === copy || (record.stubs && record.stubs.has(target))) continue;
+    if (!target || target === copy || (record.stubs && record.stubs.has(target)) || record.backend?.unread?.has(target)) continue;
     const ours = record.pages.get(target), theirs = record.pages.get(copy);
     const merged = ours ? mergeSyncCopy(target, ours, theirs) : theirs;
     if (!ours || serializePage(merged) !== serializePage(ours)) {
@@ -38,6 +41,7 @@ function foldSyncCopies(record) {
     }
     record.pages.delete(copy);
     record.removed.add(copy);
+    removeOnceSaved(record, copy, target);
     if (!done.includes(target)) done.push(target);
   }
   return done;

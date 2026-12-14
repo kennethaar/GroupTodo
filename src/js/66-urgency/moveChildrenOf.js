@@ -12,6 +12,7 @@ function moveChildrenOf(oldPath, newPath, oldRef) {
     V.pages.delete(child);
     V.dirty.delete(child);
     V.removed.add(child);
+    removeOnceSaved(LOADED.get(V.space), child, to);
     addTombstone(child);
     dropTombstone(to);
     putPage(to, page);

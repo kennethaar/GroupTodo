@@ -47,7 +47,7 @@ async function transferBranch(ctx, target, choice, destination = null) {
     touch(targetPath);
   });
   await flush();
-  if (LOADED.get(target).dirty.has(targetPath)) {
+  if (notSaved(LOADED.get(target), targetPath)) {
     notify("The target could not be saved. The original is kept.", "warn");
     return false;
   }

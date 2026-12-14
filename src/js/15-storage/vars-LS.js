@@ -55,7 +55,17 @@ const IDB = (() => {
     set : (s, k, v) => tx(s, "readwrite", st => st.put(v, k)),
     del : (s, k)    => tx(s, "readwrite", st => st.delete(k)),
     keys: (s)       => tx(s, "readonly",  st => st.getAllKeys()),
-    all : (s)       => tx(s, "readonly",  st => st.getAll()),
+    /* Every key with its value, read in one go. Keys and values asked for one
+       after the other were two looks at the store: a page taken out between
+       them moved every text after it to the page before (#570). */
+    entries: async s => {
+      let keys, vals;
+      await tx(s, "readonly", st => {
+        keys = st.getAllKeys(); vals = st.getAll();
+        return null;
+      });
+      return keys.result.map((k, i) => [String(k), vals.result[i]]);
+    },
     /* Many keys in one transaction, as a Map of the ones that are there. */
     getMany: async (s, ks) => {
       const out = new Map();

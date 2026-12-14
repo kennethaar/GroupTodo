@@ -44,12 +44,10 @@ const Spaces = {
     if (Spaces.get(clean)) { notify("An area called " + clean + " already exists.", "warn"); return null; }
     if (LOADED.has(from)) await flush();
     const move = async store => {
-      const keys = await IDB.keys(store), vals = await IDB.all(store);
-      for (let i = 0; i < keys.length; i++) {
-        const k = String(keys[i]);
+      for (const [k, v] of await IDB.entries(store)) {
         if (!k.startsWith(from + "|")) continue;
-        await IDB.set(store, clean + k.slice(from.length), vals[i]);
-        await IDB.del(store, keys[i]);
+        await IDB.set(store, clean + k.slice(from.length), v);
+        await IDB.del(store, k);
       }
     };
     if (!sp.legacyFlat) {

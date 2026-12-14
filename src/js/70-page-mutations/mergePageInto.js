@@ -1,6 +1,6 @@
 function mergePageInto(sourcePath, targetPath, {links = true, temp = false, undo = true} = {}) {
   const src = getPage(sourcePath), tgt = getPage(targetPath);
-  if (!src || !tgt || sourcePath === targetPath) return false;
+  if (!src || !tgt || sourcePath === targetPath || targetLoading(targetPath)) return false;
   trackSave("Merging " + pageTitle(sourcePath) + " into " + pageTitle(targetPath), sourcePath);
   const srcCopy = clonePage(src);
   tgt.props = tgt.props || {};
@@ -31,7 +31,7 @@ function mergePageInto(sourcePath, targetPath, {links = true, temp = false, undo
 
   const oldRef = pageRef(sourcePath), oldBase = baseName(sourcePath), newRef = pageRef(targetPath);
   if (temp) { V.pages.delete(sourcePath); V.dirty.delete(sourcePath); }
-  else removePage(sourcePath);
+  else { removePage(sourcePath); removeOnceSaved(LOADED.get(V.space), sourcePath, targetPath); }
   touch(targetPath);
   if (links) {
     let n = rewriteLinksEverywhere(oldRef, newRef);

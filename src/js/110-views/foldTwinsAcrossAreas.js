@@ -63,7 +63,7 @@ async function foldTwinsAcrossAreas(rows, keep, dest) {
       synced.push(space);
     }
     await flush();
-    if ([...LOADED.values()].some(r => r.dirty.size || r.removed.size))
+    if ([...LOADED.values()].some(r => r.dirty.size || r.removed.size) || notSaved(LOADED.get(dest), final))
       throw new Error("The fold could not be saved completely.");
     pushUndo({run: () => { restore(); return true; }});
     const title = inSpace(dest, () => pageTitle(final));

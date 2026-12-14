@@ -62,8 +62,8 @@ async function copyPagesToSpace(list, target, {mode: wanted, copy, exclude = [],
     if (mode === "sync") inSpace(plan.from, () => touch(path));
   }
   await flush();
-  // A failed write leaves the page dirty. Never delete the source then.
-  if (LOADED.get(target).dirty.size) {
+  // A failed write leaves the page dirty, or set aside. Never delete the source then.
+  if (LOADED.get(target).dirty.size || plans.some(plan => plan.paths.some(p => notSaved(LOADED.get(target), p)))) {
     notify("The target could not be saved. The originals are kept.", "warn");
     render();
     return false;

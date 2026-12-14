@@ -7,7 +7,7 @@ function moveBranchHere(src, dest) {
     if (!hit) { notify("That line no longer exists.", "warn"); return; }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const destPage = getPage(dest.path);
-    if (!destPage) return;
+    if (!destPage || targetLoading(dest.path)) return;
     const anchor = dest.id ? findBlock(dest.id) : null;
     let inside = false;
     if (anchor) walkBlocks([hit.block], b => { if (b === anchor.block) inside = true; });

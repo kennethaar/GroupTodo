@@ -21,12 +21,11 @@ const Backends = {
         return out;
       },
       async list() {
-        const keys = await IDB.keys("files"), vals = await IDB.all("files");
         const out = new Map();
-        keys.forEach((k, i) => {
-          if (pre) { if (String(k).startsWith(pre)) out.set(String(k).slice(pre.length), vals[i]); }
-          else if (!String(k).includes("|")) out.set(String(k), vals[i]);
-        });
+        for (const [k, v] of await IDB.entries("files")) {
+          if (pre) { if (k.startsWith(pre)) out.set(k.slice(pre.length), v); }
+          else if (!k.includes("|")) out.set(k, v);
+        }
         return out;
       },
       async write(path, text) { await IDB.set("files", pre + path, text); },

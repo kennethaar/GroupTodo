@@ -114,11 +114,10 @@ function actFields() {
      text: r => inS(r, () => pageTitle(r.path)),
      // Refiled the way the loose actions pass files it, leaving the "Refiled" line on the day.
      // The card follows the line before the redraw on the way past looks for it, or it is taken off the table.
-     pick: (r, v) => actRekey(r, () => holdRender(() => { inS(r, () => refileBlock(r.path, r.block, v)); r.path = v; })),
+     pick: (r, v) => actRekey(r, () => holdRender(() => { if (inS(r, () => refileBlock(r.path, r.block, v))) r.path = v; })),
      make: (r, name) => actRekey(r, () => holdRender(() => inS(r, () => {
        const p = createProjectPage(name);
-       refileBlock(r.path, r.block, p);
-       r.path = p;
+       if (refileBlock(r.path, r.block, p)) r.path = p;
      })))},
   ];
 }

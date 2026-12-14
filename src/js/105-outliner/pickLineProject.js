@@ -9,13 +9,15 @@ function pickLineProject(path, block) {
   let rows = [], hi = 0;
   const file = p => inSpace(space, () => {
     ASK_PROJECT.id = null;
+    let done = true;
     if (isJournalPath(path)) fileUnderProject(path, block, p);
-    else if (p !== path) refileBlock(path, block, p);
+    else if (p !== path) done = refileBlock(path, block, p);
     render();
+    return done;
   });
   const take = r => { closeModal(); r.run(); };
   const row = p => ({label: pageTitle(p), detail: act.get(p) ? act.get(p) + " this week" : "", run: () => {
-    file(p);
+    if (!file(p)) return;
     notify("Under " + pageTitle(p) + ". Ctrl+Z takes it back.");
   }});
   function draw() {

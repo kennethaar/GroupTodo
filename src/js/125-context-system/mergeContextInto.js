@@ -3,6 +3,7 @@
    so Undo puts the context and its links back, not only the page. */
 function mergeContextInto(name, old, said = "@" + name + " is now @" + old + ".") {
   const from = contextPath(name), into = contextPath(old), parent = ctxParentPath(from);
+  if (targetLoading(into)) return;
   const needle = ("c/" + name).toLowerCase();
   const snaps = [...V.pages].filter(([p]) => p === from || p === into || p === parent)
     .map(([p, page]) => [p, serializePage(page)])

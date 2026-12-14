@@ -1,8 +1,9 @@
 /* Port of: init.lua refile_current_task -- move a subtree to a project,
-   leaving a DONE breadcrumb behind when it came from a journal. */
+   leaving a DONE breadcrumb behind when it came from a journal. False when
+   nothing was moved. */
 function refileBlock(fromPath, block, toPath) {
   const from = getPage(fromPath), to = getPage(toPath);
-  if (!from || !to) return;
+  if (!from || !to || targetLoading(toPath)) return false;
   if (putsBack(toPath)) for (const [k, v] of Object.entries(rememberPlace(fromPath, block))) if (v) setBlockProp(block, k, v);
   removeBlockFrom(from, block);
   to.blocks.push(block);
@@ -26,4 +27,5 @@ function refileBlock(fromPath, block, toPath) {
   touch(fromPath); touch(toPath);
   notify("Refiled to " + pageTitle(toPath));
   render();
+  return true;
 }

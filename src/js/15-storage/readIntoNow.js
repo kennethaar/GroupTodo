@@ -27,6 +27,9 @@ async function readIntoNow(record, edited, files = null) {
       !isPromptPath(p) && /\.md$/i.test(p) && !looksLikeBundle(files.get(p))).length;
     PREF.set("pagecount-pages:" + record.name, String(pages));
   }
+  /* Set aside at a save, its file would not open say: an edit still to be
+     saved, and this read may have opened it (#570). */
+  for (const path of record.kept || []) if (record.pages.has(path)) record.dirty.add(path);
   for (const path of [...record.dirty, ...record.removed]) edited.add(path);
   /* The page a line is being typed into keeps what is on screen, and is
      merged with its file when the line is written back (#232). */
@@ -45,7 +48,7 @@ async function readIntoNow(record, edited, files = null) {
   const oldBase = record.base || new Map();
   const couriers = fillRecord(record, files, new Map(record.pages));
   // Every file is in: nothing is a stand-in any more.
-  record.stubs = null; record.restError = null;
+  record.stubs = null; record.restError = null; record.kept = null;
   /* Local edits win over files that completed loading later. Those still dirty
      are flushed normally to the selected backend. */
   for (const [path, page] of localEdits) {

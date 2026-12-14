@@ -11,6 +11,7 @@ function moveFile(oldPath, newPath) {
     V.pages.delete(oldPath);
     V.dirty.delete(oldPath);
     V.removed.add(oldPath);
+    removeOnceSaved(LOADED.get(V.space), oldPath, newPath);
     /* The old path is gone as surely as a deleted page is: without the
        headstone, the next sync with the vault file found the page missing
        here and put the old copy back -- a project set to cancelled stood on

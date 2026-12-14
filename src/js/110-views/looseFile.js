@@ -1,4 +1,4 @@
 function looseFile(a, to) {
-  inSpace(a.space, () => refileBlock(a.path, a.block, to));
+  if (!inSpace(a.space, () => refileBlock(a.path, a.block, to))) return;
   LOOSE.filed++; LOOSE.q = "";
 }
