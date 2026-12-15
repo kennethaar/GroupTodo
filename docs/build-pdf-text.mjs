@@ -67,7 +67,7 @@ const page = `<!DOCTYPE html>
   style-src 'unsafe-inline';
   form-action 'none';
   base-uri 'none'">
-<title>GroupToDo: reading PDFs</title>
+<title>GroupToDo-PdfText</title>
 <style>
 :root{--bg:#f6f6f3;--bg2:#fff;--fg:#1d1d1b;--fg2:#4d4d48;--line:#dcdbd5;--accent:#2f6fde;--ok:#2e7d4f}
 @media (prefers-color-scheme:dark){:root{--bg:#16171a;--bg2:#1f2125;--fg:#ececea;--fg2:#b4b4ae;--line:#3a3c41;--accent:#6aa3ff;--ok:#6cc790}}

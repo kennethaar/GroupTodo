@@ -74,7 +74,7 @@ function openFeedbackReview(items = feedbackQueue(), at = 0, step = null) {
     const words = el("textarea", {rows: 3, "aria-label": "Your reply to " + f.who});
     reply.append(words, el("div", {class: "fbrow"}, el("button", {class: "btn primary sm", onclick: () => {
       if (!trim(words.value)) return;
-      inSpace(f.space, () => postMessage(f.path, f.block, linkKnownNames(words.value)));
+      inSpace(f.space, () => postChat(f.path, f.block, linkKnownNames(words.value)));
       notify("Reply posted on the task.");
       again(null);
     }}, "Send")));

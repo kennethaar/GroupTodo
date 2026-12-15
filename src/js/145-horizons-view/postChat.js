@@ -1,4 +1,6 @@
-function postMessage(path, block, text) {
+/* Named postChat, never postMessage: a page function by that name replaces the
+   browser's window.postMessage, which the Exporter and the PDF reader call. */
+function postChat(path, block, text) {
   const body = trim(text);
   if (!body) return null;
   const m = newBlock({state: null, title: body});

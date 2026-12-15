@@ -47,7 +47,7 @@ function threadPanel(path, block) {
      as a line does: picked from the list as you type, or written out in full. */
   const send = () => {
     if (!trim(input.value)) return;
-    postMessage(path, block, linkKnownNames(input.value));
+    postChat(path, block, linkKnownNames(input.value));
     input.value = "";
     draw();
   };

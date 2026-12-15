@@ -1292,7 +1292,7 @@ js/145-horizons-view/deleteBlockWithUndo.js
 js/145-horizons-view/deletePageWithUndo.js
 js/145-horizons-view/vars-MSG_PROP.js
 js/145-horizons-view/messagesOf.js
-js/145-horizons-view/postMessage.js
+js/145-horizons-view/postChat.js
 js/145-horizons-view/toggleMsgFlag.js
 js/145-horizons-view/vars-readKey.js
 js/145-horizons-view/readSet.js

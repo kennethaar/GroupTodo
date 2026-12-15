@@ -73,6 +73,15 @@ try {
   if (!only || pptxTest.toLowerCase().includes(only.toLowerCase())) {
     results.push(await pptxExportTest(pptxTest));
   }
+  /* A browser names a saved page after its title: "GroupToDo Exporter" was
+     saved as GroupToDo Exporter.html, which the app does not look for. */
+  const titleTest = "#573 a page beside the app is titled its own file name, so Save page keeps the name";
+  if (!only || titleTest.toLowerCase().includes(only.toLowerCase())) {
+    const bad = ["GroupToDo-Exporter.html", "GroupToDo-Importer.html", "GroupToDo-PdfText.html", "GroupToDo-PdfRead.html"]
+      .map(f => [f, (readFileSync(join(ROOT, f), "utf8").match(/<title>([^<]*)<\/title>/) || [])[1]])
+      .filter(([f, t]) => t !== f.replace(/\.html$/, ""));
+    results.push(bad.length ? {name: titleTest, ok: false, error: bad.map(([f, t]) => f + " is titled " + JSON.stringify(t)).join("; ")} : {name: titleTest, ok: true});
+  }
   const serveTest = "#228 serve.py answers an unchanged app with 304, and gzips it";
   if (!only || serveTest.toLowerCase().includes(only.toLowerCase())) {
     results.push(await serveCacheTest(serveTest));

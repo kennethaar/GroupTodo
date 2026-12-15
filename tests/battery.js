@@ -10468,7 +10468,7 @@ var GTD_TEST = (() => {
     const path = scratchProject("feedback queue", [["WAIT", "Contract from [[p/Lars Haugen]]"], ["TODO", "Send the quote"]]);
     const [wait, todo] = getPage(path).blocks;
     postMessageAs(path, wait, "Signed, it is in the post.", "Lars Haugen", nowStamp());
-    postMessage(path, wait, "Thanks");
+    postChat(path, wait, "Thanks");
     setBlockState(path, todo, "DONE");
     setBlockProp(todo, "done_by", "Lars Haugen " + nowStamp());
     eq(feedbackOn(path).map(f => [f.who, f.text]), [["Lars Haugen", "Signed, it is in the post."]]);
@@ -17743,6 +17743,13 @@ var GTD_TEST = (() => {
   /* #543: Save as Impress file. The app half: the talk as the file's slides,
      each shape with how see-through it is at the start and after each click.
      GroupToDo-Exporter.html, which writes the .odp, is tested in run.mjs. */
+  test("#573 Save as Impress file and Read them work on a server: the app keeps the browser's postMessage", () => {
+    /* A function named like a window built-in replaces it. The Exporter and the
+       PDF reader call opener.postMessage; served from the same origin (GitHub
+       Pages, serve.py) that reached the chat's function, and the tab waited forever. */
+    ok(/\[native code\]/.test(Function.prototype.toString.call(window.postMessage)), "window.postMessage is the browser's own");
+    ok(typeof postChat === "function", "the chat posts with postChat");
+  });
   test("#543 the deck for Impress walks the talk: clicks light and dim, hidden slides are marked, hidden bullets and task lines stay out", () => withPages({[TALK]: [
     "- Plan ahead",
     "  - First idea",

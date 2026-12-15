@@ -25,7 +25,7 @@ function informSent(name, chosen, items, to = {name}) {
       const it = items[i];
       setBlockProp(r.a.block, INFORMED_PROP, name + " " + stamp);
       const word = informStatusWord(it.status, Object.fromEntries(INFORM_STATES));
-      postMessage(r.a.path, r.a.block, "Told " + name + ": " + [word, said(it)].filter(Boolean).join(". "));
+      postChat(r.a.path, r.a.block, "Told " + name + ": " + [word, said(it)].filter(Boolean).join(". "));
       touch(r.a.path);
     });
   });

@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.264.1 - 2026-12-15
+
+- Present a page: Save as Impress file and Save as PowerPoint file work again
+  on the web. The Exporter tab no longer waits forever. Read them (searching
+  PDFs) and Annotate had the same fault and work again too. Saving the
+  Exporter page from the browser now keeps its name, GroupToDo-Exporter.html,
+  so the saved copy works beside a downloaded GroupToDo. (#573)
+
 ## 1.264.0 - 2026-12-15
 
 - Projects › List: one line per project, its next action beside its name,
