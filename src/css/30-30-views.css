@@ -700,3 +700,39 @@ body.solview #content{padding-bottom:14px}
 .rsubbtn{margin-top:2px}
 .rsubadd input{width:100%;max-width:340px;font:inherit;padding:4px 8px;margin-top:4px;border:1px solid var(--border);border-radius:6px;background:var(--bg2);color:var(--fg)}
 @media (pointer:coarse){.rsubs li,.rsubline{min-height:44px}.rsubs li.rsubrow{min-height:0}}
+
+/* #503 Projects, one line each: the name, its next action, then only the
+   exceptions and done/total. On a phone the words wrap and the chips go on a
+   line of their own under them (P16). */
+.plist .pline{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:44px;cursor:pointer}
+.pline .t-body{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+.pline .pname{flex:none;max-width:45%;padding:0;font-weight:600;color:var(--fg);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pline .pname:focus-visible{max-width:none;white-space:normal}
+.pline .pnext{flex:1;min-width:0;font-size:13px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pline .pnext svg,.bcard-next svg{width:12px;height:12px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pline .pline-r{flex:none;display:flex;gap:6px;align-items:center}
+.pline .frac{flex:none;min-width:34px;font-size:12px;color:var(--fg3);font-variant-numeric:tabular-nums;text-align:right}
+.chip.quiet{background:none;border-color:var(--border);color:var(--fg3)}
+.projbar .fdivider{flex:none;width:1px;align-self:stretch;margin:2px 4px;background:var(--border)}
+.projbar .pfilterbtn{margin-left:auto;white-space:nowrap}
+.projbar .pfilterbtn.on{border-color:var(--accent);color:var(--accent)}
+.projbar .needchip[aria-pressed=false]{border-color:color-mix(in srgb,var(--warn) 45%,var(--border));color:var(--fg)}
+.pfilters{display:grid;gap:8px;margin:0 0 12px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.pfrow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:start}
+.pfrow>.k{padding-top:5px;font-size:13px;color:var(--fg3)}
+.pfrow .opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pfset{margin:-4px 0 10px}
+@media (max-width:640px){
+  .plist .pline{flex-wrap:wrap;align-items:flex-start}
+  .pline .t-body{display:block;flex:1 1 0}
+  .pline .pname{display:block;max-width:none;white-space:normal}
+  .pline .pnext{display:block;white-space:normal}
+  /* done/total stays top right; the chips get the line under the words. */
+  .pline .frac{order:1}
+  .pline .pline-r{order:2;flex:1 1 100%;flex-wrap:wrap}
+  .projbar .fdivider{display:none}
+  /* Find and Filter share the first row; the chips scroll on the next. */
+  .projbar .pfilterbtn{order:1;margin-left:0;min-height:44px}
+  .projbar .fchips{order:2;flex-wrap:wrap;overflow-x:visible}
+  .pfrow{grid-template-columns:1fr}
+}

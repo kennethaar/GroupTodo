@@ -436,31 +436,203 @@ var GTD_TEST = (() => {
     await settle();
     ok(![...content().childNodes].some(n => n.nodeType === 3 && n.textContent === "null"), "a bare null is drawn");
   });
-  test("#166 projects list: search, filter and sort in one bar, the statuses in a row of their own", async () => {
-    go("projects", {sub: "list", statusCode: "1"});
-    await settle();
-    const bar = content().querySelector(".projbar");
-    ok(bar, "no projects bar");
-    ok(bar.querySelector(".searchbox svg") && bar.querySelector(".searchbox input[type=search]"), "no search box with its icon");
-    ok(bar.querySelector(".fchips .fchip[aria-pressed=true]"), "no status chips row");
-    eq(bar.querySelectorAll(".sheetbtn").length, 2, "filter and sort buttons");
-    ok(content().querySelector(".fab[aria-label='New project']"), "no round New project button");
-    ok(content().querySelector(".vsel select"), "no view dropdown");
-  });
-  test("#166 the filter sheet sets the organisation and counts it on the button", async () => {
+  /* #503 Projects: one line per project, every project in sight. */
+  const plRow = name => [...content().querySelectorAll(".pline")].find(x => x.querySelector(".pname")?.textContent.includes(name));
+  test("#503 Projects list: one line each with its next action, only exceptions, done/total; every project drawn; the head counts", async () => {
+    const day = n => shiftISO(todayISO(), n);
+    const plain = scratchProject("503 plain", [["TODO", "Call the printer"], ["DONE", "Book the hall"], ["DONE", "Send the invite"]]);
+    const empty = scratchProject("503 empty");
+    const late = scratchProject("503 late", [["TODO", "Ship the crates"]]);
+    setDue(getPage(late).blocks[0], day(-2));
+    // v1.263.1: past its own deadline a project is late, its todos' dates or not.
+    const overdue = scratchProject("503 overdue", [["TODO", "Varnish the oars"]]);
+    getPage(overdue).props.deadline = "[[" + day(-3) + "]]";
+    const stale = scratchProject("503 stale", [["TODO", "Sand the deck"]]);
+    getPage(stale).props.reviewed = "[[" + day(-30) + "]]";
+    getPage(plain).props.reviewed = "[[" + day(-5) + "]]";
+    const many = Array.from({length: 105}, (_, i) => scratchProject("503 bulk " + i, [["TODO", "Step " + i]]));
+    clearMemo();
     try {
       go("projects", {sub: "list", statusCode: "1", org: null});
       await settle();
-      content().querySelector(".projbar .sheetbtn").click();
-      const opt = [...document.querySelectorAll("#modalRoot .sheetopt")].find(b => b.textContent === "Havbris Seafood");
-      ok(opt, "no organisation choices in the sheet");
-      opt.click();
+      ok(!content().querySelector(".pcard"), "the tall cards are still drawn");
+      const p = plRow("503 plain");
+      ok(p, "no line for the project");
+      has(p.querySelector(".pnext").textContent, "Call the printer");
+      eq(p.querySelector(".frac").textContent, "2/3", "done/total");
+      ok(!p.querySelector(".chip"), "a plain project shows no chips: " + p.textContent);
+      has(plRow("503 empty").textContent, "No next action");
+      ok(!plRow("503 empty").querySelector(".frac"), "no 0/0");
+      has(plRow("503 late").querySelector(".chip.late").textContent, "1 late");
+      eq(plRow("503 overdue").querySelector(".chip.late")?.textContent, "Late", "past its deadline");
+      ok(projectNeeds(visibleProjects("1").find(r => r.path === overdue)).needs, "past its deadline it needs you");
+      const st = plRow("503 stale").querySelector(".chip.quiet");
+      ok(st, "a stale review is a quiet chip");
+      has(st.textContent, "4 weeks unreviewed");
+      const n = visibleProjects("1").filter(r => !inSpace(r.space, () => projectHold(r.path))).length;
+      eq(content().querySelectorAll(".plist .pline").length, n, "every active project is drawn, no paging");
+      ok(!/Show \d+ more/.test(content().textContent), "a show-more row");
+      eq(content().querySelector(".vhead .sub").textContent, n + " active", "the head says how many");
+    } finally { for (const x of [plain, empty, late, overdue, stale, ...many]) removePage(x); clearMemo(); }
+  });
+  test("#503 status chips: Active, Waiting for, Someday, Done; Done holds both with their word; a held project is out of the count", async () => {
+    const done = scratchProject("503 finished");
+    const gone = scratchProject("503 dropped");
+    const held = scratchProject("503 paused", [["TODO", "Ring the venue"]]);
+    getPage(held).props.hold = "[[2099-03-01]]";
+    const was = PREF.get("projects.status", "");
+    try {
+      setProjectStatus(done, "0"); setProjectStatus(gone, "-");
+      clearMemo();
+      go("projects", {sub: "list", statusCode: "1", org: null});
       await settle();
-      eq(state.org, "Havbris Seafood");
-      eq(document.querySelector("#modalRoot .sheetopt[aria-pressed=true]")?.textContent, "Havbris Seafood", "the sheet shows the choice");
-      closeModal();
-      eq(content().querySelector(".projbar .sheetbtn small")?.textContent, "1", "badge");
-    } finally { closeModal(); go("projects", {org: null}); await settle(); }
+      const chips = [...content().querySelectorAll(".projbar .fchip:not(.needchip)")];
+      eq(chips.map(b => b.firstChild.textContent).join(","), "Active,Waiting for,Someday,Done");
+      const nActive = visibleProjects("1").filter(r => !inSpace(r.space, () => projectHold(r.path))).length;
+      eq(chips[0].querySelector("small").textContent, String(nActive), "Active leaves the held one out");
+      ok(plRow("503 paused")?.closest("details.fold"), "held is not among Active but in the On hold fold");
+      has(content().querySelector("details.fold summary").textContent, "On hold");
+      chips[3].click();
+      await settle();
+      eq(PREF.get("projects.status"), "done", "the status is remembered");
+      has(plRow("503 finished").textContent, "Completed");
+      has(plRow("503 dropped").textContent, "Cancelled");
+      go("projects", {sub: "list", statusCode: null});
+      await settle();
+      ok(plRow("503 finished"), "back on Projects, Done is still picked");
+    } finally {
+      PREF.set("projects.status", was);
+      for (const x of [held, ...[done, gone].map(p => V.pages.has(p) ? p : [...V.pages.keys()].find(k => k.endsWith(baseName(p))))]) if (x && V.pages.has(x)) removePage(x);
+      clearMemo(); go("projects", {statusCode: "1"}); await settle();
+    }
+  });
+  test("#503 Needs you: late or no next action, a remembered toggle; Most urgent puts late first, then no next action", async () => {
+    const late = scratchProject("503 n late", [["TODO", "Post the parcel"]]);
+    setDue(getPage(late).blocks[0], shiftISO(todayISO(), -1));
+    const empty = scratchProject("503 n empty");
+    const calm = scratchProject("503 n calm", [["TODO", "Water the ferns"]]);
+    getPage(calm).props.reviewed = "[[" + shiftISO(todayISO(), -40) + "]]";
+    clearMemo();
+    const wasNeed = PREF.get("projects.need", ""), wasSort = PREF.get("projects.sort", "urgency");
+    try {
+      PREF.set("projects.sort", "urgency"); PREF.set("projects.need", "");
+      go("projects", {sub: "list", statusCode: "1", org: null});
+      await settle();
+      const names = () => [...content().querySelectorAll(".plist .pname")].map(b => b.textContent);
+      const all = names();
+      const iL = all.findIndex(t => t.includes("503 n late")), iE = all.findIndex(t => t.includes("503 n empty")), iC = all.findIndex(t => t.includes("503 n calm"));
+      ok(iL >= 0 && iE > iL && iC > iE, "late, then no next action, then the rest: " + [iL, iE, iC]);
+      const need = content().querySelector(".projbar .needchip");
+      ok(need, "no Needs you chip");
+      need.click();
+      await settle();
+      eq(PREF.get("projects.need"), "1");
+      ok(plRow("503 n late") && plRow("503 n empty"), "the two that need you stay");
+      ok(!plRow("503 n calm"), "an unreviewed project does not need you");
+      eq(content().querySelector(".projbar .needchip").getAttribute("aria-pressed"), "true");
+    } finally {
+      PREF.set("projects.need", wasNeed); PREF.set("projects.sort", wasSort);
+      for (const x of [late, empty, calm]) removePage(x); clearMemo();
+    }
+  });
+  test("#503 Filter: one button opens Area, Organisation, Person and Sort in place; a set filter is a chip with ×", async () => {
+    const path = scratchProject("503 filtered", [["TODO", "Count the chairs"]]);
+    getPage(path).props.with = "[[p/Kari Filterson]]";
+    touch(path); clearMemo();
+    const wasP = PREF.get("projects.person", ""), wasS = PREF.get("projects.sort", "urgency");
+    try {
+      go("projects", {sub: "list", statusCode: "1", org: null});
+      await settle();
+      const bar = content().querySelector(".projbar");
+      ok(bar.querySelector(".searchbox input[type=search]"), "no search box");
+      ok(!bar.querySelector("select"), "a select left in the bar");
+      const fb = bar.querySelector(".pfilterbtn");
+      ok(fb, "no Filter button");
+      fb.click();
+      await settle();
+      const sheet = content().querySelector(".pfilters");
+      ok(sheet, "the filters open in place");
+      const rowNames = [...sheet.querySelectorAll(".pfrow > .k")].map(x => x.textContent);
+      eq(rowNames.slice(-2).join(","), "Person,Sort", "Person, then Sort last: " + rowNames);
+      ok(rowNames.every(k => ["Area", "Organisation", "Person", "Sort"].includes(k)), "only these rows: " + rowNames);
+      // A row shows the eight used most, then More… for the rest.
+      const personRow = [...sheet.querySelectorAll(".pfrow")].find(r => r.querySelector(".k").textContent === "Person");
+      ok(personRow.querySelectorAll(".opts .fchip").length <= 8, "more than eight people before More…");
+      const more = [...personRow.querySelectorAll("button")].find(b => /^More…/.test(b.textContent));
+      if (more) { more.click(); await settle(); }
+      [...content().querySelectorAll(".pfilters .pfrow button")].find(b => b.textContent === "Kari Filterson").click();
+      await settle();
+      eq(PREF.get("projects.person"), "Kari Filterson");
+      eq([...content().querySelectorAll(".plist .pname")].map(b => b.textContent).filter(t => t.includes("503")).join(), pageTitle(path));
+      const x = content().querySelector(".pfchip");
+      ok(x && x.textContent.includes("Kari Filterson"), "the filter shows as a chip");
+      has(content().querySelector(".pfilterbtn").textContent, "1");
+      [...content().querySelectorAll(".pfilters .pfrow button")].find(b => /Z-A/.test(b.textContent)).click();
+      eq(PREF.get("projects.sort"), "za");
+      content().querySelector(".pfchip").click();
+      await settle();
+      eq(PREF.get("projects.person"), "", "× takes it off");
+    } finally { PREF.set("projects.person", wasP); PREF.set("projects.sort", wasS); removePage(path); clearMemo(); }
+  });
+  test("#503 keys on the list: arrows move between projects, a letter goes to Find", async () => {
+    go("projects", {sub: "list", statusCode: "1", org: null});
+    await settle();
+    const rows = [...content().querySelectorAll(".plist .pname")];
+    ok(rows.length >= 2, "need two projects");
+    rows[0].focus();
+    rows[0].dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+    eq(document.activeElement, rows[1], "ArrowDown moves to the next project");
+    rows[1].dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowUp", bubbles: true}));
+    eq(document.activeElement, rows[0], "ArrowUp moves back");
+    rows[0].dispatchEvent(new KeyboardEvent("keydown", {key: "h", bubbles: true}));
+    eq(document.activeElement, content().querySelector(".projbar .searchbox input"), "a letter goes to Find");
+  });
+  test("#503 readings: List and Board, the rest under ⋯ with a template and export; no Weekly review in the switch", async () => {
+    go("projects", {sub: "list"});
+    await settle();
+    eq([...content().querySelectorAll(".vseg button")].map(b => b.textContent).join(","), "List,Board");
+    const more = content().querySelector(".vhead .vmore");
+    ok(more, "no ⋯");
+    const items = [...more.querySelectorAll(".vmenu button")].map(b => b.textContent);
+    // Report and Hours show once there is something in them (subShown), as before.
+    for (const w of ["Timeline", ...(subShown("projects", "report") ? ["Report"] : []), ...(subShown("projects", "hours") ? ["Hours"] : []),
+      "New project from a template", "Export all tasks"]) ok(items.includes(w), w + " is not under ⋯: " + items);
+    ok(!/Weekly review/.test(content().querySelector(".vhead").textContent), "Weekly review is still in the head");
+    ok(!content().querySelector(".vhead .tplbtn, .vhead .csvbtn"), "template and export are still buttons");
+    [...more.querySelectorAll(".vmenu button")].find(b => b.textContent === "Timeline").click();
+    await settle();
+    eq(subNow(), "timeline");
+    eq([...content().querySelectorAll(".vseg button")].map(b => b.textContent).join(","), "List,Board,Timeline", "the reading you are on stands in the switch");
+    go("projects", {sub: "list"}); await settle();
+  });
+  test("#503 board: words, not codes; Completed and Cancelled under one Done fold; review age only when stale", async () => {
+    const fresh = scratchProject("503 b fresh", [["TODO", "Trim the hedge"]]);
+    getPage(fresh).props.reviewed = "[[" + shiftISO(todayISO(), -3) + "]]";
+    const old = scratchProject("503 b old", [["TODO", "Fix the gate"]]);
+    getPage(old).props.reviewed = "[[" + shiftISO(todayISO(), -29) + "]]";
+    const held = scratchProject("503 b held", [["TODO", "Paint the shed"]]);
+    getPage(held).props.hold = "[[2099-03-01]]";
+    clearMemo();
+    const was = PREF.get("projects.doneOpen", "0");
+    try {
+      PREF.set("projects.doneOpen", "0");
+      go("projects", {sub: "board"});
+      await settle();
+      ok(!content().querySelector(".bcol-head .st, .bcard .st"), "a state code is still drawn");
+      const heads = [...content().querySelectorAll(".bcol-head .state")].map(x => x.textContent);
+      eq(heads.join(","), "Active,Waiting for,Someday", "three columns");
+      const fold = content().querySelector(".donefold");
+      ok(fold, "no Done fold"); has(fold.textContent, "Done");
+      const card = n => [...content().querySelectorAll(".bcard")].find(c => c.textContent.includes(n));
+      ok(!/reviewed/.test(card("503 b fresh").textContent) && !/unreviewed/.test(card("503 b fresh").textContent), "a fresh review shows its age");
+      has(card("503 b old").textContent, "4 weeks unreviewed");
+      const activeCol = content().querySelector(".bcol");
+      ok(activeCol.querySelector(".bheld"), "no On hold part in Active");
+      ok(activeCol.querySelector(".bheld").parentElement.contains(card("503 b held")), "the held card is under On hold");
+      fold.click();
+      await settle();
+      eq([...content().querySelectorAll(".bcol-head .state")].map(x => x.textContent).join(","), "Active,Waiting for,Someday,Completed,Cancelled");
+    } finally { PREF.set("projects.doneOpen", was); for (const x of [fresh, old, held]) removePage(x); clearMemo(); go("projects", {sub: "list"}); await settle(); }
   });
   test("#444 Projects, All: held projects are in the list with their hold, and Statuses shown has an On hold chip", async () => {
     const two = visibleProjects("1").slice(0, 2);
@@ -473,7 +645,7 @@ var GTD_TEST = (() => {
       clearMemo();
       go("projects", {sub: "list", statusCode: "all", org: null});
       await settle();
-      const rowOf = r => [...content().querySelectorAll(".pcard")].find(x => x.querySelector(".t-title b")?.textContent === pageTitle(r.path));
+      const rowOf = r => [...content().querySelectorAll(".pline")].find(x => x.querySelector(".pname")?.textContent === pageTitle(r.path));
       for (const r of two) ok(rowOf(r), pageTitle(r.path) + " is in All");
       has(rowOf(two[0]).textContent, "on hold → " + humanDate("2099-03-01"));
       has(rowOf(two[1]).textContent, "on hold, no date");
@@ -488,23 +660,12 @@ var GTD_TEST = (() => {
       // A single status still keeps them folded away under the list.
       go("projects", {sub: "list", statusCode: "1"});
       await settle();
-      for (const r of two) ok(!rowOf(r), "not among Active");
+      for (const r of two) ok(rowOf(r)?.closest("details.fold"), "not among Active, but in the On hold fold");
       has(content().querySelector("details.fold summary").textContent, "On hold");
     } finally {
       two.forEach((r, i) => { if (was[i] == null) delete getPage(r.path).props.hold; else getPage(r.path).props.hold = was[i]; });
       PREF.set(hiddenColsKey("projects.status"), hid); clearMemo(); go("projects", {statusCode: "1"}); await settle();
     }
-  });
-  test("#166 the sort sheet sets the order", async () => {
-    const was = PREF.get("projects.sort", "urgency");
-    try {
-      go("projects", {sub: "list", statusCode: "1"});
-      await settle();
-      content().querySelectorAll(".projbar .sheetbtn")[1].click();
-      [...document.querySelectorAll("#modalRoot .sheetopt")].find(b => b.textContent === "By name, Z-A, 9-1").click();
-      eq(PREF.get("projects.sort"), "za");
-      ok(!document.querySelector("#modalRoot .modal"), "the sheet stays open");
-    } finally { PREF.set("projects.sort", was); closeModal(); }
   });
   test("#166 the view dropdown switches the reading", async () => {
     go("projects", {sub: "list"});
@@ -571,9 +732,11 @@ var GTD_TEST = (() => {
     page.props.with = "[[p/Lars Haugen]]";
     page.props.org = "[[o/Nordvik Shipping]]";
     touch(path);
+    // #503 the Projects list is one line each; the card stays for an area's or a person's projects.
     go("projects", {sub: "list", statusCode: "1", org: null});
     await settle();
-    const card = [...content().querySelectorAll(".pcard")].find(c => c.querySelector(".t-title").textContent.includes("Card anatomy"));
+    const card = projectRow({space: V.space, path});
+    content().append(card);
     ok(card, "no card for the project");
     const stats = card.querySelector(".pstats").textContent;
     has(stats, "1 open"); has(stats, "2 done");
@@ -15678,9 +15841,6 @@ var GTD_TEST = (() => {
   }));
   test("#450 Weekly review sits under Projects, lights up as its own item and can be hidden", () => withSidebarPage(
     "title:: sidebar\n\n- Journal\n- Projects\n- People\n- ---\n- Pages\n- ---\n- Settings\n", async () => {
-      /* #450 reopened: in the sidebar only when the last review is 7 or more
-         days old, or more than 30 actions are left to sort. Projects' own
-         switch always offers it. */
       const every = CFG.reviewEveryDays, ans = [...SOL_ANS];
       let sortPath = null;
       const redraw = () => { clearMemo(); renderNav(); };
@@ -15695,19 +15855,15 @@ var GTD_TEST = (() => {
         redraw();
         // Everything there is now was reviewed this week.
         for (const r of actDeck()) SOL_ANS.set(solKey(r), {p0: true, p1: true, p2: true, p3: true});
+        /* #503 the review left Projects' switch, so the sidebar always has it;
+           its mark shows only when it is due. */
         withActions(30);
-        ok(!navLabels().includes("Weekly review"), "not due, 30 to sort: not in the sidebar: " + navLabels());
+        ok(navLabels().includes("Weekly review"), "not due: still in the sidebar: " + navLabels());
+        ok(!document.querySelector('#nav > .nav-item[data-nav="review"] .cnt.hot'), "a mark while it is not due");
         go("projects"); await settle();
-        ok([...content().querySelectorAll(".vseg button")].some(b => b.textContent.startsWith("Weekly review")),
-          "Projects still offers the review");
+        ok(![...content().querySelectorAll(".vseg button")].some(b => b.textContent.startsWith("Weekly review")),
+          "Projects' switch still offers the review");
         go("today"); await settle();
-        withActions(31);
-        ok(navLabels().includes("Weekly review"), "31 to sort: in the sidebar");
-        /* #450 follow-up: once shown it stays until a review is finished, though
-           the count drops by itself; then it hides till the next trigger, and
-           the end screen and the item itself say where it went. */
-        withActions(29);
-        ok(navLabels().includes("Weekly review"), "29 left after sorting: still in the sidebar");
         const lastWas = getSetting("last_review"), cel = PREF.get("review.celebrate", "on"), play = window.starfieldPlay;
         const item = () => document.querySelector('#nav > .nav-item[data-nav="review"]');
         const say = () => document.querySelector("#nav .navsay");
@@ -15721,18 +15877,7 @@ var GTD_TEST = (() => {
         try {
           PREF.set("review.celebrate", "on");
           window.starfieldPlay = (cards, o) => { shown = o; };
-          await markDone();
-          ok(/Weekly review leaves the sidebar until then\. It is always under Projects\./.test(shown?.sub || ""),
-            "the end screen says where it goes: " + shown?.sub);
-          ok(item(), "still in the sidebar while on the review");
-          ok(/under Projects/.test(say()?.textContent || ""), "a bubble on it says where it goes");
-          go("today"); await settle();
-          for (let i = 0; i < 60 && item(); i++) await new Promise(r => setTimeout(r, 20));
-          ok(!item(), "gone once you leave the review");
-          ok(!say(), "the bubble went with it");
-          withActions(31);
-          ok(navLabels().includes("Weekly review"), "the next trigger brings it back");
-          // Finished while still called for: it stays, and nothing says it goes.
+          // Finished, it stays, and nothing says it goes.
           await markDone();
           ok(shown && !/leaves the sidebar/.test(shown.sub), "no note when it stays: " + shown?.sub);
           ok(item() && !say(), "no bubble when it stays");
@@ -15877,11 +16022,13 @@ var GTD_TEST = (() => {
     const own = createChecklist("Onboard client", "project");
     getPage(own).blocks = [newBlock({title: "Call %name%"}, false)];
     clearMemo();
-    for (const view of ["projects", "pages"]) {
-      go(view);
-      await settle();
-      ok(content().querySelector(".tplbtn"), "offered in " + view);
-    }
+    // #503 on Projects it waits under ⋯ with the other rare actions.
+    go("projects");
+    await settle();
+    ok([...content().querySelectorAll(".vmore .vmenu button")].some(b => b.textContent === "New project from a template"), "offered under ⋯ in projects");
+    go("pages");
+    await settle();
+    ok(content().querySelector(".tplbtn"), "offered in pages");
     content().querySelector(".tplbtn").click();
     await settle();
     const items = () => [...$("#modalRoot").querySelectorAll(".tplpick button")];

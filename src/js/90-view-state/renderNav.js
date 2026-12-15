@@ -29,7 +29,8 @@ function renderNav() {
     if (it.id === "timer") { if (floats) float.prepend(timerNavItem(it)); else nav.append(timerNavItem(it)); continue; }
     const here = state.view === it.id || (it.id === "projects" && state.view === "review" && !reviewShown);
     if (it.when && !here && !it.when()) continue;
-    const due = (it.id === "projects" || it.id === "review") && reviewDue();
+    // #503 the review is always in the sidebar, so only it carries the mark.
+    const due = it.id === "review" && reviewDue();
     // The review is marked only when it is due: what needs attention, or a dot.
     const n = it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
     const hot = (it.id === "today" && dueNow().some(a => isLate(a.block))) || due;

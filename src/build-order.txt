@@ -2180,6 +2180,11 @@ js/110-views/projectCountChips.js
 js/110-views/priceChips.js
 js/110-views/projectCostSection.js
 js/110-views/projectRow.js
+js/110-views/projectNeeds.js
+js/110-views/projectLine.js
+js/110-views/vars-PROJ_FILTERS.js
+js/110-views/projectList.js
+js/110-views/projectFilters.js
 js/110-views/vars-TWIN_SKIP.js
 js/110-views/editRatio.js
 js/110-views/twinWhy.js

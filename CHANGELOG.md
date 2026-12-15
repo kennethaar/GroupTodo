@@ -5,6 +5,19 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.264.0 - 2026-12-15
+
+- Projects › List: one line per project, its next action beside its name,
+  then only what is wrong (late, no next action, not reviewed for 3 weeks
+  or more) and done of all. Every project is in sight, with no paging, and
+  the heading says how many. The statuses are Active, Waiting for, Someday
+  and Done; Needs you shows only the late ones and those with nothing to do
+  next, and they come first. Area, organisation, person and sort wait
+  behind Filter, and what you picked is kept for next time. The board says
+  its columns in words, folds Completed and Cancelled into Done, and puts
+  held projects at the foot of Active. Timeline, report, hours, templates
+  and export are under ⋯, and Weekly review is always in the sidebar. (#503)
+
 ## 1.263.1 - 2026-12-15
 
 - Urgency: a project's deadline counts for its todos. A todo with no sooner

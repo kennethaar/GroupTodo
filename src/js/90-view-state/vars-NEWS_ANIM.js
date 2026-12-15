@@ -3,6 +3,101 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.264.0#503": `
+    cap | Projects, one line each
+    say | Every project on one line, with its next action. Only what is wrong shows.
+    # Examples here (library fundraiser, choir concert, clubhouse) are used
+    # by no other animation. The stage is 190px. Every press comes right
+    # after a callout on that same part; each part is lit before its words.
+    # Chips, rows and Sort match viewProjects, projectLine and projectSort.
+    + br row
+    s br | gap:5px;flex-wrap:nowrap;font-size:11px
+    + c1 btn sel > br | Active 3
+    s c1 | background:var(--fg);color:var(--bg)
+    + c2 btn > br | Waiting for 1
+    + c3 btn > br | Someday 2
+    + c4 btn > br | Done 3
+    + cn btn > br | Needs you 2
+    + cf btn > br | Filter ▾
+    + fp card gone
+    s fp | width:430px;font-size:11.5px;padding:4px 8px;margin:4px 0
+    + fa row > fp | Area
+    + fa1 btn > fa | Club
+    + fa2 btn > fa | Home
+    + fs row > fp | Sort
+    + fs1 btn sel > fs | Most urgent
+    s fs1 | background:var(--fg);color:var(--bg)
+    + fs2 btn > fs | By name, A-Z, 1-9
+    + fs3 btn > fs | By name, Z-A, 9-1
+    + ls card
+    s ls | width:430px;font-size:12px;padding:2px 8px;margin-top:4px
+    + p1 row > ls
+    s p1 | flex-wrap:nowrap;gap:8px;padding:3px 0
+    + p1a > p1 | Library fundraiser
+    s p1a | font-weight:600;white-space:nowrap
+    + p1b quiet > p1 | ⚡ Book the raffle prizes
+    s p1b | flex:1;white-space:nowrap
+    + p1c > p1 | 1 late
+    s p1c | color:var(--late);border:1px solid currentColor;border-radius:9px;padding:0 6px;font-size:10.5px
+    + p1d quiet > p1 | 1/4
+    + p2 row > ls
+    s p2 | flex-wrap:nowrap;gap:8px;padding:3px 0;border-top:1px solid var(--border)
+    + p2a > p2 | Repaint the clubhouse
+    s p2a | font-weight:600;white-space:nowrap;flex:1
+    + p2c > p2 | No next action
+    s p2c | color:var(--warn);border:1px solid currentColor;border-radius:9px;padding:0 6px;font-size:10.5px
+    + p2d quiet > p2 | 2/2
+    + p3 row > ls
+    s p3 | flex-wrap:nowrap;gap:8px;padding:3px 0;border-top:1px solid var(--border)
+    + p3a > p3 | Choir spring concert
+    s p3a | font-weight:600;white-space:nowrap
+    + p3b quiet > p3 | ⚡ Print the programme
+    s p3b | flex:1;white-space:nowrap
+    + p3d quiet > p3 | 3/7
+    w 1200
+    o o ls below
+    w 900
+    o o ls below | New: a project and its next action, one line each
+    w 3600
+    o o p2c+p1c below
+    w 800
+    o o p2c+p1c below | Only what is wrong shows: late, or nothing to do next
+    w 3600
+    o o cn below
+    w 800
+    o o cn below | Needs you: only late, or no next action
+    w 2800
+    p cn
+    - o
+    c cn +sel
+    s cn | background:var(--fg);color:var(--bg)
+    c p3 +gone
+    w 2000
+    o o cn below
+    w 600
+    o o cn below | Press it again for all of them
+    w 2400
+    p cn
+    - o
+    c cn -sel
+    s cn | background:var(--bg2);color:var(--fg)
+    c p3 -gone
+    w 900
+    o o cf below
+    w 700
+    o o cf below | Filter: area and sort, right here
+    w 2800
+    p cf
+    - o
+    c fp -gone
+    w 900
+    o o fp below
+    w 700
+    o o fp below | Pick an area, or how to sort
+    w 3200
+    - o
+    say | Timeline, report and export are under ⋯. Weekly review is always in the sidebar.
+    w 4500`,
   "1.263.0#502": `
     cap | A task's panel, laid out like To Do
     say | Click a task to open its panel. One row each for Today, Remind me, Due and Repeat.
