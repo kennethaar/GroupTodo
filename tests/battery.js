@@ -5982,6 +5982,34 @@ var GTD_TEST = (() => {
       ok(!blockProp(c, "DEADLINE"), "and gains no deadline");
     } finally { closeModal(); $("#toasts").replaceChildren(); removePage(path); clearMemo(); }
   });
+  test("#572 a project's passed deadline makes its todos more urgent; it never closes the project", () => {
+    const late = shiftISO(todayISO(), -3), later = shiftISO(todayISO(), 10), sooner = shiftISO(todayISO(), -6);
+    const path = scratchProject("late project", [["TODO", "Order the part"], ["TODO", "Fit the part"], ["TODO", "Test the part"]]);
+    const bare = scratchProject("no deadline", [["TODO", "Order the part"]]);
+    const [plain, ownLater, ownSooner] = getPage(path).blocks;
+    setDue(ownLater, later);
+    setDue(ownSooner, sooner);
+    getPage(path).props.deadline = "[[" + late + "]]";
+    clearMemo();
+    try {
+      const act = (p, b) => leafActions().find(a => a.projectPath === p && a.block === b);
+      const why = a => urgencyParts(a).map(([w]) => w);
+      const a = act(path, plain), base = act(bare, getPage(bare).blocks[0]);
+      ok(urgencyOf(a) > urgencyOf(base), "a todo in a late project outranks the same todo in a project with no deadline: " + urgencyOf(a) + " vs " + urgencyOf(base));
+      ok(why(a).includes("deadline " + humanDate(late) + ", from its project"), "the reason names the project's deadline: " + why(a).join("; "));
+      ok(why(act(path, ownLater)).includes("deadline " + humanDate(late) + ", from its project"), "a later own date gives way to the project's earlier deadline");
+      ok(why(act(path, ownSooner)).includes("deadline " + humanDate(sooner)), "an earlier own date is kept");
+      ok(projectUrgency(path) > projectUrgency(bare), "the late project sorts above the one with no deadline");
+      const tags = p => projectTags({path: p, space: null}).map(t => t.textContent);
+      getPage(bare).props.deadline = "[[" + late + "]]";
+      clearMemo();
+      ok(tags(bare).includes("late"), "a project past its deadline shows late, though its todo has no date: " + tags(bare).join(", "));
+      getPage(bare).props.deadline = "[[" + later + "]]";
+      clearMemo();
+      ok(!tags(bare).includes("late"), "and not before its deadline");
+      eq(statusDirOf(path), "1", "the project stays active");
+    } finally { removePage(path); removePage(bare); clearMemo(); }
+  });
   test("urgencyOf gives a number for every open action", () => {
     const acts = allLeafActions();
     ok(acts.length > 10, "only " + acts.length + " actions in the demo");

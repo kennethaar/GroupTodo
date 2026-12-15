@@ -2,9 +2,13 @@ function urgencyParts(a) {
   const b = a.block, parts = [];
   const add = (why, n) => { n = Math.round(n * 10) / 10; if (n) parts.push([why, n]); };
   const above = d => d.own ? "" : ", from the line above";
-  const dl = inheritedDay(b, "DEADLINE") || inheritedDay(b, "due");
+  let dl = inheritedDay(b, "DEADLINE") || inheritedDay(b, "due");
   const sc = inheritedDay(b, "SCHEDULED");
-  if (dl) add("deadline " + humanDate(dl.day) + above(dl), URGENCY.due * dueFactor(dl.day));
+  /* The project's deadline is every todo's in it, unless the todo's own is
+     sooner: a project past its day pushes its todos up, never closes itself. */
+  const pd = projectDeadline(a);
+  if (pd && (!dl || pd < dl.day)) dl = {day: pd, project: true};
+  if (dl) add("deadline " + humanDate(dl.day) + (dl.project ? ", from its project" : above(dl)), URGENCY.due * dueFactor(dl.day));
   else if (sc) add("scheduled " + humanDate(sc.day) + above(sc), URGENCY.due * dueFactor(sc.day));
   if (sc && sc.day <= todayISO()) add("its day has come", URGENCY.scheduled);
   const pri = priorityOf(b);

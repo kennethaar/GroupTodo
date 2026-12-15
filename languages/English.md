@@ -113,6 +113,7 @@ code:: en
 , done =>
 , for everyone in the folder. =>
 , for example: =>
+, from its project =>
 , from the line above =>
 , in =>
 , invoice =>
@@ -404,7 +405,7 @@ A name =>
 A name and at least one stage. =>
 A name with a page but no link has Link it. Mark words… links other words. =>
 A name you already use gets a number, so nothing is replaced. =>
-A near deadline counts most. =>
+A near deadline counts most. A project's deadline counts for its todos. =>
 A new chapter, at the end. =>
 A new context starts with a capital: phone is @Phone. =>
 A new one that looks like one you have is merged into it. Undo splits it out. =>

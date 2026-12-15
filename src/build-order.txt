@@ -500,6 +500,7 @@ js/66-urgency/dueFactor.js
 js/66-urgency/inheritedDay.js
 js/66-urgency/vars-priorityOf.js
 js/66-urgency/chainTerms.js
+js/66-urgency/projectDeadline.js
 js/66-urgency/urgencyParts.js
 js/66-urgency/urgencyOf.js
 js/66-urgency/vars-byUrgency.js

@@ -1045,7 +1045,7 @@ const HELP = {
   urgency: {part: "write", title: "Urgency", gtd: "engage",
     what: "A score for what to do first. Next sorts by it.",
     steps: ["Point at a row to see its score and why.",
-      "A near deadline counts most.",
+      "A near deadline counts most. A project's deadline counts for its todos.",
       "Set priority with pri:H, pri:M or pri:L.",
       "Sort by date, age or name instead with ⇅."],
     more: ["It counts the deadline, the scheduled day, priority, being started, your context, age, a project and chat.",

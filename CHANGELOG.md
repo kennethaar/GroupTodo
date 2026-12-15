@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.263.1 - 2026-12-15
+
+- Urgency: a project's deadline counts for its todos. A todo with no sooner
+  date of its own takes it, so a project past its deadline moves up in Next
+  and in the project list, and its card says late. A deadline never closes a
+  project.
+
 ## 1.263.0 - 2026-12-15
 
 - A task's panel: laid out the way Microsoft To Do lays it out. One row each
