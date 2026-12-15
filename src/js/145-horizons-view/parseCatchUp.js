@@ -9,7 +9,7 @@
    An answer to a waiting-for (REPLY) starts on Still waiting; ALL or PART is
    kept as part. DONE may say the day it was done; DID is work done with no
    task, on its day, with its project or none (#516 follow-up). An answer
-   saved on the task already, one marked Not an answer, and work on its day
+   saved on the task already, one marked Wrong message, and work on its day
    already are left out: nothing is offered twice. */
 function parseCatchUp(raw, refs) {
   const rows = [];

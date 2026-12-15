@@ -11,7 +11,7 @@ const CATCHUP_DONE_DAYS = 30;
    A new line (next action, to-do, project, a project's progress) gets none:
    it is taken or not, and the mini review asks what it is (#516 follow-up). */
 const CATCHUP_CHOICES = {
-  reply: [["got", "Got it"], ["still", "Still waiting"], ["wrong", "Not an answer"]],
+  reply: [["got", "Got it"], ["still", "Still waiting"], ["wrong", "Wrong message"]],
   did: [["keep", "Done"], ["skip", "Skip"]],
   next: [["take", "Take"], ["skip", "Skip"]],
   due: [["deadline", "Deadline"], ["start", "Start date"], ["skip", "Skip"]],

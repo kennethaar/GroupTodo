@@ -1,6 +1,6 @@
 /* The catch-up's changes (#516), one list by kind (#516 follow-up): first the
    answers to what you wait for, each on Still waiting until you pick Got it or
-   Not an answer (which asks, optionally, what to leave out next time); Got
+   Wrong message (which asks, optionally, what to leave out next time); Got
    it offers the next action the answer brings. Then work done, new dates,
    new waiting-fors, notes, and last every new line (next action, to-do,
    project, a project's progress) with a tick only: Apply puts them on today's

@@ -9,7 +9,7 @@
    Ctrl+Z, puts every page back and takes away a page it made.
    An answer to a waiting-for is saved on it as the AI's message, on the day
    it came, whatever you chose; Got it settles it on that day, and the next
-   action it brings is a new line. Not an answer saves nothing on the task: it
+   action it brings is a new line. Wrong message saves nothing on the task: it
    is noted for the next prompt, with what to leave out. A task done, and work
    done with no task, are marked done on their day; the work goes on that
    day's page. Apply ticks Catch up with an AI in the review (#516 follow-up). */

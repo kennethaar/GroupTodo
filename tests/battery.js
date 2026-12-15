@@ -10885,9 +10885,9 @@ var GTD_TEST = (() => {
      substeps. The prompt asks for answers to every waiting-for, also one on a
      day page, searched from its own day, and for work done; its code is its
      last line, so a cut-off prompt is noticed. Answers come first, each on
-     Still waiting until you pick Got it or Not an answer; a partial or
+     Still waiting until you pick Got it or Wrong message; a partial or
      untouched answer is saved on the task, which stays open, and Apply counts
-     only what you chose. Not an answer saves a rule for the next prompt.
+     only what you chose. Wrong message saves a rule for the next prompt.
      Done work is recorded on the day it was done, also with no task. The
      references outlive a reload, and nothing saved is offered again. One Undo. */
   test("#516 Weekly review catch-up: answers settle waiting-fors, done work goes on its day, nothing twice, one Undo", async () => {
@@ -10956,7 +10956,7 @@ var GTD_TEST = (() => {
       ok(/^Answers you were waiting for/.test(h[0]), "answers come first: " + h.join(" / "));
       for (const t of ["the ladder", "signed form", "about the van", "floor plan"])
         eq(row(t).querySelector("input[type=radio]:checked").parentNode.textContent, "Still waiting", "each answer starts on Still waiting: " + t);
-      eq([...row("signed form").querySelectorAll("input[type=radio]")].map(r => r.parentNode.textContent), ["Got it", "Still waiting", "Not an answer"],
+      eq([...row("signed form").querySelectorAll("input[type=radio]")].map(r => r.parentNode.textContent), ["Got it", "Still waiting", "Wrong message"],
         "three choices for an answer");
       has(row("signed form").textContent, "Person R", "who answered");
       has(row("signed form").textContent, "signed form attached", "and what");
@@ -10968,7 +10968,7 @@ var GTD_TEST = (() => {
       ok(btn("Apply 5, sort 1 new ›"), "Got it counts, and a next action it brings is a new line");
       pick("about the van", "wrong"); await settle();
       const why = $("#modalRoot input.cu-why");
-      ok(why, "Not an answer asks what to leave out next time");
+      ok(why, "Wrong message asks what to leave out next time");
       set(why, "automatic replies from the workshop");
       ok(btn("Apply 6, sort 1 new ›"), "a correction counts as a choice");
       // A reload keeps the pasted answer and the choices made on it.

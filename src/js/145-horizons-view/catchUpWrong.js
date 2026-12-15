@@ -1,4 +1,4 @@
-/* The messages marked Not an answer (#516 follow-up), per area: {path, title,
+/* The messages marked Wrong message (#516 follow-up), per area: {path, title,
    day, url} of the waiting-for each was offered for. The next prompt names
    them on that line, and the same message is not offered again. With list,
    saved; without, read. */

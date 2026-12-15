@@ -11,7 +11,7 @@ that breaks existing vaults. Newest first.
   inboxes, and now settles what you wait for. The prompt asks about every
   waiting-for, also one on a day page, from the day it began. Answers come
   first, on Still waiting: Got it settles it on the day the answer came, and
-  Not an answer tells the next prompt, with what to leave out. Work you did is
+  Wrong message tells the next prompt to skip it. Work you did is
   marked done on the day you did it, with or without a task. Nothing saved is
   offered again, the answer still reads after a reload, and an answer with no
   code says the AI did not get the whole prompt. Apply ticks the item; the

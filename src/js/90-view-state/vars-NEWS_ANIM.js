@@ -67,7 +67,7 @@ const NEWS_ANIM = {
     + sg row > ls
     + g1 btn > sg | Got it
     + g2 btn sel > sg | Still waiting
-    + g3 btn > sg | Not an answer
+    + g3 btn > sg | Wrong message
     + dh h > ls | Done (1)
     s dh | margin:6px 0 0
     + dr row > ls
