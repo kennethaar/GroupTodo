@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.265.0 - 2026-12-15
+
+- Pages › List: your own pages, the way a notes app lists them. The pages
+  you pinned to the sidebar come first, then the 8 you edited last, then
+  every page A to Z, open. The app's own lists stay in Routines. Notes,
+  Projects and People are chips, and the other kinds wait under More. List
+  and Tree are the readings; Board, Mind map, Graph, New recipe and New from
+  a template are under ⋯. A row says its kind only when it is not a note,
+  and the day it was edited. (#505)
+
 ## 1.264.1 - 2026-12-15
 
 - Present a page: Save as Impress file and Save as PowerPoint file work again

@@ -16,16 +16,18 @@ function viewSeg(view, acts = []) {
   if (view === "next") subs.push(...SUBS.contexts.map(([k, label]) => ["@ctx:" + k, label]));
   const pick = k => k.startsWith("@ctx:") ? pickSub("contexts", k.slice(5)) : pickSub(view, k);
   const now = subs.find(([k]) => k === cur);
-  const FRONT = {projects: ["list", "board"]};
+  const FRONT = {projects: ["list", "board"], pages: ["list", "tree"]};
   const front = FRONT[view] ? subs.filter(([k]) => FRONT[view].includes(k) || k === cur) : subs;
-  const rest = [...subs.filter(s => !front.includes(s)).map(([k, label]) => [label, () => pick(k)]), ...acts];
+  // #505 a line between the readings and the actions: one changes the view, the other opens a dialog.
+  const reads = subs.filter(s => !front.includes(s)).map(([k, label]) => [label, () => pick(k)]);
+  const rest = [...reads, ...(reads.length && acts.length ? [null] : []), ...acts];
   const close = e => e.currentTarget.closest("details").removeAttribute("open");
   const more = rest.length ? el("details", {class: "viewmenu vmore",
     onkeydown: e => { if (e.key === "Escape" && e.currentTarget.open) { e.currentTarget.removeAttribute("open"); e.currentTarget.querySelector("summary").focus(); } },
     onfocusout: e => { if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) e.currentTarget.removeAttribute("open"); }},
     el("summary", {class: "textbtn", title: "More", "aria-label": "More"}, "⋯"),
-    el("div", {class: "vmenu"}, ...rest.map(([label, fn]) => el("button", {class: "textbtn",
-      onclick: e => { close(e); fn(); }}, label)))) : null;
+    el("div", {class: "vmenu"}, ...rest.map(r => r ? el("button", {class: "textbtn",
+      onclick: e => { close(e); r[1](); }}, r[0]) : el("hr", {class: "vmenu-sep"})))) : null;
   return el("span", {class: "vswitch"},
     el("div", {class: "vseg", role: "group", "aria-label": "View as"},
       ...front.map(([k, label]) => el("button", {"aria-pressed": String(cur === k),

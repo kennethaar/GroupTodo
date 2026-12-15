@@ -3,6 +3,87 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.265.0#505": `
+    cap | Pages, the way a notes app lists them
+    say | Your own pages: pinned first, then the ones you edited last, then all A to Z.
+    # Examples here (sourdough, wedding speech, lighthouse walk, boat engine,
+    # pilots' guild, marina) are used by no other animation. The stage is
+    # 190px. Every press comes right after a callout on that same part; each
+    # part is lit before its words. Chips, headings, counts and rows match
+    # viewPages and pageRow: 18+6+7+5+2 = 38, and a kind keeps the sections.
+    + fb row
+    s fb | gap:5px;flex-wrap:nowrap;font-size:11px
+    + c0 btn sel > fb | All pages 38
+    s c0 | background:var(--fg);color:var(--bg)
+    + c1 btn > fb | Notes 18
+    + c2 btn > fb | Projects 6
+    + c3 btn > fb | People 7
+    + cm btn > fb | More ▾
+    + mm card abs gone
+    s mm | top:30px;right:6px;z-index:2;font-size:11px;padding:2px 8px;box-shadow:var(--shadow);white-space:nowrap
+    + mm1 row > mm | Organisations · 5
+    + mm2 row > mm | Contexts · 2
+    + ls col
+    s ls | width:430px;font-size:11.5px;gap:1px;margin-top:4px
+    + h1 quiet > ls | PINNED TO THE SIDEBAR  1
+    + a1 card > ls | Sourdough starter log · 4 Dec
+    s a1 | padding:2px 8px
+    + h2 quiet > ls | RECENT
+    + b1 card > ls
+    s b1 | padding:2px 8px
+    + b1a row > b1 | Wedding speech draft · Today
+    + b1b row > b1 | Lighthouse walk route · Project · Yesterday
+    + h3 quiet > ls | ALL PAGES, A TO Z  38
+    + d1 card > ls | Boat engine manual · 2 Nov
+    s d1 | padding:2px 8px
+    + og col gone
+    s og | width:430px;font-size:11.5px;gap:1px;margin-top:4px
+    + oh2 quiet > og | RECENT
+    + og2 card > og | Marina office · Organisation · Yesterday
+    s og2 | padding:2px 8px
+    + oh3 quiet > og | ALL PAGES, A TO Z  5
+    + og1 card > og | Harbour pilots' guild · Organisation · 3 Nov
+    s og1 | padding:2px 8px
+    w 1200
+    o o a1 right
+    w 900
+    o o a1 right | New: what you pinned to the sidebar comes first
+    w 3400
+    o o b1 right
+    w 700
+    o o b1 right | Then the 8 you edited last
+    w 3000
+    o o d1 right
+    w 700
+    o o d1 right | Then every page, A to Z, nothing folded away
+    w 3400
+    o o cm below
+    w 700
+    o o cm below | The other kinds wait under More
+    w 2800
+    p cm
+    - o
+    c mm -gone
+    w 700
+    o o mm1 left | Pick one
+    w 1800
+    p mm1
+    - o
+    c mm +gone
+    t cm | Organisations · 5
+    s cm | background:var(--fg);color:var(--bg)
+    s c0 | background:var(--bg2);color:var(--fg)
+    c c0 -sel
+    c ls +gone
+    c og -gone
+    w 900
+    o o cm below
+    w 600
+    o o cm below | More shows the kind you picked
+    w 3000
+    - o
+    say | Tree is beside List. Board, Mind map, Graph, New recipe and templates are under ⋯.
+    w 5000`,
   "1.264.0#503": `
     cap | Projects, one line each
     say | Every project on one line, with its next action. Only what is wrong shows.

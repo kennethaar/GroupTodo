@@ -16026,10 +16026,12 @@ var GTD_TEST = (() => {
     go("projects");
     await settle();
     ok([...content().querySelectorAll(".vmore .vmenu button")].some(b => b.textContent === "New project from a template"), "offered under ⋯ in projects");
-    go("pages");
+    // #505 on Pages too, under ⋯.
+    go("pages", {sub: "list"});
     await settle();
-    ok(content().querySelector(".tplbtn"), "offered in pages");
-    content().querySelector(".tplbtn").click();
+    const onPages = [...content().querySelectorAll(".vmore .vmenu button")].find(b => b.textContent === "New from a template");
+    ok(onPages, "offered under ⋯ in pages");
+    onPages.click();
     await settle();
     const items = () => [...$("#modalRoot").querySelectorAll(".tplpick button")];
     const names = () => items().map(b => b.querySelector(".nm").textContent);
@@ -16060,6 +16062,66 @@ var GTD_TEST = (() => {
     await settle();
     ok(names().includes("Packing list"), "an imported template is offered");
   }));
+  test("#505 Pages: your own pages, pinned, recent, then all A to Z", async () => {
+    const made = [];
+    const note = (t, day) => { const p = createZettel(t); made.push(p); if (day) getPage(p).props.updated = day; return p; };
+    const list = createChecklist("Zz packing list for the hut"); made.push(list);
+    const pinned = note("Aa harbour sketches", shiftISO(todayISO(), -40));
+    const fresh = Array.from({length: 10}, (_, i) => note("Fresh note " + i, shiftISO(todayISO(), -i)));
+    const old = note("Old ferry timetable", shiftISO(todayISO(), -200));
+    setPins([...pins(), {space: V.space || "", path: pinned}]);
+    clearMemo(); PREF.set("pages.kind", "");
+    const heads = () => [...content().querySelectorAll(".section > h3")].map(h => h.firstChild.textContent);
+    const titles = sec => [...[...content().querySelectorAll(".section")].find(s => s.querySelector("h3").firstChild.textContent === sec)
+      .querySelectorAll(".t-title")].map(t => t.textContent);
+    try {
+      go("pages", {sub: "list"}); await settle();
+      // The app's lists live in Routines, not here.
+      ok(!/Zz packing list/.test(content().textContent), "a checklist is not among Pages");
+      ok(![...content().querySelectorAll(".fbar .fchip")].some(c => /^Settings/.test(c.textContent)), "no Settings kind");
+      eq(String(navCount("pages")), content().querySelector(".fbar .fchip small").textContent, "the sidebar counts what All pages counts");
+      // Pinned, then the 8 edited last, then every page A to Z, open: nothing behind a fold.
+      eq(heads(), ["Pinned to the sidebar", "Recent", "All pages, A to Z"]);
+      eq(titles("Pinned to the sidebar"), ["Aa harbour sketches"]);
+      const recent = titles("Recent");
+      eq(recent.length, 8, "the 8 edited last");
+      ok(!recent.includes("Aa harbour sketches"), "a pinned page is not repeated in Recent");
+      ok(!content().querySelector("details.section"), "All is not folded");
+      const all = titles("All pages, A to Z");
+      eq(all[0], "Aa harbour sketches", "A to Z");
+      ok(all.includes("Old ferry timetable"), "an old page is in All");
+      // Typing narrows to one flat list.
+      const f = content().querySelector(".fbar input");
+      f.value = "ferry"; f.dispatchEvent(new Event("input")); await settle();
+      eq(heads(), [], "a filter gives one list, no sections");
+      eq([...content().querySelectorAll(".t-title")].map(t => t.textContent), ["Old ferry timetable"]);
+      f.value = ""; f.dispatchEvent(new Event("input")); await settle();
+      // Chips: All, Notes, Projects, People; the rest under More, which says the kind picked.
+      const chips = [...content().querySelectorAll(".fbar .fchip")].map(c => c.firstChild.textContent);
+      eq(chips.filter(c => !["All pages", "Notes", "Projects", "People"].includes(c)), [], "only the main kinds as chips: " + chips);
+      const more = content().querySelector('.fbar select[aria-label="More kinds"]');
+      if (more && more.options.length > 1) {
+        more.value = more.options[1].value; more.dispatchEvent(new Event("change")); await settle();
+        const again = content().querySelector('.fbar select[aria-label="More kinds"]');
+        eq(again.value, more.options[1].value, "More shows the kind picked");
+        ok(again.classList.contains("on"), "and looks picked");
+        PREF.set("pages.kind", ""); go("pages", {sub: "list"}); await settle();
+      }
+      // List and Tree; the maps and the rare makes under ⋯; one + New note.
+      eq([...content().querySelectorAll(".vhead .vseg > button")].map(b => b.textContent), ["List", "Tree"]);
+      eq([...content().querySelectorAll(".vhead .vmore .vmenu button")].map(b => b.textContent),
+        ["Board", "Mind map", "Graph", "New recipe", "New from a template"]);
+      eq([...content().querySelectorAll(".vhead .newbtn")].map(b => b.textContent), ["+ New note"]);
+      // A note's row: no kind, no folder, no link count; the day.
+      const row = [...content().querySelectorAll(".task")].find(r => r.querySelector(".t-title").textContent === "Old ferry timetable");
+      const meta = row.querySelector(".t-meta").textContent;
+      ok(!/Note|\/|link/.test(meta), "no kind, folder or links on a note: " + meta);
+      has(meta, humanDate(shiftISO(todayISO(), -200)));
+    } finally {
+      setPins(pins().filter(p => p.path !== pinned)); PREF.set("pages.kind", "");
+      for (const p of made) V.pages.delete(p); clearMemo(); go("next"); await settle();
+    }
+  });
   test("#240 8/book.md orders the chapters, reads their stages and counts their words", () => withBookVault(BOOK_PAGES, async () => {
     renderNav(); ok(navLabels().includes("Book"), "Book is in the sidebar");
     eq(bookChapters().map(c => c.name), ["Harbour", "The storm", "Not yet"], "a bare name is a chapter too");

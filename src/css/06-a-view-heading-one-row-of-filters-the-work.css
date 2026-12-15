@@ -26,6 +26,10 @@
   font-size:13px;color:var(--fg3)}
 .fchip:hover{color:var(--fg)}
 .fchip[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg2)}
+/* #505 a kind picked from a More select is where you are: it looks like a pressed chip. */
+.fbar select.on{background:var(--fg);border-color:var(--fg);color:var(--bg2)}
+/* It sits among the chips, so it is shaped like one and as wide as what it says. */
+.fbar select.kindmore{border-radius:99px;field-sizing:content}
 /* One choice of several (#372): the chips joined in one frame, the chosen one raised. */
 .seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--bg2)}
 .seg .fchip{border:0;border-radius:8px;background:none;padding:3px 10px;min-height:26px}

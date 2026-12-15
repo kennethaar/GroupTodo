@@ -9,7 +9,8 @@ function navCount(id) {
     case "orgs":     return dirPagesInVisible("org").length;
     case "contexts": return allContextNames().length;
     case "chores":   return choreRows().filter(a => a.mine && choreGroup(a) === "due").length;
-    case "pages":    return acrossSpaces(() => allPages(p => !isJournalPath(p) && pageKind(p) !== "verb")).length;
+    // #505 what All pages counts: your own pages, not the app's lists, the settings or day pages.
+    case "pages":    return acrossSpaces(() => allPages(p => !isJournalPath(p) && !["verb", "checklist"].includes(pageKind(p)) && p !== SETTINGS_PATH)).length;
     case "review":   return attention().length;
     default:         return null;
   }

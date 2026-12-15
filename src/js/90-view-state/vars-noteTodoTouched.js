@@ -18,7 +18,7 @@ const SUBS = {
   people:   [["list", "List"], ["cards", "Cards"], ["board", "Board"]],
   orgs:     [["list", "List"], ["board", "Board"]],
   contexts: [["cards", "List contexts"], ["sort", "Sort contexts"]],
-  pages:   [["list", "List"], ["board", "Board"], ["mindmap", "Mind map"], ["graph", "Graph"], ["tree", "Hierarchy"]],
+  pages:   [["list", "List"], ["tree", "Tree"], ["board", "Board"], ["mindmap", "Mind map"], ["graph", "Graph"]],
   book:     [["chapters", "Chapters"], ["read", "Read"], ["plot", "Plot"], ["timeline", "Timeline"], ["cast", "Cast"], ["relations", "Relations"], ["revise", "Revise"]],
   // In the order of the steps they are done in: clarify, then actions, then projects.
   /* The review is one guided path (#508): no tabs. These are its screens:

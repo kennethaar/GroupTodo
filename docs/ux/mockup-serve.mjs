@@ -95,6 +95,8 @@ createServer((req, res) => {
   }
   if (req.url === "/__comments") { res.setHeader("content-type", "application/json"); res.end(read()); return; }
   if (req.url === "/__comments.js") { res.setHeader("content-type", "text/javascript"); res.end(layer); return; }
-  const html = readFileSync(file, "utf8").replace(/<\/body>/i, '<script src="/__comments.js"></script></body>');
+  // The last </body>: an app inlined in the mockup can say "</body>" in its own code.
+  const raw = readFileSync(file, "utf8"), at = raw.toLowerCase().lastIndexOf("</body>");
+  const html = at < 0 ? raw : raw.slice(0, at) + '<script src="/__comments.js"></script>' + raw.slice(at);
   res.setHeader("content-type", "text/html; charset=utf-8"); res.end(html);
 }).listen(port, "127.0.0.1", () => console.log("Mockup at http://localhost:" + port + "/  comments -> " + store));
