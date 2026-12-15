@@ -1,105 +1,143 @@
-/* The catch-up's changes (#516), one list grouped by project. Each change to
-   what you have has the GTD choice for its kind, set to the likely one, so
-   Apply needs no click; a project left with no next action stands out. Every
-   new line (next action, to-do, project, a project's progress) comes last,
-   under New lines, with a tick only and the project it is for: Apply puts them
-   on today's page and starts a mini review of them (#516 follow-up). Back
-   returns to the prompt and answer, which are kept. */
+/* The catch-up's changes (#516), one list by kind (#516 follow-up): first the
+   answers to what you wait for, each on Still waiting until you pick Got it or
+   Not an answer (which asks, optionally, what to leave out next time); Got
+   it offers the next action the answer brings. Then work done, new dates,
+   new waiting-fors, notes, and last every new line (next action, to-do,
+   project, a project's progress) with a tick only: Apply puts them on today's
+   page and starts a mini review of them. A change to what you have starts on
+   the likely choice, so Apply needs no click; a project left with no next
+   action says so. Apply counts only what is chosen: an answer left on Still
+   waiting is saved on its task, but changes nothing. Back returns to the
+   prompt and answer, which are kept with the choices. */
 function catchUpReview(rows) {
   const day = iso => new Date(iso + "T12:00:00").toLocaleDateString(appLocale(), {weekday: "short", day: "numeric", month: "short"});
-  const task = r => plainTitle(r.block.title);
-  const what = r => ({
-    done: () => task(r),
-    due: () => day(r.date) + ": " + task(r),
-    note: () => (r.block ? task(r) : "Project") + ": “" + r.text + "”",
+  const isNew = r => ["project", "todo", "next"].includes(r.kind) || (r.kind === "note" && !r.block);
+  const chosen = r => r.kind === "reply" ? r.choice !== "still" : r.choice !== "skip";
+  const proj = r => r.proj && getPage(r.proj) ? pageTitle(r.proj) : "";
+  const newWords = r => ({
     next: () => r.text + (r.ctx ? " @" + r.ctx : ""),
     todo: () => r.text + (r.ctx ? " @" + r.ctx : "") + (r.date ? " · " + day(r.date) : ""),
-    wait: () => (r.block ? task(r) + " — " + r.who : r.who + ": " + r.text) + (r.date ? " · by " + day(r.date) : ""),
+    note: () => r.text,
     project: () => "Project: " + r.text + (r.outcome ? " — " + r.outcome : "") + (r.next ? " · first: " + r.next : ""),
   })[r.kind]();
-  const isNew = r => ["project", "todo", "next"].includes(r.kind) || (r.kind === "note" && !r.block);
-  const tick = (cls, label, checked, change, ...text) => {
-    const box = el("input", {type: "checkbox", class: cls, "aria-label": label});
-    box.checked = checked;
-    box.addEventListener("change", () => change(box.checked));
-    return el("label", {style: "display:flex;gap:8px;align-items:center;margin:0;min-width:0;flex:1 1 12em;font-weight:inherit"}, box, ...text);
-  };
   const apply = el("button", {class: "btn primary", onclick: () => {
     closeModal();
+    CATCHUP_DRAFT = {space: V.space, answer: "", refs: null};
+    catchUpDraft(null);
     applyCatchUp(rows);
   }});
-  const warn = text => el("span", {class: "cu-warn", style: "color:var(--warn);font-size:12px;white-space:nowrap"}, "⚠ " + text);
-  const pick = (cls, label, options, value, change) => {
-    const s = el("select", {class: cls, "aria-label": label, style: "width:auto;flex:none;font-size:12.5px;padding:2px 4px"},
-      ...options.map(([v, n]) => el("option", {value: v}, n)));
-    s.value = value;
-    s.addEventListener("change", () => change(s.value));
+  const list = el("div", {class: "cu cu-list"});
+  let seq = 0;
+  const tick = (r, label) => {
+    const box = el("input", {type: "checkbox", class: "cu-take", "aria-label": label});
+    box.checked = chosen(r);
+    box.addEventListener("change", () => { r.choice = box.checked ? (isNew(r) ? "take" : "keep") : "skip"; draw(); });
+    return box;
+  };
+  const pick = (r, label, options) => {
+    const s = el("select", {class: "cu-do", "aria-label": label}, ...options.map(([v, n]) => el("option", {value: v}, n)));
+    s.value = r.choice;
+    s.addEventListener("change", () => { r.choice = s.value; draw(); });
     return s;
   };
-  const list = el("div", {class: "field", style: "max-height:56vh;overflow:auto"});
-  // A project is stuck when a task marked done leaves it with nothing open that moves it on.
-  const stuck = proj => {
-    const closing = new Set(rows.filter(r => r.proj === proj && r.kind === "done" && r.choice !== "skip").map(r => r.block));
-    if (!closing.size) return false;
-    const open = projectActions({space: V.space, path: proj}).some(a => OPEN_STATES[a.state] && !closing.has(a.block));
-    const adding = rows.some(r => r.proj === proj && ["next", "wait"].includes(r.kind) && r.choice !== "skip");
-    return !open && !adding;
+  // A project is stuck when what is settled or done leaves it with nothing open that moves it on.
+  const shuts = r => r.block && r.proj && ((r.kind === "done" && chosen(r)) || (r.kind === "reply" && r.choice === "got"));
+  const stuck = r => {
+    if (!shuts(r)) return false;
+    const closing = rows.filter(x => x.proj === r.proj && shuts(x));
+    if (closing[closing.length - 1] !== r) return false;
+    const shut = new Set(closing.map(x => x.block));
+    const adding = rows.some(x => x.proj === r.proj && chosen(x) && (["next", "wait"].includes(x.kind) || (x.kind === "reply" && x.nextOn)));
+    return !adding && !projectActions({space: V.space, path: r.proj}).some(a => OPEN_STATES[a.state] && !shut.has(a.block));
+  };
+  const row = (r, control, words, ...under) => {
+    // A tick's words are its label, so the whole line takes the tap.
+    const id = control && control.type === "checkbox" ? (control.id = "cu-r" + (++seq)) : null;
+    const main = el("div", {class: "cu-main"}, id ? el("label", {for: id, class: "cu-words"}, words) : el("div", {}, words),
+      ...under.filter(Boolean).map(u => typeof u === "string" ? el("div", {class: "hint"}, u) : u));
+    const n = el("div", {class: "cu-row" + (chosen(r) || r.kind === "reply" ? "" : " off")}, control, main,
+      // Where the AI found it, to check before you choose.
+      r.url ? el("a", {href: r.url, target: "_blank", rel: "noopener noreferrer"}, "↗ " + catchUpLinkKind(r.url)) : null);
+    if (stuck(r)) {
+      const add = el("input", {class: "cu-add", placeholder: "Next action", "aria-label": "Next action for " + proj(r), style: "display:none"});
+      add.addEventListener("keydown", e => {
+        if (e.key !== "Enter" || !trim(add.value)) return;
+        e.preventDefault();
+        rows.push({kind: "next", proj: r.proj, path: r.proj, block: null, text: trim(add.value), ctx: "", url: null, choice: "take"});
+        draw();
+      });
+      const btn = el("button", {class: "textbtn", type: "button", onclick: () => { btn.remove(); add.style.display = ""; add.focus(); }}, "+ Add next action");
+      main.append(el("div", {class: "cu-stuck"}, el("span", {}, "⚠ No next action left"), btn, add));
+    }
+    return n;
+  };
+  const answerRow = (r, i) => {
+    const seg = el("div", {class: "cu-seg", role: "radiogroup", "aria-label": "What to do with the answer"},
+      ...CATCHUP_CHOICES.reply.map(([v, n]) => {
+        const b = el("input", {type: "radio", name: "cu-reply-" + i, value: v});
+        b.checked = r.choice === v;
+        b.addEventListener("change", () => {
+          r.choice = v;
+          r.nextOn = v === "got" && !!r.next;
+          draw();
+          list.querySelector("input[name=\"cu-reply-" + i + "\"]:checked")?.focus();
+        });
+        return el("label", {class: r.choice === v ? "on" : ""}, b, n);
+      }));
+    let why = null;
+    if (r.choice === "wrong") {
+      const w = el("input", {class: "cu-why", placeholder: "Such as: newsletters from a supplier", "aria-label": "Leave out next time"});
+      w.value = r.why || "";
+      w.addEventListener("input", () => {
+        r.why = w.value;
+        const d = catchUpDraft();
+        if (d.answer && d.choices) catchUpDraft({answer: d.answer, choices: rows.map(x => ({choice: x.choice, nextOn: !!x.nextOn, why: x.why || ""}))});
+      });
+      why = el("label", {class: "cu-field"}, "Leave out next time (optional)", w);
+    }
+    let next = null;
+    if (r.next && r.choice === "got") {
+      const b = el("input", {type: "checkbox", class: "cu-next", "aria-label": "Next: " + r.next});
+      b.checked = r.nextOn;
+      b.addEventListener("change", () => { r.nextOn = b.checked; draw(); });
+      next = el("label", {class: "cu-nextline"}, b, "Next: " + r.next);
+    }
+    return row(r, null, r.text,
+      el("div", {class: "cu-said"}, el("b", {}, r.who), ", " + day(r.day) + ": " + r.said + (r.part ? " (part of it)" : "")),
+      proj(r), seg, why, next);
   };
   const draw = () => {
-    const groups = new Map();
-    for (const r of rows) {
-      const k = isNew(r) ? "\u0001new" : r.proj;
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(r);
-    }
-    const keys = [...groups.keys()].sort((a, b) => (a === "\u0001new") - (b === "\u0001new"));
-    list.replaceChildren(...keys.map(k => {
-      const fresh = k === "\u0001new", mine = groups.get(k);
-      // New lines: one tick for all of them, beside its name.
-      const head = fresh ? el("div", {style: "display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:12px 0 4px"},
-        el("span", {style: "font-weight:600;font-size:13px"}, "New lines"),
-        el("span", {class: "hint", style: "flex:1"}, "go on today's page; you sort them next"),
-        el("label", {style: "display:flex;gap:6px;align-items:center;margin:0;font-size:12.5px"},
-          Object.assign(el("input", {type: "checkbox", class: "cu-all", "aria-label": "Take all new lines"}), {
-            checked: mine.every(r => r.choice !== "skip"),
-            onchange: e => { for (const r of mine) r.choice = e.target.checked ? "take" : "skip"; draw(); }}),
-          "All " + mine.length))
-        : el("div", {style: "font-weight:600;font-size:13px;margin:12px 0 4px"}, pageTitle(k));
-      const g = el("div", {class: "cu-group"}, head,
-        ...mine.map(r => {
-          const row = el("div", {class: "cu-row", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 0 4px;font-size:13px" +
-            (r.choice === "skip" ? ";color:var(--fg3)" : "")},
-            ...(isNew(r) ? [tick("cu-take", "Take “" + r.text + "”", r.choice !== "skip", on => { r.choice = on ? "take" : "skip"; draw(); },
-              el("span", {style: "min-width:0"}, what(r)),
-              // The project it is for, quiet, as on the day page it goes to.
-              r.proj ? el("span", {class: "hint", style: "white-space:nowrap"}, "→ " + pageTitle(r.proj)) : null)]
-              : [pick("cu-do", "What to do", CATCHUP_CHOICES[r.kind], r.choice, v => { r.choice = v; draw(); }),
-                el("span", {style: "min-width:0;flex:1 1 12em"}, what(r))]));
-          // Where the AI found it, to check before you choose.
-          if (r.url) row.append(el("a", {href: r.url, target: "_blank", rel: "noopener noreferrer", style: "flex:none;white-space:nowrap"},
-            "↗ " + catchUpLinkKind(r.url)));
-          return row;
-        }));
-      if (!fresh && stuck(k)) {
-        const add = el("input", {class: "cu-add", placeholder: "Next action", "aria-label": "Next action for " + pageTitle(k),
-          style: "flex:1;font-size:12.5px;padding:2px 6px;display:none"});
-        add.addEventListener("keydown", e => {
-          if (e.key !== "Enter" || !trim(add.value)) return;
-          e.preventDefault();
-          rows.push({kind: "next", proj: k, path: k, block: null, text: trim(add.value), ctx: "", url: null, choice: "take"});
-          draw();
-        });
-        const btn = el("button", {class: "textbtn", type: "button", onclick: () => { btn.remove(); add.style.display = ""; add.focus(); }},
-          "+ Add next action");
-        g.append(el("div", {style: "display:flex;gap:8px;align-items:center;margin:6px 0 0 4px"}, warn("No next action left"), btn, add));
-      }
-      return g;
-    }));
-    // The changes and the new lines counted apart: the new ones are not done with yet.
-    const taken = rows.filter(r => r.choice !== "skip"), fresh = taken.filter(isNew).length, n = taken.length - fresh;
-    apply.textContent = fresh ? (n ? "Apply " + n + ", sort " + fresh + " new ›" : "Sort " + fresh + " new ›")
-      : n === 1 ? "Apply 1 change" : "Apply " + n + " changes";
-    apply.disabled = !taken.length;
+    const sec = (title, l, f, note) => l.length ? [el("div", {class: "cu-group"},
+      el("h3", {}, title + " (" + l.length + ")", note ? el("span", {class: "hint"}, " " + note) : null), ...l.map(f))] : [];
+    const of = (...k) => rows.filter(r => k.includes(r.kind) && !isNew(r));
+    const fresh = rows.filter(isNew);
+    const freshSec = sec("New lines", fresh, r => row(r, tick(r, "Take “" + r.text + "”"), newWords(r),
+      r.kind !== "project" && proj(r) ? "→ " + proj(r) : null), "go on today's page; you sort them next");
+    // New lines: one tick for all of them.
+    if (freshSec.length) freshSec[0].querySelector("h3").append(el("label", {class: "cu-allbox"},
+      Object.assign(el("input", {type: "checkbox", class: "cu-all", "aria-label": "Take all new lines"}), {
+        checked: fresh.every(chosen), onchange: e => { for (const r of fresh) r.choice = e.target.checked ? "take" : "skip"; draw(); }}),
+      "All " + fresh.length));
+    list.replaceChildren(
+      ...sec("Answers you were waiting for", rows.filter(r => r.kind === "reply"), answerRow, "stay waiting until you press Got it"),
+      ...sec("Done", of("done", "did"), r => row(r, tick(r, "Done: " + r.text), r.text,
+        [day(r.day), proj(r) || "No project"].join(" · "))),
+      ...sec("New dates", of("due"), r => row(r, pick(r, "What the date is", [["deadline", "Due"], ["start", "Starts"], ["skip", "Skip"]]),
+        plainTitle(r.block.title) + ": " + day(r.date), proj(r))),
+      ...sec("Waiting for", of("wait"), r => row(r, tick(r, "Waiting for " + r.who),
+        r.block ? plainTitle(r.block.title) + " — " + r.who : r.who + ": " + r.text,
+        [r.date ? "by " + day(r.date) : "", proj(r)].filter(Boolean).join(" · "))),
+      ...sec("Notes", of("note"), r => row(r, tick(r, "Note: " + r.text), "“" + r.text + "”", plainTitle(r.block.title))),
+      ...freshSec);
+    const d = catchUpDraft();
+    if (d.answer) catchUpDraft({answer: d.answer, choices: rows.map(r => ({choice: r.choice, nextOn: !!r.nextOn, why: r.why || ""}))});
+    // What you chose, counted: changes, and new lines apart, as they are not done with yet.
+    const f = rows.filter(r => isNew(r) && chosen(r)).length + rows.filter(r => r.kind === "reply" && r.choice === "got" && r.nextOn).length;
+    const n = rows.filter(r => !isNew(r) && chosen(r)).length;
+    const waiting = rows.some(r => r.kind === "reply");
+    apply.textContent = f ? (n ? "Apply " + n + ", sort " + f + " new ›" : "Sort " + f + " new ›")
+      : n ? (n === 1 ? "Apply 1 change" : "Apply " + n + " changes") : waiting ? "Save the answers" : "Apply";
+    apply.disabled = !f && !n && !waiting;
   };
   draw();
   modal({

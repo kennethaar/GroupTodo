@@ -10,7 +10,8 @@ function reviewStepBody(step) {
   if (step.doors.includes("solitaire")) out.push(reviewProjectCard(step));
   if (step.doors.includes("duel") || step.doors.includes("holdduel")) out.push(reviewSomedayCard(step));
   if (step.doors.includes("capture")) out.push(el("p", {}, el("button", {class: "btn", type: "button", onclick: () => focusCapture()}, "Write it down ›")));
-  if (reviewCatchUpStep()?.key === step.key) out.push(el("p", {class: "rcatch"},
+  // A list with no inboxes step: the link on its first Get clear step (reviewCatchUpItem has the rest).
+  if (reviewCatchUpStep()?.key === step.key && !catchUpItemStep()) out.push(el("p", {class: "rcatch"},
     el("button", {class: "textbtn", type: "button", onclick: () => openCatchUp()}, "Catch up with an AI"),
     el("span", {class: "plain"}, " reads your mail and meetings for you")));
   return out;

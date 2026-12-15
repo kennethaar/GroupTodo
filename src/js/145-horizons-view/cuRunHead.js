@@ -4,7 +4,8 @@
    marked, and Clarify asks about it later. */
 function cuRunHead(step) {
   return el("div", {class: "vhead"},
-    el("div", {class: "vback"}, el("button", {class: "textbtn", onclick: cuRunEnd}, "‹ " + cuFromName())),
+    // Under a review step's strip, the strip has the way back: one is enough.
+    reviewStripStep() ? null : el("div", {class: "vback"}, el("button", {class: "textbtn", onclick: cuRunEnd}, "‹ " + cuFromName())),
     el("h1", {}, CU_MARK + " Catch-up from AI"),
     el("span", {class: "sub"}, step));
 }

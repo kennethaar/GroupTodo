@@ -10702,7 +10702,7 @@ var GTD_TEST = (() => {
     const open = async () => {
       // #508: on the inboxes step of Get clear: mail and meetings are collection.
       goReviewStep(reviewSteps().flatMap(g => g.steps).find(s => /inboxes/i.test(s.text))); await settle();
-      const b = [...$$("#content button")].find(x => x.textContent === "Catch up with an AI");
+      const b = [...$$("#content .rcatch button")].find(x => x.textContent === "Start");
       ok(b, "the Weekly review offers Catch up with an AI");
       has(b.closest(".rstepview").querySelector(".rwhere").textContent, "Get clear", "under Get clear: mail and meetings are collection");
       b.click(); await settle();
@@ -10716,10 +10716,10 @@ var GTD_TEST = (() => {
       for (const o of ["7 days", "14 days", "30 days", "From a date…"]) ok([...back.options].some(x => x.textContent === o), "offers " + o);
       set(back, "14"); await settle();
       const fortnight = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-      has($("#modalRoot textarea").value, fortnight, "the prompt names the day it looks back to");
+      has($("#modalRoot textarea.cu-prompt-text").value, fortnight, "the prompt names the day it looks back to");
       closeAll(); await open();
       eq($("#modalRoot select.cu-back").value, "14", "the choice is remembered");
-      const prompt = $("#modalRoot textarea").value;
+      const prompt = $("#modalRoot textarea.cu-prompt-text").value, code = /Code: ([A-Z0-9]{4})$/.exec(prompt)[1];
       has(prompt, title, "the prompt names the project");
       has(prompt, "@" + ctx, "and the contexts to pick from");
       has(prompt, "code block", "it asks for a code block, which keeps the lines apart when copied");
@@ -10734,24 +10734,24 @@ var GTD_TEST = (() => {
       const also = $("#modalRoot textarea.cu-also");
       ok(also && also.closest("details") && !also.closest("details").open, "Also look for, folded");
       set(also, "Webinars I gave");
-      has($("#modalRoot textarea").value, "Also look for:\n- Webinars I gave", "your own lines go in the prompt");
+      has($("#modalRoot textarea.cu-prompt-text").value, "ALSO LOOK FOR\n- Webinars I gave", "your own lines go in the prompt");
       closeAll(); await open();
-      has($("#modalRoot textarea").value, "- Webinars I gave", "and are remembered");
+      has($("#modalRoot textarea.cu-prompt-text").value, "- Webinars I gave", "and are remembered");
       ok($("#modalRoot textarea.cu-also").closest("details").open, "shown open while in use");
       const ref = t => (new RegExp("\\b([TP]\\d+)\\b[^\\n]*" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).exec(prompt) || [])[1];
       const [send, room, proj, tiles, badges] = [ref("Send the draft"), ref("Book the room"), ref(title), ref("Order the tiles"), ref("Order the badges")];
       ok(send && room && proj && tiles && badges, "each task and project has a reference: " + [send, room, proj, tiles, badges]);
-      let answer = [...$$("#modalRoot textarea")].pop();
+      let answer = $("#modalRoot textarea.cu-answer");
       // Copied out of a chat, the lines can come run together on one line.
-      set(answer, "DONE " + send + " DUE " + room + " 2026-11-28 NOTE " + send + " Sent for testing. NEXT " + proj +
+      set(answer, "CATCHUP " + code + " DONE " + send + " DUE " + room + " 2026-11-28 NOTE " + send + " Sent for testing. NEXT " + proj +
         " Call the supplier WAIT " + proj + " Person X | the signed contract | 2026-12-02 PROJECT Product A launch | Launched to all users | Draft the plan");
-      btn("Read it").click(); await settle();
+      btn("See the changes").click(); await settle();
       eq($$("#modalRoot .cu-row").length, 6, "an answer run together on one line is read change by change");
       btn(/Back/).click(); await settle();
-      answer = [...$$("#modalRoot textarea")].pop();
+      answer = $("#modalRoot textarea.cu-answer");
       const chat = "https://teams.microsoft.com/l/message/19:abc/1700000000000", doc = "https://example.sharepoint.com/sites/a/Plan.docx",
         mail = "https://outlook.office.com/mail/inbox/id/AAk%3D?ds=me%40example.com";
-      set(answer, "Here is what changed:\n\n- **DONE " + send + "** | " + chat + "\n- DONE " + tiles + "\n- DUE " + room + " 2026-11-28\n" +
+      set(answer, "Here is what changed:\n\n```\nCATCHUP " + code + "\n- **DONE " + send + "** | " + chat + "\n- DONE " + tiles + "\n- DUE " + room + " 2026-11-28\n" +
         "- NEXT " + proj + " Call the supplier @" + ctx + " | [1](" + doc + ")\n- NEXT " + proj + " Ask Person Y for the file\n" +
         "- NEXT " + proj + " Reply to the invite\n- WAIT " + proj + " Person X | the signed contract | 2026-12-02\n" +
         "- NOTE " + send + " Sent for testing.\n- DONE T999\n- PROJECT Product A launch | Launched to all users | Draft the plan\n" +
@@ -10760,7 +10760,7 @@ var GTD_TEST = (() => {
         // As an assistant at work writes it: a name as a search link, the date between bars, a citation mark last.
         "- TODO Bring up [Person Q](https://www.office.com/search?q=Person+Q&id=f9e4) idea at the next meeting | 2026-12-08 | " +
         "[Re: a post](" + mail + ") 【13-0d56c5】\n");
-      btn("Read it").click(); await settle();
+      btn("See the changes").click(); await settle();
       eq($$("#modalRoot .cu-row").length, 14, "one row per change; the unknown reference is left out");
       has(rowOf("Order the badges").textContent, "Person Z", "a task that is now someone else's: waiting for them");
       ok(!/NO-DATE/.test(rowOf("Water the plants").textContent + rowOf("Order the badges").textContent), "NO-DATE is no date");
@@ -10778,8 +10778,8 @@ var GTD_TEST = (() => {
       eq([...$$("#modalRoot a[href]")].map(a => [a.textContent, a.getAttribute("href")]), [["↗ Chat", chat], ["↗ Document", doc], ["↗ Email", mail]],
         "a source shows at the end of its row, named by its kind");
       const choice = t => rowOf(t).querySelector("select.cu-do");
-      eq(["Send the draft", "Book the room", "the signed contract", "Sent for testing"]
-        .map(t => choice(t).value), ["keep", "deadline", "keep", "keep"], "a change to what you have is set to the likely choice");
+      eq(choice("Book the room").value, "deadline", "a change to what you have is set to the likely choice: a date is a deadline");
+      ok(["Send the draft", "the signed contract", "Sent for testing"].every(t => taken(t).checked), "and done, waiting-for and note are ticked");
       eq([...choice("Book the room").options].map(o => o.value), ["deadline", "start", "skip"], "a date: Deadline or Start date");
       ok(btn("Apply 6, sort 8 new ›"), "the button counts the changes and the new lines apart");
       const all = last.querySelector("input.cu-all[type=checkbox]");
@@ -10788,17 +10788,16 @@ var GTD_TEST = (() => {
       ok(btn("Apply 6 changes") && !taken("budget question").checked, "which takes them all off");
       [...$$("#modalRoot .cu-group")].pop().querySelector("input.cu-all").click(); await settle();
       ok(btn("Apply 6, sort 8 new ›"), "and puts them back");
-      const stuck = [...$$("#modalRoot .cu-group")].find(g => g.textContent.includes(pageTitle(other)));
+      const stuck = rowOf("Order the tiles");
       has(stuck.textContent, "No next action left", "a project left with no next action says so");
-      ok(![...$$("#modalRoot .cu-group")].find(g => g.textContent.includes(title)).textContent.includes("No next action left"),
-        "not one that still has one");
+      ok(!rowOf("Send the draft").textContent.includes("No next action left"), "not one that still has one");
       set(choice("Book the room"), "start");
       [...stuck.querySelectorAll("button")].find(b => b.textContent === "+ Add next action").click(); await settle();
       const add = $("#modalRoot input.cu-add");
       set(add, "Measure the floor");
       add.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); await settle();
       ok(rowOf("Measure the floor") && [...$$("#modalRoot .cu-group")].pop().contains(rowOf("Measure the floor")), "+ Add next action adds a new line");
-      ok(![...$$("#modalRoot .cu-group")].find(g => g.textContent.includes(pageTitle(other))).textContent.includes("No next action left"),
+      ok(!rowOf("Order the tiles").textContent.includes("No next action left"),
         "and the project is no longer stuck");
       const from = [state.view, state.sub];
       PREF.set("news.firstuse:" + CU_NEWS, "");
@@ -10866,7 +10865,7 @@ var GTD_TEST = (() => {
       has(sum.textContent, "10 lines sorted: 2 to-dos, 8 notes", "saying what became of the lines");
       clearMemo();
       ok(!actOrder(0).some(r => r.block === supplier || r.block === floor), "the to-dos are not dealt again in the weekly review's Still to do");
-      [...sum.querySelectorAll("button")].find(x => /Back to Weekly review/.test(x.textContent)).click(); await settle();
+      [...sum.querySelectorAll("button")].find(x => /Back to Empty your inboxes/.test(x.textContent)).click(); await settle();
       eq([state.view, state.sub], from, "and goes back to where you were");
       undo.click(); await settle();
       eq([getPage(path).blocks.length, getPage(path).blocks[0].state, dueDate(getPage(path).blocks[1]) || null,
@@ -10880,6 +10879,167 @@ var GTD_TEST = (() => {
       PREF.set("catchup.back:" + (V.space || ""), was);
       PREF.set("news.firstuse:" + CU_NEWS, "1");
     }
+  });
+  /* #516 follow-up: in the Weekly review, Catch up with an AI is the first
+     item of Empty your inboxes, ticked on Apply, outside the step's own
+     substeps. The prompt asks for answers to every waiting-for, also one on a
+     day page, searched from its own day, and for work done; its code is its
+     last line, so a cut-off prompt is noticed. Answers come first, each on
+     Still waiting until you pick Got it or Not an answer; a partial or
+     untouched answer is saved on the task, which stays open, and Apply counts
+     only what you chose. Not an answer saves a rule for the next prompt.
+     Done work is recorded on the day it was done, also with no task. The
+     references outlive a reload, and nothing saved is offered again. One Undo. */
+  test("#516 Weekly review catch-up: answers settle waiting-fors, done work goes on its day, nothing twice, one Undo", async () => {
+    const path = scratchProject("depot 516b", [["WAIT", "[[p/Person R]] to send the signed form"], ["WAIT", "[[p/Person S]] to answer about the van"],
+      ["WAIT", "[[p/Person T]] to send the floor plan"], ["TODO", "Book a dry run 516b"], ["TODO", "Order the cables"]]);
+    const title = pageTitle(path), sp = V.space || "";
+    const was = ["also", "leave", "wrong", "draft", "back"].map(k => [k, PREF.get("catchup." + k + ":" + sp, "")]);
+    const ago = n => shiftISO(todayISO(), -n);
+    const loosePath = ensureJournal(ago(6));
+    const loose = stampAuthor(newBlock({state: "WAIT", title: "[[p/Person U]] to return the ladder 516"}));
+    getPage(loosePath).blocks.push(loose); touch(loosePath); clearMemo();
+    const step = reviewSteps().flatMap(g => g.steps).find(s => /inboxes/i.test(s.text));
+    const btn = t => [...$$("#modalRoot button")].find(b => (t instanceof RegExp ? t.test(b.textContent) : b.textContent === t));
+    const set = (n, v) => { n.value = v; n.dispatchEvent(new Event("input", {bubbles: true})); };
+    const toast = () => [...$$("#toasts .toast")].map(t => t.textContent).join(" | ");
+    const item = () => content().querySelector(".rcatch");
+    const ticked = () => item().querySelector("input[type=checkbox]").checked;
+    const openStep = async () => { goReviewStep(step); await settle(); };
+    const open = async () => { await openStep(); [...item().querySelectorAll("button")].find(b => b.textContent === "Start").click(); await settle(); };
+    const paste = async text => { set($("#modalRoot textarea.cu-answer"), text); btn("See the changes").click(); await settle(); };
+    try {
+      PREF.set("catchup.back:" + sp, "7");
+      setReviewTick(catchUpTickKey(step), false);
+      await openStep();
+      ok(item(), "Empty your inboxes has a Catch up with an AI item");
+      has(item().textContent, "Catch up with an AI", "named as before");
+      const subs = content().querySelector(".rsubs, .rsubbtn");
+      ok(!subs || (item().compareDocumentPosition(subs) & Node.DOCUMENT_POSITION_FOLLOWING), "first, above the step's own substeps");
+      ok(!ticked(), "not ticked yet");
+      ok(!step.subs.some(x => /Catch up/.test(x.text)), "it is not one of the step's substeps, so the step is done without it");
+      await open();
+      const det = $("#modalRoot details.cu-prompt");
+      ok(det && !det.open, "the prompt is folded: Copy is enough");
+      const prompt = $("#modalRoot textarea.cu-prompt-text").value, lines = prompt.split("\n");
+      const code = (/^Code: ([A-Z0-9]{4})$/.exec(lines[lines.length - 1]) || [])[1];
+      ok(code, "the code is the prompt's last line, so a cut-off prompt is noticed: " + lines[lines.length - 1]);
+      has(prompt, "I AM WAITING FOR", "it lists what you wait for");
+      has(prompt, "to return the ladder 516 (since " + ago(6) + ")", "a waiting-for on a day page too, searched from its own day");
+      has(prompt, "An automatic reply is not an answer", "an automatic reply settles nothing");
+      for (const w of ["REPLY <T ref> ALL", "REPLY <T ref> PART", "DID <date>"]) has(prompt, w, "it asks for " + w);
+      const ref = t => (new RegExp("\\b([TP]\\d+)\\b[^\\n]*" + t).exec(prompt) || [])[1];
+      const [form, van, plan, ladder, window, proj] = ["signed form", "about the van", "floor plan", "the ladder 516", "Book a dry run 516b", title].map(ref);
+      ok(form && van && plan && ladder && window && proj, "each has a reference");
+      // A cut-off prompt: the answer has no code.
+      await paste("REPLY " + form + " ALL " + ago(3) + " | Person R | form attached | NONE | NO-LINK");
+      has(toast(), "No code in this answer", "a cut-off prompt is noticed");
+      ok(btn("See the changes"), "and the dialog stays");
+      document.querySelectorAll("#toasts > *").forEach(n => n.remove());
+      // The prompt's references outlive a reload: the dialog, the draft and the blocks are all new.
+      closeAll();
+      CATCHUP_DRAFT = {space: null, answer: "", refs: null};
+      const pg = getPage(path); pg.blocks = parsePage(serializePage(pg)).blocks; touch(path); clearMemo();
+      await open();
+      const mail = "https://outlook.office.com/mail/inbox/id/AAk1", chat = "https://teams.microsoft.com/l/message/19:x/17";
+      const answer = ["```", "CATCHUP " + code,
+        "REPLY " + ladder + " ALL " + ago(2) + " | Person U | the ladder is back in the shed | NONE | " + mail,
+        "REPLY " + form + " ALL " + ago(3) + " | Person R | signed form attached | Check the form | " + mail,
+        "REPLY " + van + " ALL " + ago(1) + " | Person S | automatic reply: away until Monday | NONE | " + chat,
+        "REPLY " + plan + " PART " + ago(1) + " | Person T | two of three rooms drawn | NONE | " + chat,
+        "DONE " + window + " " + ago(4) + " | " + mail,
+        "DID " + ago(3) + " | " + proj + " | Sent the old letterheads | " + mail,
+        "DID " + ago(1) + " | NONE | Answered the insurer about the van | NO-LINK", "```"].join("\n");
+      await paste(answer);
+      const rows = [...$$("#modalRoot .cu-row")], row = t => rows.find(r => r.textContent.includes(t));
+      const h = [...$$("#modalRoot h3")].map(x => x.textContent);
+      ok(/^Answers you were waiting for/.test(h[0]), "answers come first: " + h.join(" / "));
+      for (const t of ["the ladder", "signed form", "about the van", "floor plan"])
+        eq(row(t).querySelector("input[type=radio]:checked").parentNode.textContent, "Still waiting", "each answer starts on Still waiting: " + t);
+      eq([...row("signed form").querySelectorAll("input[type=radio]")].map(r => r.parentNode.textContent), ["Got it", "Still waiting", "Not an answer"],
+        "three choices for an answer");
+      has(row("signed form").textContent, "Person R", "who answered");
+      has(row("signed form").textContent, "signed form attached", "and what");
+      ok(row("Sent the old letterheads") && row("Answered the insurer"), "work done is listed, with or without a task");
+      ok(btn("Apply 3 changes"), "the untouched answers are not counted: " + [...$$("#modalRoot button")].map(b => b.textContent).join(" / "));
+      const pick = (t, v) => { const r = row(t).querySelector("input[type=radio][value=" + v + "]"); r.checked = true; r.dispatchEvent(new Event("change", {bubbles: true})); };
+      pick("the ladder", "got"); await settle();
+      pick("signed form", "got"); await settle();
+      ok(btn("Apply 5, sort 1 new ›"), "Got it counts, and a next action it brings is a new line");
+      pick("about the van", "wrong"); await settle();
+      const why = $("#modalRoot input.cu-why");
+      ok(why, "Not an answer asks what to leave out next time");
+      set(why, "automatic replies from the workshop");
+      ok(btn("Apply 6, sort 1 new ›"), "a correction counts as a choice");
+      // A reload keeps the pasted answer and the choices made on it.
+      closeAll(); CATCHUP_DRAFT = {space: null, answer: "", refs: null};
+      await open();
+      eq($("#modalRoot textarea.cu-answer").value, answer, "the pasted answer is still there");
+      btn("See the changes").click(); await settle();
+      const again = t => [...$$("#modalRoot .cu-row")].find(r => r.textContent.includes(t));
+      eq(["the ladder", "signed form", "about the van", "floor plan"].map(t => again(t).querySelector("input[type=radio]:checked").value),
+        ["got", "got", "wrong", "still"], "and so are the choices");
+      eq($("#modalRoot input.cu-why").value, "automatic replies from the workshop", "and what to leave out");
+      btn("Apply 6, sort 1 new ›").click(); await settle();
+      const [fm, vn, fp, bw] = getPage(path).blocks, ld = getPage(loosePath).blocks.find(b => b.title.includes("ladder 516"));
+      eq([ld.state, blockProp(ld, "CLOSED")], ["DONE", "[[" + ago(2) + "]]"], "Got it settles the waiting-for, on the day of the answer, on a day page too");
+      ok(messagesOf(ld).some(m => m.title.includes("Person U") && m.title.includes("back in the shed")), "the answer is saved on it");
+      eq([fm.state, blockProp(fm, "CLOSED")], ["DONE", "[[" + ago(3) + "]]"], "the form is settled on its day");
+      eq([fp.state, messagesOf(fp).length], ["WAIT", 1], "a partial answer is saved, and you still wait");
+      eq([vn.state, messagesOf(vn).length], ["WAIT", 0], "not an answer: nothing is saved, you still wait");
+      eq([bw.state, blockProp(bw, "CLOSED")], ["DONE", "[[" + ago(4) + "]]"], "a task done on the day it was done");
+      const did = d => ((getPage(journalPath(d)) || {}).blocks || []).flatMap(b => [b, ...(b.children || [])]);
+      const lh = did(ago(3)).find(b => b.title.includes("Sent the old letterheads")), ins = did(ago(1)).find(b => b.title.includes("Answered the insurer"));
+      ok(lh && lh.state === "DONE" && lh.title.includes("[[" + title + "]]"), "work with no task goes on the day it was done, done, linked to its project");
+      ok(ins && ins.state === "DONE", "also with no project");
+      has(toast(), "2 waiting-fors settled", "the toast says what it did");
+      await settle(); goReviewStep(step); await settle();
+      ok(ticked(), "Apply ticks Catch up with an AI");
+      ok(!reviewTicks().has(step.key) || step.subs.every(x => reviewTicks().has(x.key)), "but not the step");
+      // The next prompt learns.
+      [...item().querySelectorAll("button")].find(b => b.textContent === "Start").click(); await settle();
+      const next = $("#modalRoot textarea.cu-prompt-text").value, code2 = /Code: ([A-Z0-9]{4})$/.exec(next)[1];
+      has(next, "ALWAYS LEAVE OUT\n- automatic replies from the workshop", "the reason becomes a rule");
+      has(next, "(not the message of " + ago(1) + ")", "and the wrong message is named on its waiting-for");
+      ok(!/ladder 516/.test(next), "a settled waiting-for is not asked about again");
+      ok($("#modalRoot details.cu-learned").open, "the rules are shown open while there are some");
+      // The same answer again: nothing saved is offered twice.
+      const plan2 = (new RegExp("\\b(T\\d+)\\b[^\\n]*floor plan").exec(next) || [])[1], van2 = (new RegExp("\\b(T\\d+)\\b[^\\n]*about the van").exec(next) || [])[1];
+      await paste(["CATCHUP " + code2,
+        "REPLY " + plan2 + " PART " + ago(1) + " | Person T | two of three rooms drawn | NONE | " + chat,
+        "REPLY " + van2 + " ALL " + ago(1) + " | Person S | automatic reply: away until Monday | NONE | " + chat,
+        "DID " + ago(1) + " | NONE | Answered the insurer about the van | NO-LINK"].join("\n"));
+      has(toast(), "Nothing new found", "an answer already saved, a wrong one and work already recorded are not offered again");
+      closeAll(); document.querySelectorAll("#toasts > *").forEach(n => n.remove());
+      // One Undo takes it all back, the tick and the rule too.
+      undoLast(); await settle();
+      eq(getPage(path).blocks.slice(0, 4).map(b => b.state), ["WAIT", "WAIT", "WAIT", "TODO"], "Undo opens them again");
+      eq([getPage(loosePath).blocks.find(b => b.title.includes("ladder 516")).state, messagesOf(getPage(path).blocks[2]).length], ["WAIT", 0], "and takes the answers away");
+      eq(PREF.get("catchup.leave:" + sp, ""), "", "and the rule");
+      goReviewStep(step); await settle();
+      ok(!ticked(), "and the tick");
+    } finally {
+      closeAll(); document.querySelectorAll("#toasts > *").forEach(n => n.remove());
+      for (const [k, v] of was) PREF.set("catchup." + k + ":" + sp, v);
+      const lp = getPage(loosePath);
+      if (lp) { lp.blocks = lp.blocks.filter(b => !b.title.includes("ladder 516")); touch(loosePath); }
+      clearMemo();
+    }
+  });
+  /* #516 follow-up: the Nothing new answer still ticks the item. */
+  test("#516 Weekly review catch-up: an answer with its code and nothing in it says so and ticks the item", async () => {
+    const step = reviewSteps().flatMap(g => g.steps).find(s => /inboxes/i.test(s.text)), key = catchUpTickKey(step);
+    try {
+      setReviewTick(key, false);
+      goReviewStep(step); await settle();
+      [...content().querySelectorAll(".rcatch button")].find(b => b.textContent === "Start").click(); await settle();
+      const code = /Code: ([A-Z0-9]{4})$/.exec($("#modalRoot textarea.cu-prompt-text").value)[1];
+      const a = $("#modalRoot textarea.cu-answer");
+      a.value = "CATCHUP " + code; a.dispatchEvent(new Event("input", {bubbles: true}));
+      [...$$("#modalRoot button")].find(b => b.textContent === "See the changes").click(); await settle();
+      ok([...$$("#toasts .toast")].some(t => /Nothing new found/.test(t.textContent)), "it says so");
+      ok(reviewTicks().has(key), "and ticks Catch up with an AI");
+    } finally { closeAll(); setReviewTick(key, false); document.querySelectorAll("#toasts > *").forEach(n => n.remove()); }
   });
   test("#161 Ask for an update can leave the projects unnamed", async () => {
     const path = scratchProject("secret depot plan", [["TODO", "Ask [[p/Lars Haugen]] which crane goes first"]]);
@@ -14948,7 +15108,7 @@ var GTD_TEST = (() => {
     btn("Skip").click(); await settle();
     ok(!reviewTicks().has(all[0].key), "Skip ticked the step");
     eq(trim(c().querySelector(".rstep-h").textContent), "Empty your inboxes", "Skip did not go on");
-    ok(btn("Catch up with an AI"), "Catch up with an AI is not on the inboxes step");
+    ok(/Catch up with an AI/.test(c().querySelector(".rcatch")?.textContent || ""), "Catch up with an AI is not on the inboxes step");
     btn("◂ Back").click(); await settle();
     eq(trim(c().querySelector(".rstep-h").textContent), "Collect loose papers", "Back did not go back");
     btn("Done").click(); await settle();

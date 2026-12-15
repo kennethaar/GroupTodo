@@ -15,6 +15,9 @@ function reviewStrip() {
       el("span", {class: "rstrip-t", translate: "no", html: renderInline(step.text)}),
       others.length ? el("span", {class: "rstrip-also"}, "Also: ", ...others) : null),
     el("div", {class: "rstrip-acts"},
-      el("button", {class: "textbtn", type: "button", onclick: () => { REVIEW_STEP = null; go("review", {sub: "steps"}); }}, "‹ Weekly review"),
-      reviewDoneButton(step)));
+      /* In the catch-up's mini review the way back is to the step it came from,
+         and Done · next is not the main button while its lines are left (#516 follow-up). */
+      CU_RUN ? el("button", {class: "textbtn", type: "button", onclick: cuRunEnd}, "‹ " + cuFromName())
+        : el("button", {class: "textbtn", type: "button", onclick: () => { REVIEW_STEP = null; go("review", {sub: "steps"}); }}, "‹ Weekly review"),
+      CU_RUN && CU_RUN.phase !== "done" ? Object.assign(reviewDoneButton(step), {className: "btn rdone"}) : reviewDoneButton(step)));
 }

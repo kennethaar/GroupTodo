@@ -4,7 +4,7 @@ function viewDayReview() {
   const run = CU_RUN && CU_RUN.phase === "clarify";
   const deck = run ? clarifyDeck().filter(r => CU_RUN.ids.has(r.block.id)) : clarifyDeck();
   if (run && !deck.length) { cuToSort(); return viewActSolitaire(); }
-  const head = run ? cuRunHead("Step 1 of 2: something to do, or a note? " + deck.length + " of " + CU_RUN.total + " left")
+  const head = run ? cuRunHead("Step 1 of 2: something to do, or a note? " + deck.length + " left")
     : vhead("Weekly review", !deck.length ? "Clarify"
       // Quick says where the lines come from (#530).
       : simpleOn("clarify.quick") ? deck.length + (deck.length === 1 ? " note" : " notes") + " from your Journal to clarify"

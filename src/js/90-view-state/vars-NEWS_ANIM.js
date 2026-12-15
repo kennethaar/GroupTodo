@@ -3,6 +3,108 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.262.0#516": `
+    cap | Catch up with an AI settles what you wait for
+    say | In the weekly review, an AI reads your mail. Answers to what you wait for come first.
+    # Examples here (caterer, menu, seating plan) are used by no other
+    # animation. The stage is 190px. Every press comes right after a callout
+    # on that same part; the part is lit first, then its words.
+    + st card
+    s st | width:350px
+    + sh h > st | Empty your inboxes
+    + it row > st
+    s it | justify-content:space-between;flex-wrap:nowrap;padding:5px 0;border-top:1px solid var(--border)
+    + ia ln box > it | Catch up with an AI
+    + ib btn > it | Start
+    + iq quiet > st | finds answers, finished work and new tasks in your mail
+    + e1 ln box > st | Email
+    w 1500
+    o o ib below
+    w 1200
+    o o ib below | New: the first item of Empty your inboxes
+    w 3600
+    p ib
+    - o
+    c st +gone
+    + cu card
+    s cu | width:350px
+    + ch h > cu | Catch up with an AI
+    + c1 quiet > cu | 1. Copy the prompt to an AI that reads your mail and meetings
+    + cb row > cu
+    + cbk btn > cb | Since last review ▾
+    + cp btn pri > cb | Copy and open Copilot for work
+    + c2 quiet > cu | 2. Paste its answer
+    + ca field > cu | Paste the AI's answer here
+    s ca | color:var(--fg3);display:block;min-height:1.4em
+    + cs btn > cu | See the changes
+    s cs | margin-top:6px
+    w 1500
+    o o cp below
+    w 1000
+    o o cp below | Copies the prompt and opens your AI
+    w 3200
+    p cp
+    - o
+    c cp -pri
+    w 600
+    o o ca above | Paste its answer here
+    w 2400
+    s ca | color:var(--fg);display:block;min-height:1.4em
+    t ca | CATCHUP 7KQ2 · REPLY T3 ALL · DID …
+    c cs +pri
+    - o
+    w 800
+    o o cs above | See what it found
+    w 2600
+    p cs
+    - o
+    c cu +gone
+    + ls card
+    s ls | width:350px;font-size:12px
+    + lh h > ls | Answers you were waiting for (1)
+    + r1 > ls | Caterer to confirm the menu
+    + r1s quiet > ls | Caterer, Fri: menu attached
+    + sg row > ls
+    + g1 btn > sg | Got it
+    + g2 btn sel > sg | Still waiting
+    + g3 btn > sg | Not an answer
+    + dh h > ls | Done (1)
+    s dh | margin:6px 0 0
+    + dr row > ls
+    s dr | justify-content:space-between;flex-wrap:nowrap
+    + dn ln box done > dr | Sent the seating plan · Thu
+    s dn | text-decoration:none;color:var(--fg)
+    + ap btn pri > dr | Apply 1 change
+    w 1500
+    o o g2 below
+    w 1000
+    o o g2 below | Each answer waits for your choice
+    w 3400
+    o o g1 below | Got it settles it, on the day it came
+    w 3400
+    p g1
+    - o
+    c g2 -sel
+    c g1 +sel
+    t ap | Apply 2 changes
+    w 1200
+    o o dn above | Work you did goes on the day you did it
+    w 3600
+    o o ap above | Apply makes both changes
+    w 3000
+    p ap
+    - o
+    c ls +gone
+    c st -gone
+    c ia +done
+    + ts card abs | 1 waiting-for settled, 1 done.  Undo
+    s ts | right:10px;bottom:8px;font-size:11.5px
+    w 1200
+    o o ia below | Apply ticks the item. One Undo takes it all back
+    w 3800
+    - o
+    say | Not an answer tells the next prompt what to leave out.
+    w 4500`,
   "1.259.0#568": `
     cap | Use GroupToDo as an app
     say | Its own window and icon, installed from the list or from Settings.
@@ -110,39 +212,4 @@ const NEWS_ANIM = {
     s l3b | font-weight:400;text-decoration:none
     say | A recording dropped on a line plays from the start instead of downloading.
     w 4000`,
-  "1.257.0#523": `
-    cap | Notes, with the lines under it, in Simple
-    say | Clarify Simple: one answer for a line and every line under it.
-    # Examples here (book club, chapter twelve, cake tin, library hall,
-    # winter tyres) are used by no other animation. The stage is 190px: at
-    # most 6 lines at once. Every press comes right after a callout on it.
-    + pg col
-    + l0 ln > pg | Book club evening
-    + l1 ln > pg | read chapter twelve next
-    s l1 | margin-left:18px
-    + l2 ln > pg | the cake tin goes back
-    s l2 | margin-left:18px
-    + l3 ln > pg | library hall in March
-    s l3 | margin-left:18px
-    + f row > pg
-    s f | gap:6px;margin-top:6px
-    + bn btn > f | Just a note  N
-    + ba btn > f | Notes, with the 3 under it  0
-    + bt btn pri > f | Something to do  T
-    w 1500
-    o o ba below
-    w 1200
-    o o ba below | New: the line and all 3 under it, in one go
-    w 3800
-    p ba
-    - o
-    - l0
-    - l1
-    - l2
-    - l3
-    + l4 ln > pg | Swap the winter tyres
-    - ba
-    w 1500
-    say | One Undo takes all four back. All answers has it on 0 too.
-    w 3500`,
 };
