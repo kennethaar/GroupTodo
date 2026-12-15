@@ -5,6 +5,17 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.263.0 - 2026-12-15
+
+- A task's panel: laid out the way Microsoft To Do lays it out. One row each
+  for Add to Today, Remind me, Add due date and Repeat; Steps, Notes and Add
+  file follow. Remind me picks a day, a time
+  and a reminder in one place. Repeat is always there, in To Do's words. On a
+  task on hold, the Today row takes it off hold and onto today, and puts it
+  back when pressed again. State, who does it, priority and chat wait under
+  More, and what is set there shows as one line under the title. Delete is
+  at the foot. (#502)
+
 ## 1.262.0 - 2026-12-15
 
 - Weekly review: Catch up with an AI is the first item of Empty your

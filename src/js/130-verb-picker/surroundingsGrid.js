@@ -17,7 +17,6 @@ function surroundingsGrid(path, block, space) {
      are frequently not a sentence anybody could identify. The brackets go; the
      words stay. */
   const words = s => linkWords(s) || "(untitled)";
-  const quiet = text => el("span", {class: "anone"}, text);
 
   /* The project is whichever the line says it is. A link to a project on the
      todo itself wins, then one on the line above it, then the line above that:
@@ -78,9 +77,8 @@ function surroundingsGrid(path, block, space) {
     return !trim(left);
   };
   while (scaffold(par)) par = parentOf(page, par);
-  grid.append(cell("a-parent", "Parent",
-    par ? chip(words(par.title), par.title, toTask(par), "", "b:" + par.id)
-        : quiet("none, it sits at the top")));
+  // #502 shown only when there is one: an empty field is noise.
+  if (par) grid.append(cell("a-parent", "Parent", chip(words(par.title), par.title, toTask(par), "", "b:" + par.id)));
 
   /* The tags are the links in the title, and the context goes first because it
      is the one that decides whether you can do the thing where you are. */
@@ -89,7 +87,9 @@ function surroundingsGrid(path, block, space) {
     // the projects have a cell of their own; they are not also tags
     .filter(r => !chain.includes(r));
   const ctx = refs.filter(r => /^c\//i.test(r));
-  const rest = refs.filter(r => !/^c\//i.test(r));
+  /* #502 only the context: every other tag is a name already in the title, and
+     a chip that repeats the line says nothing new (P13). */
+  const rest = [];
   const tagBox = [];
   /* A tag here is the same handle it is in the line: going there is one of the
      things it offers, and not the one you want most often. */
@@ -98,8 +98,8 @@ function surroundingsGrid(path, block, space) {
     tagBox.push(chip(/^c\//i.test(r) ? "@" + r.slice(2) : linkWords("[[" + r + "]]"), r,
       () => linkMenu(r, {path, block, space}, space),
       /^c\//i.test(r) ? "ctx" : "", "p:" + r));
-  if (!ctx.length) tagBox.unshift(chip("add context", "A todo with no context cannot be filtered to where you are",
+  if (!ctx.length) tagBox.unshift(chip("add context", "",
     () => { closeModal(); promptAndInsertContext(path, block); }, "want"));
-  grid.append(cell("a-tags", "Tags", tagBox));
+  grid.append(cell("a-tags", "Context", tagBox));
   return grid;
 }

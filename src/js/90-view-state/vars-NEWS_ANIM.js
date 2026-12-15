@@ -3,6 +3,95 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.263.0#502": `
+    cap | A task's panel, laid out like To Do
+    say | Click a task to open its panel. One row each for Today, Remind me, Due and Repeat.
+    # Examples here (bike insurance) are used by no other animation. The
+    # stage is 190px. Every press comes right after a callout on that same
+    # part. Rows match showTaskDetail: Remind me stays open until pressed
+    # again; Repeat closes on the word picked.
+    + pn card
+    s pn | width:400px;font-size:12px;padding:6px 10px
+    + tl row > pn
+    s tl | flex-wrap:nowrap;gap:8px;align-items:center;padding:2px 0 4px
+    + tk > tl | ○
+    s tk | font-size:16px;color:var(--accent)
+    + tt > tl | Renew the bike insurance
+    s tt | flex:1
+    + r1 row > pn | ☀  Add to Today
+    + r2 row > pn | 🔔  Remind me
+    + pk row gone > pn
+    s pk | gap:8px;padding:3px 4px 5px 24px;flex-wrap:nowrap
+    + pd btn > pk | Starts: dd.mm.yyyy
+    + pt btn > pk | Time: --:--
+    + pr btn gone > pk | Reminder: At the time
+    + r3 row > pn | ⚑  Add due date
+    + r4 row > pn | ↻  Repeat
+    + rk row gone > pn
+    s rk | gap:3px;padding:3px 4px 5px 20px;flex-wrap:nowrap
+    + k0 btn > rk | Never
+    + k1 btn > rk | Daily
+    + k5 btn > rk | Weekdays
+    + k2 btn > rk | Weekly
+    + k3 btn > rk | Monthly
+    + k4 btn > rk | Yearly
+    + k6 btn > rk | Custom…
+    s k0 | font-size:10.5px;padding:2px 5px
+    s k1 | font-size:10.5px;padding:2px 5px
+    s k5 | font-size:10.5px;padding:2px 5px
+    s k2 | font-size:10.5px;padding:2px 5px
+    s k3 | font-size:10.5px;padding:2px 5px
+    s k4 | font-size:10.5px;padding:2px 5px
+    s k6 | font-size:10.5px;padding:2px 5px
+    s r1 | padding:3px 4px;border-top:1px solid var(--border)
+    s r2 | padding:3px 4px;border-top:1px solid var(--border)
+    s r3 | padding:3px 4px;border-top:1px solid var(--border)
+    s r4 | padding:3px 4px;border-top:1px solid var(--border)
+    w 1200
+    o o r1+r2+r3+r4 right
+    w 900
+    o o r1+r2+r3+r4 right | New: the rows you know from To Do
+    w 3600
+    o o r2 right | Remind me: a day and a time, in one place
+    w 3600
+    p r2
+    - o
+    c pk -gone
+    w 700
+    o o pd below | Pick a day
+    w 2400
+    p pd
+    - o
+    t pd | Starts: 16.12.2026
+    t pt | Time: 09:00
+    c pr -gone
+    t r2 | 🔔  Remind me tomorrow, 09:00
+    s r2 | padding:3px 4px;border-top:1px solid var(--border);color:var(--accent);font-weight:600
+    w 600
+    o o pt+pr below | A day alone reminds you at 09:00
+    w 3400
+    o o r2 right | Press the row again to close it
+    w 3000
+    p r2
+    - o
+    c pk +gone
+    w 600
+    o o r4 right | Repeat, in To Do's words
+    w 2800
+    p r4
+    - o
+    c rk -gone
+    w 700
+    o o k4 below
+    w 1800
+    p k4
+    - o
+    c rk +gone
+    t r4 | ↻  Yearly · next Thu, 16 Dec 2027
+    s r4 | padding:3px 4px;border-top:1px solid var(--border);color:var(--accent);font-weight:600
+    w 2400
+    say | State, who does it, priority and chat wait under More. Delete is at the foot.
+    w 4500`,
   "1.262.0#516": `
     cap | Catch up with an AI settles what you wait for
     say | In the weekly review, an AI reads your mail. Answers to what you wait for come first.

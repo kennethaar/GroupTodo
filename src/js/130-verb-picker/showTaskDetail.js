@@ -5,6 +5,13 @@ function showTaskDetail(path, block, space) {
     context: blockContext(block), due: dueDate(block),
     age: blockAge(block), added: addedDate(block),
   };
+  /* #502 Task details in the shape Microsoft To Do users know: the title with
+     its tick, one row each for Add to Today, Remind me, Due and Repeat,
+     where it belongs, Steps, Notes and files. What a GTD user reaches for less
+     -- state, who has it, priority, chat -- waits under More, and whatever is
+     set there shows as one quiet line under the title. No help text: every
+     row says what it does. */
+
   /* The title is edited the way a Journal line is: names and @context read as
      words until it takes focus, then it is the text as written (P12, #317). */
   const titleInput = el("div", {class: "titlebox", contenteditable: "true", spellcheck: "true",
@@ -18,12 +25,9 @@ function showTaskDetail(path, block, space) {
   titleInput.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.isComposing && !(SUGGEST && SUGGEST.host === titleInput)) { e.preventDefault(); titleInput.blur(); }
   });
-  // The verb check used to live in a standalone "GTD hygiene" row below the
-  // fold. It is a fact about the title, so it sits on the title now: a quiet
-  // nudge that is simply gone once the title starts with a physical verb.
+  // A fact about the title, on the title: gone once it starts with a verb.
   const verbNudge = el("button", {class: "achip want", style: "margin-top:4px",
-    title: "GTD hygiene: start with a physical action verb, e.g. Call, Draft, Buy.",
-    onclick: () => { closeModal(); openVerbPicker(path, block); }}, "! add a verb");
+    onclick: () => { closeModal(); openVerbPicker(path, block); }}, "Add a verb…");
   const syncVerbNudge = () => { verbNudge.style.display = startsWithVerb(block.title) ? "none" : ""; };
   const notes = el("textarea", {placeholder: "Notes"}); notes.value = (block.body || []).join("\n");
   /* The same names, @ and [[ as the line itself. The chosen key takes one; Escape
@@ -32,173 +36,205 @@ function showTaskDetail(path, block, space) {
     attachSuggest(t);
     t.addEventListener("keydown", e => { if (suggestKey(e)) e.stopPropagation(); });
   }
-  const sched = el("input", {type: "date", onchange: () => { saveSched(); renderSchedField(); }});
-  const dead  = el("input", {type: "date", value: dateIn(blockProp(block, "DEADLINE")) || "", onchange: () => saveDead()});
   const timeOf = key => timeIn(String(blockProp(block, key) || "").replace(/\[\[[^\]]*\]\]/g, " ")) || "";
-  const schedAt = clockInput("", {title: "Time, if it has one", onchange: () => { saveSched(); renderSchedField(); }});
-  const deadAt  = clockInput(timeOf("DEADLINE"), {title: "Time, if it has one", onchange: () => saveDead()});
-  const until = el("input", {type: "date", value: dateIn(blockProp(block, "until")) || "", onchange: () => saveUntil()});
-  const priSel = el("select", {onchange: () => savePriority()});
-  for (const [v, label] of [["", "None"], ["H", "High"], ["M", "Medium"], ["L", "Low"]])
-    priSel.append(el("option", {value: v}, label));
-  priSel.value = priorityOf(block) || "";
-  // One date row, not three: what it is backed by -- SCHEDULED or hold:: -- follows
-  // from the state already chosen above, so there is nothing extra to pick here.
-  const schedLabel = el("label", {}, "Starts");
-  const holdOpen = el("input", {type: "checkbox", onchange: () => { sched.disabled = holdOpen.checked; saveSched(); renderSchedField(); }});
-  const holdOpenRow = el("label", {style: "display:flex;gap:6px;align-items:center;font-size:12px;margin-top:4px"},
-    holdOpen, "No date: until I take it off");
-  const loadSchedField = () => {
-    const isHold = block.state === "HOLD";
-    schedLabel.textContent = isHold ? "Hold until" : block.state === "WAIT" ? "Follow up" : "Starts";
-    const val = isHold ? holdValue(blockProp(block, "hold")) : dateIn(blockProp(block, "SCHEDULED"));
-    holdOpen.checked = isHold && val === HOLD_OPEN;
-    sched.value = val && val !== HOLD_OPEN ? val : "";
-    sched.disabled = holdOpen.checked;
-    schedAt.value = isHold ? "" : timeOf("SCHEDULED");
-    schedAt.style.display = isHold ? "none" : "";
-    holdOpenRow.style.display = isHold ? "" : "none";
+  const drop = key => { for (const k of Object.keys(block.props)) if (k.toLowerCase() === key) delete block.props[k]; };
+  const commit = (dueWas) => {
+    touch(path); noteTodoTouched(); render(); syncPanel();
+    if (dueWas !== undefined && dueDate(block) !== dueWas) warnDueConflict(path, block);
   };
-  // Scheduled/Deadline/Priority/Assign start as a quiet "+" pill when unset, so
-  // a task with none of these shows four short rows, not four empty fields.
-  // Clicking the pill mounts the real control in its place, focused.
-  let schedManualOpen = false, deadManualOpen = false, priManualOpen = false, assignManualOpen = false;
-  const schedBox = el("div", {class: "field"});
-  // Repeat and Reminder are facts about a date that is actually set -- a
-  // reminder needs a time, a repeat needs a day to repeat from -- so both
-  // live in the Scheduled section now and are simply absent otherwise,
-  // instead of two always-visible rows asking about a date that may not
-  // exist yet.
-  const buildRepeatRow = () => {
-    const row = el("div", {class: "seg"});
-    const cur = repeatOf(block);
-    for (const choice of REPEAT_CHOICES) {
-      const on = trim(cur).toLowerCase() === choice;
-      row.append(el("button", {class: on ? "on" : "", onclick: () => {
-        if (choice) setBlockProp(block, REPEAT_PROP, choice);
-        else for (const k of Object.keys(block.props)) if (k.toLowerCase() === REPEAT_PROP) delete block.props[k];
-        touch(path);
-        closeModal(); render();
-        notify(choice ? "Repeats " + choice + ". " + (isChoreBlock(block) && !choreAsks(block) ? "The next one goes in when you tick it off." : "You will be asked when you tick it off.")
-                      : "No longer repeats.");
-      }}, choice ? choice[0].toUpperCase() + choice.slice(1) : "Never"));
-    }
-    // Anything the row does not have -- weekly on mon, thu; the last friday of the month.
-    const own = trim(cur) && !REPEAT_CHOICES.includes(trim(cur).toLowerCase());
-    row.append(el("button", {class: own ? "on" : "", onclick: () => openRecurrenceDialog({
-      title: "Repeats", spec: cur,
-      onSave: ({spec}) => {
-        if (spec) setBlockProp(block, REPEAT_PROP, spec);
-        else for (const k of Object.keys(block.props)) if (k.toLowerCase() === REPEAT_PROP) delete block.props[k];
-        touch(path); render();
-        notify(spec ? "Repeats " + spec + ". " + (isChoreBlock(block) && !choreAsks(block) ? "The next one goes in when you tick it off." : "You will be asked when you tick it off.") : "No longer repeats.");
-      },
-    })}, own ? cur : "Custom…"));
-    return row;
-  };
-  const renderSchedField = () => {
-    schedBox.textContent = "";
-    const isHold = block.state === "HOLD";
-    const forcedOpen = isHold || block.state === "WAIT";
-    const hasValue = isHold ? !!holdValue(blockProp(block, "hold")) : !!sched.value;
-    if (!forcedOpen && !hasValue && !schedManualOpen) {
-      schedBox.append(factPill("+ " + schedLabel.textContent, "fwant", "Give it a day",
-        () => { schedManualOpen = true; renderSchedField(); sched.focus(); }));
-      return;
-    }
-    schedBox.append(schedLabel, el("div", {class: "dt"}, sched, schedAt), holdOpenRow,
-      el("button", {
-        class: "btn ghost sm", style: "margin-top:4px",
-        title: "Opens your calendar with the title and date. Nothing is sent anywhere.",
-        onclick: () => {
-          const when = trim(sched.value) || trim(dead.value) || dueDate(block);
-          if (!when) { notify("Give it a date first.", "warn"); return; }
-          const time = (trim(sched.value) ? schedAt.value : trim(dead.value) ? deadAt.value : null) || null;
-          addToCalendar([Object.assign({}, a, {due: when, time, title: block.title, block})]);
-        },
-      }, "Add to calendar"));
-    if (!isHold && trim(sched.value)) {
-      schedBox.append(el("label", {style: "margin-top:4px", title: "Nothing is created until you tick it off; you'll be asked first."},
-        "Repeats"), buildRepeatRow());
-    }
-    if (!isHold && trim(schedAt.value)) {
-      schedBox.append(el("label", {style: "margin-top:4px"}, "Reminder"), remindSel);
-    }
-  };
-  const deadBox = el("div", {class: "field"});
-  const renderDeadField = () => {
-    deadBox.textContent = "";
-    if (!dead.value && !deadManualOpen) {
-      deadBox.append(factPill("+ Due", "fwant", "The day it must be done by",
-        () => { deadManualOpen = true; renderDeadField(); dead.focus(); }));
-      return;
-    }
-    deadBox.append(el("label", {}, "Due"), el("div", {class: "dt"}, dead, deadAt),
-      el("label", {style: "display:flex;align-items:center;gap:6px;font-size:12px;font-weight:400;" +
-        "text-transform:none;letter-spacing:normal;margin-top:4px"}, "Auto-cancel after", until));
-  };
-  const priBox = el("div", {class: "field"});
-  const renderPriField = () => {
-    priBox.textContent = "";
-    if (!priSel.value && !priManualOpen) {
-      priBox.append(factPill("+ Priority", "fwant", "High, medium or low",
-        () => { priManualOpen = true; renderPriField(); priSel.focus(); }));
-      return;
-    }
-    priBox.append(el("label", {}, "Priority"), priSel);
-  };
-  const assignBox = el("div", {class: "field"});
-  const renderAssignField = () => {
-    assignBox.textContent = "";
-    const current = assigneeOf(block);
-    if (!current && !assignManualOpen) {
-      assignBox.append(factPill("+ Assign", "fwant", "Give this to someone else in the area",
-        () => { assignManualOpen = true; renderAssignField(); }));
-      return;
-    }
-    const row = el("div", {class: "seg"});
-    const choices = [["", "Me"]].concat(choreCrew().filter(m => !m.me).map(m => [m.name, m.name]));
-    for (const [val, label] of choices) {
-      const on = val ? samePerson(val, current) : !current;
-      row.append(el("button", {class: on ? "on" : "", onclick: () => {
-        closeModal(); assignBlock(path, block, val);
-      }}, label));
-    }
-    row.append(el("button", {onclick: () => {
-      closeModal(); openAssignOther(path, block);
-    }}, current && !isMember(current) && !isHousehold(current) ? current : "someone else…"));
-    assignBox.append(el("label", {
-      title: "You get this in Waiting for; the household's stays yours to tick off.",
-    }, "Who is doing it"), row);
-  };
-  const remindSel = el("select", {onchange: () => saveRemind()});
-  const usualLabel = () => (remindUsual() ? leadWords(remindUsual()) + " before" : "At the time") + " (usual)";
-  for (const [v, label] of [["", usualLabel()], ["0", "At the time"], ["5m", "5 min before"],
-                            ["10m", "10 min before"], ["15m", "15 min before"], ["30m", "30 min before"],
-                            ["1h", "1 hour before"], ["2h", "2 hours before"], ["1d", "A day before"],
-                            ["none", "No reminder"]])
-    remindSel.append(el("option", {value: v}, label));
-  remindSel.value = trim(blockProp(block, "remind") || "");
-  if (remindSel.value !== trim(blockProp(block, "remind") || ""))
-    remindSel.append(el("option", {value: blockProp(block, "remind")}, blockProp(block, "remind") + " before"));
-  remindSel.value = trim(blockProp(block, "remind") || "");
 
-  // Picking a state leaves the panel open: moving TODO -> DOING -> WAIT used to
-  // cost one trip through the panel per step, because the first pick closed it.
-  // Cancelled and "not a task" are not in this bar -- they are one-way exits,
-  // handled from the overflow menu, so the bar only ever shows where an open
-  // task's work actually is.
+  /* No ☆ (#502): in To Do it gathers tasks in Important; here priority only
+     nudges the order in Next, so it waits under More with its own control.
+     What Add to Today replaced is kept on this device, keyed to the task, so
+     pressing again puts it back even after the panel was closed (P7). */
+  const undoKey = k => k + ".undo." + block.id;
+  // The tick, as on every row: done in one press, every state on a hold.
+  const tickHost = el("span", {class: "tdtick"});
+  const renderTick = () => tickHost.replaceChildren(holdable(el("button", {class: "tick", data: {state: block.state || ""},
+    "aria-label": block.state === "DONE" ? "Not done" : "Done"}, ...tickParts(block.state, block)),
+    () => { inSpace(space, () => tapTaskState(path, block)); syncPanel(); }, () => lineStateMenu(path, block, space, false)));
+  // "Starts tomorrow", not "Starts Tomorrow".
+  const dayWord = d => { const w = humanDate(d); return /^(Today|Tomorrow|Yesterday)$/.test(w) ? w.toLowerCase() : w; };
+
+  /* ---------- the date rows ---------- */
+  const schedDay = () => dateIn(blockProp(block, "SCHEDULED"));
+  const isHold = () => block.state === "HOLD";
+  const holdDay = () => holdValue(blockProp(block, "hold"));
+  const onToday = () => !isHold() && schedDay() === todayISO();
+  const startWord = () => block.state === "WAIT" ? "Follow up" : "Starts";
+  const remindOn = () => !!(schedDay() && timeOf("SCHEDULED") && trim(blockProp(block, "remind") || "") !== "none");
+  let picking = null;                         // which row's picker is open
+  /* Add to Today starts it today. Pressing again puts back what it had: its own
+     start date, or -- when the press took it off hold -- the hold. */
+  const todayKey = undoKey("today");
+  const pressToday = () => {
+    const today = todayISO(), dueWas = dueDate(block);
+    if (isHold()) {
+      PREF.set(todayKey, JSON.stringify({hold: blockProp(block, "hold") || HOLD_OPEN, sched: blockProp(block, "SCHEDULED") || null}));
+      setBlockState(path, block, "TODO");
+      drop("hold");
+      setBlockProp(block, "SCHEDULED", whenValue(today, timeOf("SCHEDULED")));
+    } else if (onToday()) {
+      let u = null; try { u = JSON.parse(PREF.get(todayKey) || "null"); } catch (e) { u = null; }
+      PREF.set(todayKey, "");
+      drop("scheduled");
+      if (u && u.sched) setBlockProp(block, "SCHEDULED", u.sched);
+      if (u && u.hold) { setBlockState(path, block, "HOLD"); setBlockProp(block, "hold", u.hold); }
+    } else {
+      PREF.set(todayKey, JSON.stringify({sched: blockProp(block, "SCHEDULED") || null}));
+      setBlockProp(block, "SCHEDULED", whenValue(today, timeOf("SCHEDULED")));
+    }
+    commit(dueWas);
+  };
+  const remindSel = () => {
+    const sel = el("select", {"aria-label": "Reminder", onchange: () => {
+      if (sel.value) setBlockProp(block, "remind", sel.value); else drop("remind");
+      commit();
+    }});
+    const usual = (remindUsual() ? leadWords(remindUsual()) + " before" : "At the time") + " (usual)";
+    for (const [v, label] of [["", usual], ["0", "At the time"], ["5m", "5 min before"],
+                              ["10m", "10 min before"], ["15m", "15 min before"], ["30m", "30 min before"],
+                              ["1h", "1 hour before"], ["2h", "2 hours before"], ["1d", "A day before"],
+                              ["none", "No reminder"]])
+      sel.append(el("option", {value: v}, label));
+    const cur = trim(blockProp(block, "remind") || "");
+    if (![...sel.options].some(o => o.value === cur)) sel.append(el("option", {value: cur}, cur + " before"));
+    sel.value = cur;
+    return sel;
+  };
+  const remindLabel = () => {
+    const v = trim(blockProp(block, "remind") || "");
+    const o = {"": "", "0": "", "5m": "5 min before", "10m": "10 min before", "15m": "15 min before", "30m": "30 min before",
+      "1h": "1 hour before", "2h": "2 hours before", "1d": "a day before"}[v];
+    return o === undefined ? v + " before" : o;
+  };
+  const tdrow = ({ic, label, set, pressed, onPress, onClear, key}) => el("div", {class: "tdrow" + (set ? " set" : "")},
+    el("button", {class: "tdrb", "aria-pressed": pressed == null ? null : String(!!pressed), "aria-expanded": key ? String(picking === key) : null, onclick: onPress},
+      el("span", {class: "tdic", "aria-hidden": "true"}, ic), el("span", {class: "tdlabel"}, label)),
+    set && onClear ? el("button", {class: "tdx", title: "Take it off", "aria-label": "Take it off: " + label, onclick: onClear}, "×") : null);
+  const toggle = key => () => { picking = picking === key ? null : key; renderDates(); };
+  const dayField = (label, value, onDay) => el("label", {},
+    el("span", {}, label), el("input", {type: "date", value: value || "", onchange: e => onDay(e.target.value)}));
+
+  const datesBox = el("div", {class: "tdrows"});
+  const renderDates = () => {
+    datesBox.textContent = "";
+    // Add to Today
+    if (isHold()) datesBox.append(tdrow({ic: "☀", label: "Take off hold, do today", pressed: false, onPress: pressToday}));
+    else datesBox.append(tdrow({ic: "☀", set: onToday(), pressed: onToday(),
+      label: onToday() ? (block.state === "WAIT" ? "Follow up today" : "On Today") : "Add to Today",
+      onPress: pressToday, onClear: pressToday}));
+
+    // Remind me: the start date's button. On hold it is the hold row.
+    if (isHold()) {
+      const d = holdDay(), open = !d || d === HOLD_OPEN;
+      datesBox.append(tdrow({ic: "⏸", set: true, key: "rem", label: open ? "On hold until I take it off" : "Hold until " + dayWord(d),
+        onPress: toggle("rem"), onClear: open ? null : () => { setBlockProp(block, "hold", HOLD_OPEN); commit(); }}));
+      if (picking === "rem") datesBox.append(el("div", {class: "tdpick"},
+        dayField("Hold until", open ? "" : d, day => { if (day) setBlockProp(block, "hold", "[[" + day + "]]"); else setBlockProp(block, "hold", HOLD_OPEN); picking = null; commit(); })));
+    } else {
+      const day = schedDay(), time = timeOf("SCHEDULED"), when = dayWord(day);
+      const wait = block.state === "WAIT";
+      const set = onToday() ? !!time : !!day;
+      const label = !set ? (wait ? "Remind me to follow up" : onToday() ? "Remind me later today" : "Remind me")
+        : remindOn() ? (wait ? "Follow up " : "Remind me ") + when + ", " + time + (remindLabel() ? " (" + remindLabel() + ")" : "")
+        : startWord() + " " + when + (time ? ", " + time : "");
+      datesBox.append(tdrow({ic: !set || remindOn() ? "\u{1F514}" : "\u{1F4C5}", set, key: "rem", label, onPress: toggle("rem"),
+        onClear: () => { const dueWas = dueDate(block); if (onToday()) setBlockProp(block, "SCHEDULED", whenValue(todayISO(), "")); else drop("scheduled"); drop("remind"); commit(dueWas); }}));
+      if (picking === "rem") {
+        const at = clockInput(time, {onchange: () => {
+          if (badClock(at)) return;
+          const d = schedDay() || todayISO();
+          setBlockProp(block, "SCHEDULED", whenValue(d, at.value));
+          if (!at.value) drop("remind");
+          commit();
+        }});
+        datesBox.append(el("div", {class: "tdpick"},
+          onToday() ? null : dayField(startWord(), day, d => {
+            const dueWas = dueDate(block);
+            if (!d) { drop("scheduled"); drop("remind"); }
+            // A day alone is a reminder at 09:00, as To Do does.
+            else if (!timeOf("SCHEDULED")) { setBlockProp(block, "SCHEDULED", whenValue(d, "09:00")); setBlockProp(block, "remind", "0"); }
+            else setBlockProp(block, "SCHEDULED", whenValue(d, timeOf("SCHEDULED")));
+            commit(dueWas);
+          }),
+          el("label", {}, el("span", {}, "Time"), at),
+          time ? el("label", {}, el("span", {}, "Reminder"), remindSel()) : null));
+      }
+    }
+
+    // Due
+    const due = dateIn(blockProp(block, "DEADLINE")), dueAt = timeOf("DEADLINE");
+    datesBox.append(tdrow({ic: "⚑", set: !!due, key: "due", label: due ? "Due " + dayWord(due) + (dueAt ? ", " + dueAt : "") : "Add due date",
+      onPress: toggle("due"), onClear: () => { const dueWas = dueDate(block); drop("deadline"); commit(dueWas); }}));
+    if (picking === "due") {
+      const at = clockInput(dueAt, {onchange: () => {
+        if (badClock(at) || !dateIn(blockProp(block, "DEADLINE"))) return;
+        setBlockProp(block, "DEADLINE", whenValue(dateIn(blockProp(block, "DEADLINE")), at.value)); commit();
+      }});
+      datesBox.append(el("div", {class: "tdpick"},
+        dayField("Due", due, d => { const dueWas = dueDate(block); if (d) setBlockProp(block, "DEADLINE", whenValue(d, timeOf("DEADLINE"))); else drop("deadline"); commit(dueWas); }),
+        el("label", {}, el("span", {}, "Time"), at)));
+    }
+
+    // Repeat, always there, as in To Do. It comes round from the start or due day.
+    const rep = repeatOf(block);
+    const next = rep ? nextRepeatDate(rep, dueDate(block) || todayISO()) : null;
+    const repWord = rep ? (REPEAT_WORDS[rep.toLowerCase()] || rep[0].toUpperCase() + rep.slice(1)) : "";
+    datesBox.append(tdrow({ic: "↻", set: !!rep, key: "rep", label: rep ? repWord + (next ? " · next " + dayWord(next) : "") : "Repeat",
+      onPress: toggle("rep"), onClear: () => { drop(REPEAT_PROP); commit(); }}));
+    if (picking === "rep") {
+      const setRepeat = spec => {
+        if (spec) setBlockProp(block, REPEAT_PROP, spec); else drop(REPEAT_PROP);
+        // With no day to come round from, it is due today, as in To Do.
+        if (spec && !dueDate(block)) setBlockProp(block, "DEADLINE", whenValue(todayISO(), ""));
+        picking = null; commit();
+      };
+      const own = rep && !Object.keys(REPEAT_WORDS).includes(rep.toLowerCase());
+      datesBox.append(el("div", {class: "tdpick"}, el("div", {class: "seg"},
+        ...Object.entries(REPEAT_WORDS).map(([v, w]) => el("button", {class: rep.toLowerCase() === v ? "on" : "", onclick: () => setRepeat(v)}, w)),
+        el("button", {class: own ? "on" : "", onclick: () => openRecurrenceDialog({title: "Repeat", spec: rep, onSave: ({spec}) => setRepeat(spec)})}, "Custom…"))));
+    }
+  };
+
+  /* ---------- the label line: what is set under More, one word each ---------- */
+  const labelsBox = el("div", {class: "tdlabels"});
+  const renderLabels = () => {
+    labelsBox.textContent = "";
+    const parts = [];
+    if (block.state && block.state !== "TODO") parts.push([STATE_WORD[block.state] || block.state, "state"]);
+    if (assigneeOf(block)) parts.push([assigneeOf(block), "who"]);
+    const pri = priorityOf(block);
+    if (pri) parts.push([{H: "High", M: "Medium", L: "Low"}[pri] || pri, "pri"]);
+    const n = messagesOf(block).length;
+    if (n) parts.push([n + (n === 1 ? " message" : " messages"), "chat"]);
+    labelsBox.hidden = !parts.length;
+    parts.forEach(([w, f], i) => {
+      if (i) labelsBox.append(el("span", {class: "sep", "aria-hidden": "true"}, "·"));
+      labelsBox.append(el("button", {onclick: () => openMoreAt(f)}, w));
+    });
+  };
+
+  /* ---------- More ---------- */
+  const more = el("details", {class: "tdmore", open: PREF.get("task.more") === "1" ? "" : null,
+    ontoggle: () => PREF.set("task.more", more.open ? "1" : "0")}, el("summary", {}, "More"));
+  const openMoreAt = f => {
+    more.open = true; PREF.set("task.more", "1");
+    const at = more.querySelector("[data-f=" + f + "]");
+    if (at) { at.scrollIntoView({block: "nearest"}); const b = at.querySelector("button.on, button, input, textarea, select"); if (b) b.focus(); }
+  };
+
+  // Picking a state leaves the panel open. Cancelled and "not a task" are one-way
+  // exits, in the ⋯ menu.
   const PRIMARY_STATES = ["TODO", "DOING", "WAIT", "HOLD", "DONE"];
   const seg = el("div", {class: "seg"});
   const stateBtns = [];
   for (const st of PRIMARY_STATES) {
-    const btn = el("button", {
-      onclick: () => {
-        if ((block.state ?? null) === st) return;
-        setBlockState(path, block, st);
-        syncPanel();                 // the panel outlives the redraw; its badges must keep up
-      },
-    }, STATE_WORD[st]);
+    const btn = el("button", {onclick: () => {
+      if ((block.state ?? null) === st) return;
+      setBlockState(path, block, st);
+      syncPanel();                 // the panel outlives the redraw; its badges must keep up
+    }}, STATE_WORD[st]);
     stateBtns.push([st, btn]);
     seg.append(btn);
   }
@@ -206,59 +242,142 @@ function showTaskDetail(path, block, space) {
   const reopenBtn = el("button", {class: "btn ghost sm", style: "margin-left:8px",
     onclick: () => { setBlockState(path, block, "TODO"); syncPanel(); }}, "Reopen");
 
-  // The trail is the one part of the panel a state change rewrites, so it is
-  // built as a function rather than once.
-  const trail = el("div", {style: "color:var(--fg2);font-size:12.5px;line-height:1.8"});
-  const fillTrail = () => {
-    trail.textContent = "";
-    const age = blockAge(block);
-    trail.append((blockProp(block, "by") ? "Added by " + blockProp(block, "by") : "Added") +
-      (addedDate(block) ? " on " + addedDate(block) : "") +
-      (age != null ? " · " + age + " days ago" : ""));
-    const raw = blockProp(block, "done_by");
-    if (raw) {
-      const {who, iso} = splitStamp(raw);
-      trail.append(el("div", {}, "Closed by " + (who || "someone") + (iso ? " · " + formatStamp(iso) : "")));
+  const whoBox = el("div", {class: "field", "data-f": "who"});
+  const renderWho = () => {
+    whoBox.textContent = "";
+    const current = assigneeOf(block);
+    const row = el("div", {class: "seg"});
+    const choices = [["", "Me"]].concat(choreCrew().filter(m => !m.me).map(m => [m.name, m.name]));
+    for (const [val, label] of choices) {
+      const on = val ? samePerson(val, current) : !current;
+      row.append(el("button", {class: on ? "on" : "", onclick: () => { closeModal(); assignBlock(path, block, val); }}, label));
+    }
+    row.append(el("button", {onclick: () => { closeModal(); openAssignOther(path, block); }},
+      current && !isMember(current) && !isHousehold(current) ? current : "Someone else…"));
+    whoBox.append(el("label", {}, "Who is doing it"), row);
+  };
+  const priBox = el("div", {class: "field", "data-f": "pri"});
+  const renderPri = () => {
+    priBox.textContent = "";
+    const cur = priorityOf(block) || "";
+    priBox.append(el("label", {}, "Priority"), el("div", {class: "seg"},
+      ...[["", "None"], ["H", "High"], ["M", "Medium"], ["L", "Low"]].map(([v, w]) => el("button", {class: v === cur ? "on" : "", onclick: () => {
+        if (v) setBlockProp(block, "priority", v); else drop("priority");
+        commit();
+      }}, w))));
+  };
+
+  // Chat: the people it names by name, so it is plain who each button reaches.
+  const people = inSpace(space, () => linePeople(block));
+  const first = n => String(n).split(/\s+/)[0];
+  const chatBox = el("div", {class: "field", "data-f": "chat"},
+    el("label", {}, svgIcon(ICON_CHAT), " Chat"),
+    threadPanel(path, block),
+    el("div", {style: "margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"},
+      el("button", {class: "btn sm ghost", onclick: () => { closeModal(); informFromLine(path, block, space); }},
+        svgIcon(ICON_MAIL), people.length === 1 ? " Update " + first(people[0]) : " Send an update to…"),
+      ...(!people.length ? [] : [
+        el("button", {class: "btn sm ghost", onclick: () => {
+          closeModal();
+          if (people.length === 1) openAskForUpdate(people[0], block);
+          else chipMenu("Ask who for an update?", null, lettered(people.map(n => [n, null, () => openAskForUpdate(n, block)])));
+        }}, svgIcon(ICON_MAIL), people.length === 1 ? " Ask " + first(people[0]) : " Ask…"),
+        // Their answer comes back here too, not only on Waiting for (#370).
+        el("button", {class: "textbtn", onclick: () => { closeModal(); importUpdatePasted(); }}, "Paste a reply")])),
+    informedAt(block) ? el("div", {style: "color:var(--fg3);font-size:12px;margin-top:4px"},
+      "Last told " + trim(blockProp(block, INFORMED_PROP)).replace(/\s+\S+$/, "") + " on " + informedAt(block) + ".") : null);
+
+  const until = el("input", {type: "date", value: dateIn(blockProp(block, "until")) || "", onchange: () => {
+    if (until.value) setBlockProp(block, "until", "[[" + until.value + "]]"); else drop("until");
+    commit();
+  }});
+  const calBox = el("div", {class: "field"});
+  const renderCal = () => {
+    calBox.textContent = "";
+    if (!dueDate(block)) return;                    // P4: nothing to put in a calendar yet
+    calBox.append(el("button", {class: "btn ghost sm", onclick: () => {
+      const when = dueDate(block);
+      const time = timeOf("SCHEDULED") || timeOf("DEADLINE") || null;
+      addToCalendar([Object.assign({}, a, {due: when, time, title: block.title, block})]);
+    }}, "Save to my calendar…"));
+  };
+  more.append(
+    el("div", {class: "field", "data-f": "state"},
+      el("div", {style: "display:flex;align-items:center;flex-wrap:wrap"}, seg, cancelledNote, reopenBtn)),
+    whoBox, priBox, chatBox,
+    // Other tasks linked as its children (children::) -- not its own steps.
+    el("div", {class: "field", "data-f": "links"}, el("label", {}, "Linked tasks"), factLine(path, childrenFact({path, block, space}))),
+    el("div", {class: "field", "data-f": "until"}, el("label", {}, "Cancel if not done by"), until),
+    calBox);
+
+  /* ---------- Steps ---------- */
+  const kidsList = el("div", {class: "subkids"});
+  const openOutline = () => { closeModal(); openPage(path); setBranchFocus(getPage(path), block.id, path); render(); };
+  const renderKids = () => {
+    kidsList.textContent = "";
+    for (const kid of (block.children || []).filter(b => !isMessage(b))) {
+      const done = !OPEN_STATES[kid.state];
+      const cb = el("input", {type: "checkbox", checked: done, "aria-label": linkWords(kid.title) || "Step", onchange: () => {
+        setBlockState(path, kid, cb.checked ? "DONE" : "TODO");
+        touch(path); noteTodoTouched(); render(); renderKids();
+      }});
+      const deeper = (kid.children || []).filter(b => !isMessage(b)).length;
+      kidsList.append(el("div", {class: "subkid" + (done ? " done" : "")}, cb,
+        el("button", {class: "subkidtitle", onclick: () => { closeModal(); openTaskDetail(path, kid, space); }},
+          linkWords(kid.title) || "(untitled)"),
+        deeper ? el("button", {class: "textbtn subdeep", onclick: openOutline}, deeper + (deeper === 1 ? " more step ›" : " more steps ›")) : null));
     }
   };
+  const addStep = el("input", {class: "subadd", placeholder: "+ Add step", "aria-label": "Add step", onkeydown: e => {
+    if (e.key !== "Enter" || e.isComposing || !trim(addStep.value)) return;
+    e.preventDefault(); e.stopPropagation();
+    (block.children = block.children || []).push(stampAuthor(newBlock({state: "TODO", title: trim(addStep.value), props: {}})));
+    addStep.value = "";
+    touch(path); noteTodoTouched(); render(); renderKids();
+  }});
+
+  /* ---------- Files ---------- */
+  const filesBox = el("div", {class: "tdfiles"});
+  const renderFiles = () => {
+    filesBox.textContent = "";
+    for (const f of attachedFiles(block))
+      filesBox.append(el("div", {class: "tdrow set"},
+        el("a", {class: "tdrb asset-file", "data-asset": f.path, href: "#"},
+          el("span", {class: "tdic", "aria-hidden": "true"}, "\u{1F4C4}"), el("span", {class: "tdlabel"}, f.name))));
+    const pickIn = el("input", {type: "file", multiple: "", style: "display:none", onchange: async () => {
+      const files = Array.from(pickIn.files || []);
+      if (files.length && await attachFilesToBlock(path, block, files)) { touch(path); render(); syncPanel(); }
+    }});
+    filesBox.append(el("div", {class: "tdrow"}, pickIn,
+      el("button", {class: "tdrb", onclick: () => {
+        if (!canKeepFiles()) { notify("This area has nowhere to keep files yet.", "warn"); return; }
+        pickIn.click();
+      }}, el("span", {class: "tdic", "aria-hidden": "true"}, "\u{1F4CE}"), el("span", {class: "tdlabel"}, "Add file"))));
+    resolveAssets(filesBox);
+  };
+
+  /* ---------- the foot ---------- */
+  const footWho = el("span", {});
+  const fillFoot = () => {
+    const closed = blockProp(block, "done_by");
+    let s = (a.added ? "Created " + dayWord(a.added) : "Created") + (blockProp(block, "by") ? " by " + blockProp(block, "by") : "");
+    if (closed) { const {who, iso} = splitStamp(closed); s += " · closed by " + (who || "someone") + (iso ? " " + formatStamp(iso) : ""); }
+    footWho.textContent = s;
+  };
+
   const syncPanel = () => {
     for (const [st, btn] of stateBtns) btn.className = (block.state ?? null) === st ? "on" : "";
     const cancelled = block.state === "CANCELLED";
     cancelledNote.style.display = cancelled ? "" : "none";
     reopenBtn.style.display = cancelled ? "" : "none";
-    fillTrail();
-    loadSchedField();
-    renderSchedField();
-    renderDeadField();
-    renderPriField();
-    renderAssignField();
+    renderTick();
+    renderDates(); renderLabels(); renderWho(); renderPri(); renderCal(); renderFiles(); fillFoot();
     syncVerbNudge();
   };
   syncPanel();
-
-  // The checklist of actual nested steps (block.children), not to be confused
-  // with children:: below it -- a link to another page or task entirely. Both
-  // are "subtasks" to someone reading the panel, so they share one section.
-  const kidsList = el("div", {class: "subkids"});
-  const renderKids = () => {
-    kidsList.textContent = "";
-    for (const kid of (block.children || []).filter(b => !isMessage(b))) {
-      const done = !OPEN_STATES[kid.state];
-      const cb = el("input", {type: "checkbox", checked: done, onchange: () => {
-        setBlockState(path, kid, cb.checked ? "DONE" : "TODO");
-        touch(path); noteTodoTouched(); render(); renderKids();
-      }});
-      kidsList.append(el("div", {class: "subkid" + (done ? " done" : "")}, cb,
-        el("button", {class: "subkidtitle", onclick: () => { closeModal(); openTaskDetail(path, kid, space); }},
-          linkWords(kid.title) || "(untitled)")));
-    }
-  };
   renderKids();
 
-  const drop = key => { for (const k of Object.keys(block.props)) if (k.toLowerCase() === key) delete block.props[k]; };
-  // Every field saves itself the moment it changes -- on blur for text, on
-  // change for selects/dates/pills -- so there is nothing left to lose by
-  // closing the panel and nothing a footer button needs to batch up.
+  // Every field saves itself the moment it changes, so closing loses nothing.
   const saveTitle = () => {
     const val = trim(lineText(titleInput)).replace(/\n/g, " ");
     titleInput.classList.remove("raw");
@@ -275,51 +394,11 @@ function showTaskDetail(path, block, space) {
     while (block.body.length && !trim(block.body[block.body.length - 1])) block.body.pop();
     touch(path); noteTodoTouched();
   };
-  const saveSched = () => {
-    if (block.state === "HOLD") {
-      const prevHold = holdValue(blockProp(block, "hold"));
-      if (holdOpen.checked) setBlockProp(block, "hold", HOLD_OPEN);
-      else if (sched.value) setBlockProp(block, "hold", "[[" + sched.value + "]]");
-      else if (prevHold) endHold(block.props, prevHold > todayISO() && hasRepeatUnder([block]));
-      touch(path); noteTodoTouched(); render();
-      return;
-    }
-    if (badClock(schedAt)) return;
-    const dueWas = dueDate(block);
-    if (sched.value) setBlockProp(block, "SCHEDULED", whenValue(sched.value, schedAt.value));
-    else drop("scheduled");
-    touch(path); noteTodoTouched(); render();
-    if (dueDate(block) !== dueWas) warnDueConflict(path, block);
-  };
-  const saveDead = () => {
-    if (badClock(deadAt)) return;
-    const dueWas = dueDate(block);
-    if (dead.value) setBlockProp(block, "DEADLINE", whenValue(dead.value, deadAt.value));
-    else drop("deadline");
-    touch(path); noteTodoTouched(); render();
-    if (dueDate(block) !== dueWas) warnDueConflict(path, block);
-  };
-  const saveUntil = () => {
-    if (until.value) setBlockProp(block, "until", "[[" + until.value + "]]");
-    else drop("until");
-    touch(path); noteTodoTouched(); render();
-  };
-  const saveRemind = () => {
-    if (remindSel.value) setBlockProp(block, "remind", remindSel.value);
-    else drop("remind");
-    touch(path); noteTodoTouched();
-  };
-  const savePriority = () => {
-    if (priSel.value) setBlockProp(block, "priority", priSel.value);
-    else drop("priority");
-    touch(path); noteTodoTouched(); render();
-  };
   titleInput.addEventListener("blur", saveTitle);
   notes.addEventListener("blur", saveNotes);
 
-  // The header's overflow menu: a small anchored list, built and torn down on
-  // demand like the @ and [[ suggest list, not a nested dialog -- opening one
-  // of those would close this very panel, since that is what a new dialog does.
+  // The header's ⋯: one-way exits, a small anchored list rather than a dialog
+  // (a new dialog would close this very panel).
   let menuBox = null;
   const onDocDown = e => { if (menuBox && !menuBox.contains(e.target) && e.target !== menuBtn) closeMenu(); };
   const onDocKey = e => { if (e.key === "Escape") { closeMenu(); e.stopPropagation(); } };
@@ -329,7 +408,7 @@ function showTaskDetail(path, block, space) {
     document.removeEventListener("mousedown", onDocDown, true);
     document.removeEventListener("keydown", onDocKey, true);
   };
-  const menuBtn = el("button", {class: "iconbtn", title: "More", onclick: () => {
+  const menuBtn = el("button", {class: "iconbtn", title: "Cancel, convert or move", "aria-label": "Cancel, convert or move", onclick: () => {
     if (menuBox) { closeMenu(); return; }
     menuBox = el("div", {class: "linkpop", role: "menu"},
       el("button", {class: "pick", onclick: () => { closeMenu(); setBlockState(path, block, "CANCELLED"); syncPanel(); }}, "Cancel task"),
@@ -337,11 +416,7 @@ function showTaskDetail(path, block, space) {
       el("button", {class: "pick", onclick: () => {
         closeMenu(); closeModal();
         openItemSpacePicker({path, space, id: block.id});
-      }}, "Move to another area"),
-      el("button", {class: "pick", style: "color:var(--bad,#c0392b)", onclick: () => {
-        closeMenu(); closeModal();
-        deleteBlockWithUndo(path, block, "Deleted “" + titleForRow(block.title) + "”");
-      }}, "Delete task"));
+      }}, "Move to another area"));
     document.body.append(menuBox);
     const r = menuBtn.getBoundingClientRect();
     menuBox.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 230)) + "px";
@@ -349,46 +424,28 @@ function showTaskDetail(path, block, space) {
     document.addEventListener("mousedown", onDocDown, true);
     document.addEventListener("keydown", onDocKey, true);
   }}, "⋯");
-  const srcBtn = el("button", {class: "btn ghost sm", title: "Open where it is written", onclick: () => { closeModal(); openPage(path); }}, placeName(path));
-  const copyBtn = el("button", {class: "iconbtn", title: "A link you can paste into chat or email",
+  const srcBtn = el("button", {class: "btn ghost sm", title: "Open where it is written", onclick: () => { closeModal(); openPage(path); }}, placeName(path) + " ›");
+  const copyBtn = el("button", {class: "iconbtn", title: "Copy a link to this task", "aria-label": "Copy a link to this task",
     onclick: () => copyLinkTo(deepLink(path, block), "this task")}, "\u{1F517}");
 
   const result = modal({
     title: "", hint: "", side: true,
     body: el("div", {class: "tdbody"},
-      el("div", {class: "field"}, titleInput, verbNudge),
-      el("div", {class: "field"},
-        el("div", {style: "display:flex;align-items:center;flex-wrap:wrap"}, seg, cancelledNote, reopenBtn)),
+      el("div", {class: "field"}, el("div", {class: "tdtitle"}, tickHost, titleInput), labelsBox, verbNudge),
+      el("div", {class: "field"}, datesBox),
       el("div", {class: "field"}, surroundingsGrid(path, block, space)),
       el("div", {class: "field"},
-        el("label", {}, svgIcon(ICON_CHECKLIST), " Subtasks"),
-        kidsList,
-        factLine(path, childrenFact({path, block, space}))),
-      el("div", {class: "field pillrow"}, schedBox, deadBox, assignBox, priBox),
-      el("div", {class: "field"},
-        el("label", {
-          title: "Everyone in this area sees it. Flag one with ⚑ to follow it across devices.",
-        }, svgIcon(ICON_CHAT), " Chat" + (messagesOf(block).length ? " · " + messagesOf(block).length : "")),
-        threadPanel(path, block),
-        el("div", {style: "margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"},
-          el("button", {class: "btn sm ghost", onclick: () => { closeModal(); informFromLine(path, block, space); }}, svgIcon(ICON_MAIL), " Send an update"),
-          // Asking needs someone named on the line; one goes straight there, several are picked from.
-          ...(() => {
-            const ps = inSpace(space, () => linePeople(block));
-            if (!ps.length) return [];
-            return [el("button", {class: "btn sm ghost", onclick: () => {
-              closeModal();
-              if (ps.length === 1) openAskForUpdate(ps[0], block);
-              else chipMenu("Ask who for an update?", null, lettered(ps.map(n => [n, null, () => openAskForUpdate(n, block)])));
-            }}, svgIcon(ICON_MAIL), " Ask for an update"),
-              // Their answer comes back here too, not only on Waiting for (#370).
-              el("button", {class: "btn sm ghost", onclick: () => { closeModal(); importUpdatePasted(); }}, "Paste a reply")];
-          })(),
-          el("span", {style: "color:var(--fg3);font-size:12px"},
-            informedAt(block) ? "Last told " + trim(blockProp(block, INFORMED_PROP)).replace(/\s+\S+$/, "") + " on " + informedAt(block) + "."
-                              : "Tell whoever it names where it stands. Alt+U on the line."))),
-      el("div", {class: "field"}, el("div", {class: "fmthead"}, el("label", {}, "Notes"), formatBar(notes)), notes),
-      el("div", {class: "field"}, trail)),
+        el("label", {}, "Steps"),
+        kidsList, addStep,
+        (block.children || []).length ? el("button", {class: "textbtn", onclick: openOutline}, "Open as outline") : null),
+      // Notes names itself in the box; its format bar shows while you write in it.
+      el("div", {class: "field tdnotes"}, el("div", {class: "fmthead"}, formatBar(notes)), notes),
+      el("div", {class: "field"}, filesBox),
+      el("div", {class: "field"}, more),
+      el("div", {class: "tdfoot"}, footWho,
+        el("button", {class: "textbtn tddel", onclick: () => {
+          closeModal(); deleteBlockWithUndo(path, block, "Deleted “" + titleForRow(block.title) + "”");
+        }}, "Delete"))),
     onKey: e => {
       /* Escape hands the panel over to the grid rather than closing it. Once
          the grid has it, the grid's own Escape hands it back, and the one after
@@ -402,12 +459,9 @@ function showTaskDetail(path, block, space) {
     onClose: () => closeMenu(),
   });
 
-  // One header, not two: the source path takes the title's place and the
-  // close button gains the copy-link and overflow-menu buttons beside it,
-  // instead of a second row repeating them under a bare icon bar (#308).
+  // One header: the place takes the title's place; link and ⋯ sit by close (#308).
   const header = result.root.querySelector("header");
   header.replaceChild(srcBtn, header.querySelector("h2"));
   header.insertBefore(copyBtn, header.lastElementChild);
   header.insertBefore(menuBtn, header.lastElementChild);
-
 }

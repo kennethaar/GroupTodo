@@ -134,6 +134,44 @@
 .subkid.done .subkidtitle{color:var(--fg3);text-decoration:line-through}
 .subkidtitle{background:none;border:none;padding:2px 0;color:var(--fg2);font-size:13px;text-align:left;cursor:pointer}
 .subkidtitle:hover{color:var(--fg);text-decoration:underline}
+/* #502 Task details in To Do's shape: a ☆ by the title, a quiet line of what is
+   set under More, and one full-width row per date, each saying what it does. */
+.tdtitle{display:flex;gap:6px;align-items:flex-start}
+.tdtitle .titlebox{flex:1}
+.tdlabels{margin:4px 0 0 2px;font-size:12.5px;color:var(--fg3)}
+.tdlabels[hidden]{display:none}
+.tdlabels button{background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-bottom:1px dotted var(--fg3)}
+.tdlabels button:hover,.tdlabels button:focus-visible{color:var(--fg)}
+.tdlabels .sep{margin:0 5px}
+.tdrows,.tdfiles{border:1px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden;background:var(--bg2)}
+.tdrow{display:flex;align-items:center;border-top:1px solid var(--border2)}
+.tdrow:first-child{border-top:none}
+.tdrb{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;background:none;border:none;
+  font:inherit;font-size:13.5px;text-align:left;color:var(--fg2);cursor:pointer;text-decoration:none}
+.tdrb:hover,.tdrb:focus-visible{background:var(--bg3)}
+.tdrow.set .tdrb{color:var(--accent);font-weight:500}
+.tdic{width:20px;text-align:center;flex:none;color:var(--fg3)}
+.tdx{flex:none;background:none;border:none;color:var(--fg3);font-size:16px;padding:6px 12px;cursor:pointer}
+.tdx:hover,.tdx:focus-visible{color:var(--fg)}
+.tdpick{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;padding:10px 12px 12px 40px;
+  border-top:1px solid var(--border2);background:var(--bg3)}
+.tdpick label{display:flex;flex-direction:column;gap:3px;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--fg3)}
+.tdpick label>input,.tdpick label>select{text-transform:none;letter-spacing:normal}
+.subadd{width:100%;margin:2px 0 6px;font-size:13px}
+.subdeep{font-size:12px}
+details.tdmore>summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--fg2);padding:4px 0}
+details.tdmore>.field{padding:6px 0}
+.tdfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;
+  margin-top:6px;border-top:1px solid var(--border2);font-size:12.5px;color:var(--fg3)}
+.tddel{color:var(--danger,#c4402f)}
+.tdtick{flex:none;padding-top:8px}
+/* the round tick of the Next list, not the state word of the outline */
+.tdtick .tick{width:22px;height:22px;margin:0;padding:0;border-radius:50%;background:none;box-shadow:inset 0 0 0 1.8px currentColor}
+.tdtick .tick .t-state{display:none}
+.tdtick .tick[data-state="DOING"]::after{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.tdtick .tick[data-state="DONE"]::after{content:"\2713";font-size:13px;font-weight:700}
+.tdnotes .fmthead{display:none}
+.tdnotes:focus-within .fmthead{display:flex}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{

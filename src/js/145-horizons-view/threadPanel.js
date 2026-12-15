@@ -2,7 +2,7 @@
 function threadPanel(path, block) {
   const wrap = el("div", {});
   const list = el("div", {class: "thread"});
-  const input = el("textarea", {rows: "2", placeholder: "Say something about this\u2026"});
+  const input = el("textarea", {rows: "2", placeholder: "Message everyone in this area", "aria-label": "Message everyone in this area"});
 
   const draw = () => {
     list.textContent = "";
@@ -58,6 +58,6 @@ function threadPanel(path, block) {
   });
 
   wrap.append(list, el("div", {style: "display:flex;gap:8px;align-items:flex-end;margin-top:8px"},
-    input, el("button", {class: "btn sm primary", onclick: send}, "Send")));
+    input, el("button", {class: "btn sm primary", onclick: send}, "Post")));
   return wrap;
 }

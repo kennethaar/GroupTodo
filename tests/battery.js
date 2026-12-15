@@ -5432,7 +5432,8 @@ var GTD_TEST = (() => {
     try {
       showTaskDetail(path, b, V.space);
       const m = document.querySelector("#modalRoot .modal");
-      const seg = [...m.querySelectorAll(".seg")][0];
+      // #502 the state bar waits under More.
+      const seg = m.querySelector("details.tdmore [data-f=state] .seg");
       const states = [...seg.querySelectorAll("button")].map(x => x.textContent);
       eq(states, ["To do", "Doing", "Waiting", "On hold", "Done"], "Cancelled and Not a task are not in the main bar; #317 words, not codes");
       ok(![...seg.querySelectorAll("button")].some(x => /monospace|Consolas|Menlo/i.test(getComputedStyle(x).fontFamily)),
@@ -5452,43 +5453,49 @@ var GTD_TEST = (() => {
       const menu = document.querySelector(".linkpop");
       ok(menu, "the overflow menu opens");
       const items = [...menu.querySelectorAll(".pick")].map(x => x.textContent);
-      eq(items, ["Cancel task", "Convert to note", "Move to another area", "Delete task"],
-        "#308 folds the tab bar's separate Move action into this one menu");
+      eq(items, ["Cancel task", "Convert to note", "Move to another area"],
+        "#308 folds the tab bar's separate Move action into this one menu; #502 Delete is at the foot");
+      eq(menuBtn.title, "Cancel, convert or move", "#502 the ⋯ is not called More: the fold is");
       [...menu.querySelectorAll(".pick")].find(x => x.textContent === "Cancel task").click();
       eq(getPage(path).blocks[0].state, "CANCELLED");
       ok(!document.querySelector(".linkpop"), "the menu closes after acting");
     } finally { closeModal(); }
   });
-  test("#307 task detail panel: Scheduled/Deadline/Assign/Priority start as + pills when unset", () => {
-    const path = scratchProject("progressive", [["TODO", "File the taxes"]]);
+  /* #502 To Do's rows, in To Do's order: someone leaving Microsoft To Do finds
+     each by its name, and an empty row says what it does. */
+  const tdRows = m => [...m.querySelectorAll(".tdrows > .tdrow")];
+  const tdRow = (m, start) => tdRows(m).find(r => r.querySelector(".tdlabel").textContent.startsWith(start));
+  const tdPress = (m, start) => tdRow(m, start).querySelector(".tdrb").click();
+  test("#502 task panel: Add to Today, Remind me, Add due date and Repeat rows, in To Do's order", () => {
+    const path = scratchProject("todo-rows", [["TODO", "File the taxes"]]);
     const b = getPage(path).blocks[0];
     try {
       showTaskDetail(path, b, V.space);
       const m = document.querySelector("#modalRoot .modal");
-      const pillText = t => [...m.querySelectorAll(".fpill")].find(x => x.textContent === t);
+      eq(tdRows(m).map(r => r.querySelector(".tdlabel").textContent), ["Add to Today", "Remind me", "Add due date", "Repeat"]);
+      ok(![...m.querySelectorAll(".fpill")].some(x => /^\+ (Starts|Due|Assign|Priority)$/.test(x.textContent)), "no + date pills left");
 
-      ok(pillText("+ Starts"), "Scheduled starts as a pill");
-      ok(pillText("+ Due"), "Deadline starts as a pill");
-      ok(pillText("+ Priority"), "Priority starts as a pill");
-      ok(pillText("+ Assign"), "Assign starts as a pill");
-      ok(!m.querySelector(".dt"), "no date input mounted until a pill is clicked");
+      // Add to Today sets Starts to today; pressing again takes it off.
+      tdPress(m, "Add to Today");
+      eq(dateIn(blockProp(b, "SCHEDULED")), todayISO(), "Add to Today starts it today");
+      tdPress(m, "On Today");
+      ok(!blockProp(b, "SCHEDULED"), "pressing again takes it off");
+      // With a start date of its own, pressing again puts that day back.
+      setBlockProp(b, "SCHEDULED", "[[2027-01-05]]");
+      tdPress(m, "Add to Today");
+      eq(dateIn(blockProp(b, "SCHEDULED")), todayISO(), "Add to Today starts it today");
+      ok(tdRow(m, "On Today"), "the row says it is on Today");
+      eq(tdRow(m, "On Today").querySelector(".tdrb").getAttribute("aria-pressed"), "true", "a pressed toggle");
+      tdPress(m, "On Today");
+      eq(dateIn(blockProp(b, "SCHEDULED")), "2027-01-05", "pressing again puts back the day it had");
 
-      pillText("+ Due").click();
-      const dead = m.querySelectorAll(".dt")[0].querySelector('input[type="date"]');
-      ok(document.activeElement === dead, "clicking the pill mounts and focuses the real control");
-      dead.value = "2027-05-01";
-      dead.dispatchEvent(new Event("change"));
-      eq(dateIn(blockProp(b, "DEADLINE")), "2027-05-01", "the mounted field still saves normally");
-
-      pillText("+ Priority").click();
-      const pri = [...m.querySelectorAll("select")].find(s => [...s.options].some(o => o.textContent === "High"));
-      pri.value = "H";
-      pri.dispatchEvent(new Event("change"));
-      eq(priorityOf(b), "H");
-
-      pillText("+ Assign").click();
-      ok([...m.querySelectorAll("label")].some(x => x.textContent === "Who is doing it"),
-        "the assign pill mounts the real row");
+      // Due.
+      tdPress(m, "Add due date");
+      const dead = m.querySelector(".tdpick input[type=date]");
+      ok(dead, "the row opens a date field");
+      dead.value = "2027-05-01"; dead.dispatchEvent(new Event("change"));
+      eq(dateIn(blockProp(b, "DEADLINE")), "2027-05-01");
+      ok(tdRow(m, "Due"), "the row reads Due and the day");
 
       ok(![...m.querySelectorAll("button")].some(x => x.textContent === "Make it my usual"),
         "the per-task reminder-default button is gone");
@@ -5499,48 +5506,116 @@ var GTD_TEST = (() => {
         "the instructional paragraph under Assign is gone");
       ok(!/The file route sends nothing anywhere/.test(m.textContent),
         "the instructional paragraph under Calendar is gone");
+      ok(!/Alt\+U on the line|Tell whoever it names/.test(m.textContent), "#502 the Alt+U hint is gone");
     } finally { closeModal(); }
   });
-  test("#305 task detail panel: one date row, labeled and backed by state", () => {
-    const path = scratchProject("sched-unify", [["TODO", "Call the plumber"]]);
+  test("#502 task panel: Remind me is the start date's button; a day alone is 09:00, at the time", () => {
+    const path = scratchProject("remind-row", [["TODO", "Call the plumber"]]);
     const b = getPage(path).blocks[0];
     try {
       showTaskDetail(path, b, V.space);
       const m = document.querySelector("#modalRoot .modal");
-      const seg = [...m.querySelectorAll(".seg")][0];
-      const pill = [...m.querySelectorAll(".fpill")].find(x => x.textContent === "+ Starts");
-      ok(pill, "an unset Scheduled date starts as a + pill, not an empty field");
-      pill.click();
-      const schedField = m.querySelectorAll(".dt")[0].parentNode;
-      const label = schedField.querySelector("label");
-      const input = schedField.querySelector('input[type="date"]');
-      eq(label.textContent, "Starts", "#317 TODO shows Starts, a purpose, not Scheduled");
+      tdPress(m, "Remind me");
+      const pick = m.querySelector(".tdpick");
+      eq(pick.querySelector("label").textContent, "Starts", "#317 the day is named by purpose");
+      ok(!pick.querySelector("select, .seg"), "no reminder choice before there is a time");
+      const day = pick.querySelector("input[type=date]");
+      day.value = "2027-02-01"; day.dispatchEvent(new Event("change"));
+      eq(dateIn(blockProp(b, "SCHEDULED")), "2027-02-01", "writes the start date");
+      eq(timeIn(blockProp(b, "SCHEDULED")), "09:00", "a day alone gets 09:00, as To Do does");
+      eq(blockProp(b, "remind"), "0", "and a reminder at the time");
+      const row = tdRow(m, "Remind me");
+      ok(row && /09:00/.test(row.textContent), "the row reads the reminder: " + tdRows(m).map(r => r.textContent).join(" | "));
+      ok(m.querySelector(".tdpick select, .tdpick .seg"), "with a time, the reminder can be changed");
 
-      input.value = "2027-01-02";
-      input.dispatchEvent(new Event("change"));
-      eq(dateIn(blockProp(b, "SCHEDULED")), "2027-01-02", "writes SCHEDULED while open");
-
-      [...seg.querySelectorAll("button")].find(x => x.textContent === "Waiting").click();
-      eq(label.textContent, "Follow up", "WAIT relabels the same row");
-
-      [...seg.querySelectorAll("button")].find(x => x.textContent === "On hold").click();
-      eq(label.textContent, "Hold until", "HOLD relabels the same row");
-      ok(!input.value, "no SCHEDULED date leaks into the hold field");
-
-      input.value = "2027-03-04";
-      input.dispatchEvent(new Event("change"));
-      eq(holdValue(blockProp(b, "hold")), "2027-03-04", "HOLD writes hold:: from the same field");
-      eq(dateIn(blockProp(b, "SCHEDULED")), "2027-01-02", "the old SCHEDULED date is left alone, not overwritten");
-
-      const openRow = schedField.querySelectorAll("label")[1];
-      const checkbox = openRow.querySelector("input[type=checkbox]");
-      checkbox.checked = true;
-      checkbox.dispatchEvent(new Event("change"));
-      eq(blockProp(b, "hold"), HOLD_OPEN, "no date: until I take it off writes HOLD_OPEN");
-
-      ok(![...m.querySelectorAll("label")].some(x => x.textContent === "On hold until"),
-        "the separate On hold until field is gone");
+      // A start date with no reminder is a Starts row, without the bell.
+      setBlockProp(b, "remind", "none"); render();
+      closeModal(); showTaskDetail(path, b, V.space);
+      const m2 = document.querySelector("#modalRoot .modal");
+      ok(tdRow(m2, "Starts"), "a date with no reminder reads Starts");
+      ok(!/🔔/.test(tdRow(m2, "Starts").textContent), "no bell without a reminder");
     } finally { closeModal(); }
+  });
+  test("#502 #305 task panel: the start row follows the state; on hold, one press takes it off hold onto Today", () => {
+    const path = scratchProject("sched-unify", [["WAIT", "Quote from the builder"], ["HOLD", "Paint the shed"]]);
+    const [w, h] = getPage(path).blocks;
+    setBlockProp(h, "hold", HOLD_OPEN);
+    try {
+      showTaskDetail(path, w, V.space);
+      ok(tdRow(document.querySelector("#modalRoot .modal"), "Remind me to follow up"), "WAIT: Remind me to follow up");
+      closeModal();
+      showTaskDetail(path, h, V.space);
+      const m = document.querySelector("#modalRoot .modal");
+      ok(tdRow(m, "On hold until I take it off"), "HOLD with no date says so");
+      ok(tdRow(m, "Take off hold, do today"), "HOLD: the Today row says what it does");
+      tdPress(m, "Take off hold, do today");
+      eq(h.state, "TODO", "one press: a task again");
+      eq(dateIn(blockProp(h, "SCHEDULED")), todayISO(), "and on Today");
+      ok(!blockProp(h, "hold"), "no hold left");
+      closeModal(); showTaskDetail(path, h, V.space);
+      const m2 = document.querySelector("#modalRoot .modal");
+      tdPress(m2, "On Today");
+      eq(h.state, "HOLD", "pressed again, even after the panel was closed: back on hold");
+      eq(blockProp(h, "hold"), HOLD_OPEN, "as it was");
+      ok(!blockProp(h, "SCHEDULED"), "with no start date of its own");
+
+      // A hold day is set from the hold row, into hold::, not SCHEDULED.
+      tdPress(m2, "On hold until I take it off");
+      const day = m2.querySelector(".tdpick input[type=date]");
+      day.value = "2027-03-04"; day.dispatchEvent(new Event("change"));
+      eq(holdValue(blockProp(h, "hold")), "2027-03-04", "HOLD writes hold::");
+      ok(tdRow(m2, "Hold until"), "the row reads Hold until and the day");
+    } finally { closeModal(); }
+  });
+  test("#502 task panel: Repeat is always there, in To Do's words; with no date it is due today", () => {
+    const path = scratchProject("repeat-row", [["TODO", "Water the ferns"]]);
+    const b = getPage(path).blocks[0];
+    try {
+      showTaskDetail(path, b, V.space);
+      const m = document.querySelector("#modalRoot .modal");
+      tdPress(m, "Repeat");
+      const words = [...m.querySelectorAll(".tdpick .seg button")].map(x => x.textContent);
+      eq(words, ["Never", "Daily", "Weekdays", "Weekly", "Monthly", "Yearly", "Custom…"]);
+      [...m.querySelectorAll(".tdpick .seg button")].find(x => x.textContent === "Weekly").click();
+      eq(repeatOf(b), "weekly", "#317 stored as the plain word");
+      eq(dateIn(blockProp(b, "DEADLINE")), todayISO(), "with no date, it is due today, as in To Do");
+      ok(!blockProp(b, "SCHEDULED"), "and not put on Today by itself");
+      ok(tdRow(m, "Weekly"), "the row reads the repeat");
+      ok(!document.querySelector(".toast:not(.done)") || !/You will be asked/.test(document.querySelector(".toast:not(.done)").textContent),
+        "no toast explaining it");
+    } finally { closeModal(); }
+  });
+  test("#502 task panel: a label line for what waits under More, High too, no ☆; the foot holds Created and Delete", () => {
+    const path = scratchProject("label-line", [["DOING", "Draft the brochure"], ["TODO", "Buy stamps"]]);
+    const [b, plain] = getPage(path).blocks;
+    setBlockProp(b, "priority", "M");
+    try {
+      showTaskDetail(path, plain, V.space);
+      ok(!document.querySelector("#modalRoot .tdlabels:not([hidden])"), "a plain to do shows no label line");
+      closeModal();
+      showTaskDetail(path, b, V.space);
+      const m = document.querySelector("#modalRoot .modal");
+      const words = () => [...m.querySelectorAll(".tdlabels button")].map(x => x.textContent);
+      eq(words(), ["Doing", "Medium"]);
+      ok(m.querySelector(".tdtitle .tick"), "the tick sits on the title line, as on every row");
+      // No ☆: in To Do it gathers tasks in Important; here it only nudged a score (Krug, GTD).
+      ok(!m.querySelector(".tdstar") && !/[☆★]/.test(m.querySelector(".tdtitle").textContent), "no star on the title line");
+      [...m.querySelectorAll("details.tdmore [data-f=pri] .seg button")].find(x => x.textContent === "High").click();
+      eq(priorityOf(b), "H", "High is set under More");
+      eq(words(), ["Doing", "High"], "and shows on the line like Medium and Low");
+
+      const more = m.querySelector("details.tdmore");
+      more.open = false;
+      [...m.querySelectorAll(".tdlabels button")].find(x => x.textContent === "Doing").click();
+      ok(more.open, "a word on the line opens More");
+      more.dispatchEvent(new Event("toggle"));
+      eq(PREF.get("task.more"), "1", "More's fold is remembered");
+
+      const foot = m.querySelector(".tdfoot");
+      has(foot.textContent, "Created");
+      [...foot.querySelectorAll("button")].find(x => x.textContent === "Delete").click();
+      ok(!getPage(path).blocks.includes(b), "Delete at the foot deletes it");
+    } finally { closeModal(); PREF.set("task.more", ""); }
   });
   test("#305 a HOLD task resumes to TODO once its hold:: day arrives", () => {
     const path = scratchProject("resume-hold", [["HOLD", "Call back in spring"]]);
@@ -5574,13 +5649,13 @@ var GTD_TEST = (() => {
       has(header.textContent, placeName(path), "the page's name lives in the one remaining header");
       ok(!/\.md|\//.test(header.textContent), "a file path in the header: " + header.textContent);
       ok([...header.querySelectorAll("button")].some(x => x.textContent === "✕"), "close stays in that same header");
-      // WHERE IT SITS: only Project, Parent and Tags.
+      // WHERE IT SITS: the project and the context; #502 no Parent when there is none.
       const cells = [...m.querySelectorAll(".acell")].map(c => [...c.classList].find(cl => cl.startsWith("a-")));
-      eq(cells.sort(), ["a-parent", "a-project", "a-tags"], "This todo, Siblings and Children boxes are gone");
-      // The unset fields are + pills in one flex-wrap row, in this order.
-      const row = m.querySelector(".pillrow");
-      ok(row, "Scheduled/Deadline/Assign/Priority share a pillrow container");
-      eq([...row.querySelectorAll(".fpill")].map(x => x.textContent), ["+ Starts", "+ Due", "+ Assign", "+ Priority"]);
+      eq(cells.sort(), ["a-project", "a-tags"], "This todo, Siblings and Children boxes are gone; no empty Parent");
+      ok(!/it sits at the top/.test(m.textContent), "#502 an empty field is not shown");
+      // #502 the dates are rows (their own test); Who and Priority wait under More.
+      ok(m.querySelector("details.tdmore [data-f=who]"), "Who is doing it is under More");
+      ok(m.querySelector("details.tdmore [data-f=pri]"), "Priority is under More");
       ok(![...m.querySelectorAll(".fpill")].some(x => x.textContent === "+ Add subtask"),
         "no separate + Add subtask pill beside the children:: picker");
       // No labels the controls speak for, and no GTD hygiene row.
@@ -5589,7 +5664,8 @@ var GTD_TEST = (() => {
       ok(!labels.includes("State"), "State label is gone, the segmented control speaks for itself");
       ok(!labels.includes("GTD hygiene"), "the standalone GTD hygiene row is gone");
       // The verb nudge sits inline on the title instead.
-      const nudge = [...m.querySelectorAll(".achip.want")].find(x => x.textContent === "! add a verb");
+      const nudge = [...m.querySelectorAll(".achip.want")].find(x => x.textContent === "Add a verb…");
+      ok(nudge && !nudge.title, "#502 the chip says what to do; no GTD tooltip");
       ok(nudge && nudge.style.display !== "none", "a verb-less title shows the inline nudge");
       const title = m.querySelector(".titlebox");
       title.textContent = "Clean the garage";
@@ -5597,11 +5673,16 @@ var GTD_TEST = (() => {
       eq(nudge.style.display, "none", "the nudge hides once the title starts with a verb");
     } finally { closeModal(); }
   });
-  test("#353 #370 task panel: Ask for an update and Paste a reply sit by Send an update when the line names someone", async () => {
+  test("#353 #370 #502 task panel: Ask <name> and Paste a reply sit by Update <name> when the line names someone", async () => {
     const path = scratchProject("ask-from-panel", [["WAIT", "Quote from [[p/Lars Haugen]]"], ["TODO", "Pack for the trip"]]);
     const [named, bare] = getPage(path).blocks;
     const btnOf = t => () => [...document.querySelectorAll("#modalRoot button")].find(x => x.textContent.trim() === t);
-    const askBtn = btnOf("Ask for an update"), pasteBtn = btnOf("Paste a reply");
+    const askBtn = btnOf("Ask Lars"), pasteBtn = btnOf("Paste a reply");
+    try {
+      showTaskDetail(path, named, V.space);
+      ok(btnOf("Update Lars")(), "#502 the update button names who it goes to");
+      closeModal();
+    } finally { closeModal(); }
     try {
       showTaskDetail(path, bare, V.space);
       ok(!askBtn(), "a line naming nobody has no one to ask");
@@ -5639,15 +5720,11 @@ var GTD_TEST = (() => {
       eq(title.innerHTML, lineHtml(b), "and reads as words again");
 
       const tags = [...m.querySelectorAll(".acell.a-tags .achip")].map(x => trim(x.textContent));
-      ok(tags.includes("Nora Vik"), "a person tag reads as the name: " + tags.join(", "));
-      ok(!tags.some(t => /^[pocz]\//.test(t)), "a tag shows its folder: " + tags.join(", "));
+      eq(tags, ["@computer"], "#502 the context, by name; a person already in the title is not repeated (P13)");
 
-      [...m.querySelectorAll(".fpill")].find(x => x.textContent === "+ Starts").click();
-      const day = m.querySelector(".dt input[type=date]");
-      day.value = "2027-02-01"; day.dispatchEvent(new Event("change"));
-      const repeat = [...m.querySelectorAll("label")].find(x => x.textContent === "Repeats").nextElementSibling;
-      const words = [...repeat.querySelectorAll("button")].map(x => x.textContent);
-      eq(words.slice(0, 3), ["Never", "Daily", "Weekly"], "repeats in words");
+      tdPress(m, "Repeat");
+      const words = [...m.querySelectorAll(".tdpick .seg button")].map(x => x.textContent);
+      eq(words.slice(0, 3), ["Never", "Daily", "Weekdays"], "repeats in words");
       ok(!words.some(w => /^[a-z]/.test(w)), "a stored value on a repeat button: " + words.join(", "));
     } finally { closeModal(); }
     // An empty time field says what goes there, never a time that looks set (P11).
@@ -5670,6 +5747,27 @@ var GTD_TEST = (() => {
       cb.checked = true;
       cb.dispatchEvent(new Event("change"));
       eq(kid.state, "DONE", "checking it off marks the subtask done");
+      // #502 they are Steps, a step is added where you are, and a deeper tree opens as the outline.
+      ok([...m.querySelectorAll("label")].some(x => x.textContent.trim() === "Steps"), "called Steps, as in To Do");
+      kid.children = [stampAuthor(newBlock({state: "TODO", title: "Compare the fares", props: {}}))];
+      closeModal(); showTaskDetail(path, b, V.space);
+      const m2 = document.querySelector("#modalRoot .modal");
+      ok([...m2.querySelectorAll(".subkid button")].some(x => x.textContent === "1 more step ›"), "a step with steps of its own says so");
+      const add = m2.querySelector(".subadd");
+      add.value = "Pack the charger";
+      add.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      ok(b.children.some(c => c.title === "Pack the charger" && c.state === "TODO"), "+ Add step adds a step under it");
+    } finally { closeModal(); }
+  });
+  test("#502 task panel: Add file, and the files the line has", () => {
+    const path = scratchProject("files-row", [["TODO", "Sign the lease [lease.pdf](assets/lease.pdf)"]]);
+    const b = getPage(path).blocks[0];
+    try {
+      showTaskDetail(path, b, V.space);
+      const m = document.querySelector("#modalRoot .modal");
+      const rows = [...m.querySelectorAll(".tdfiles .tdrow")].map(r => r.textContent);
+      ok(rows.some(t => t.includes("lease.pdf")), "the line's file is listed: " + rows.join(" | "));
+      ok(rows.some(t => t.includes("Add file")), "and an Add file row");
     } finally { closeModal(); }
   });
   test("#308 task detail panel: Project cell nudges a refile when the task is unfiled", () => {
@@ -5710,23 +5808,23 @@ var GTD_TEST = (() => {
       ok(document.querySelector("#modalRoot .modal"), "a task with words of its own still opens the panel");
     } finally { closeModal(); }
   });
-  test("#308 task detail panel: Auto-cancel after lives in the Deadline row; Add to calendar in Scheduled", () => {
+  test("#308 #502 task panel: Cancel if not done by and Save to my calendar… wait under More; the calendar only with a date", () => {
     const path = scratchProject("merge-until-cal", [["TODO", "Chase the invoice"]]);
     const b = getPage(path).blocks[0];
+    const calBtn = m => [...m.querySelectorAll("details.tdmore button")].find(x => x.textContent === "Save to my calendar…");
     try {
       showTaskDetail(path, b, V.space);
       const m = document.querySelector("#modalRoot .modal");
-      ok(![...m.querySelectorAll("label")].some(x => x.textContent === "Cancel it if still open after"),
-        "the standalone until field is gone");
-      ok(![...m.querySelectorAll("label")].some(x => x.textContent === "Calendar"),
-        "the standalone Calendar field is gone");
-
-      [...m.querySelectorAll(".fpill")].find(x => x.textContent === "+ Due").click();
-      has([...m.querySelectorAll("label")].map(x => x.textContent).join(" "), "Auto-cancel after");
-
-      [...m.querySelectorAll(".fpill")].find(x => x.textContent === "+ Starts").click();
-      ok([...m.querySelectorAll("button")].some(x => x.textContent === "Add to calendar"),
-        "Add to calendar sits inside the open Scheduled field");
+      const until = m.querySelector("details.tdmore [data-f=until] input[type=date]");
+      ok(until, "Cancel if not done by is under More");
+      has(m.querySelector("details.tdmore [data-f=until]").textContent, "Cancel if not done by");
+      until.value = "2027-06-01"; until.dispatchEvent(new Event("change"));
+      eq(dateIn(blockProp(b, "until")), "2027-06-01");
+      ok(!calBtn(m), "no calendar button with no date to put there (P4)");
+      tdPress(m, "Add due date");
+      const dead = m.querySelector(".tdpick input[type=date]");
+      dead.value = "2027-05-01"; dead.dispatchEvent(new Event("change"));
+      ok(calBtn(m), "with a date, it can go in your calendar");
     } finally { closeModal(); }
   });
   test("#308 task detail panel: a filed task's Project chip still offers Refile", () => {
@@ -5741,29 +5839,6 @@ var GTD_TEST = (() => {
         "an already-filed task can still be refiled, not only an unfiled one");
       [...document.querySelectorAll(".pick")].find(x => x.textContent.includes("Refile")).click();
       has(document.querySelector("#modalRoot")?.textContent || "", "Refile to a project");
-    } finally { closeModal(); }
-  });
-  test("#308 task detail panel: Repeats and Reminder only show once Scheduled has a day/time", () => {
-    const path = scratchProject("sched-reveals", [["TODO", "Water the plants"]]);
-    const b = getPage(path).blocks[0];
-    try {
-      showTaskDetail(path, b, V.space);
-      const m = document.querySelector("#modalRoot .modal");
-      const labels = () => [...m.querySelectorAll("label")].map(x => x.textContent);
-      ok(!labels().includes("Repeats"), "Repeats is hidden with no Scheduled day yet");
-      ok(!labels().includes("Reminder"), "Reminder is hidden with no time yet");
-
-      [...m.querySelectorAll(".fpill")].find(x => x.textContent === "+ Starts").click();
-      const day = m.querySelector(".dt input[type=date]");
-      day.value = "2027-02-01";
-      day.dispatchEvent(new Event("change"));
-      ok(labels().includes("Repeats"), "Repeats appears once a Scheduled day is set");
-      ok(!labels().includes("Reminder"), "Reminder still hidden with no time");
-
-      const time = m.querySelector(".dt input.clk");
-      time.value = "08:30";
-      time.dispatchEvent(new Event("change"));
-      ok(labels().includes("Reminder"), "Reminder appears once a time is set");
     } finally { closeModal(); }
   });
   test("#198 a person on a line above counts for the tasks under it", () => {

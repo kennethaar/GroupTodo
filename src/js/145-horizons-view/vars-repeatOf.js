@@ -1,5 +1,7 @@
 const repeatOf = b => trim(blockProp(b, REPEAT_PROP) || "");
 const REPEAT_CHOICES = ["", "daily", "weekly", "fortnightly", "monthly", "quarterly", "yearly"];
+// #502 the task panel's Repeat list, in Microsoft To Do's words and order.
+const REPEAT_WORDS = {"": "Never", daily: "Daily", "every weekday": "Weekdays", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly"};
 
 /* ---------- a rule for when something comes round ----------
    One set of plain words wherever a date comes round -- a routine's cadence::
