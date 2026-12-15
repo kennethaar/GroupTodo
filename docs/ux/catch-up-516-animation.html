@@ -22251,8 +22251,10 @@ const NEWS_ANIM = {
     + dd h > wd | Journal · Thursday
     + dl ln box done > wd | Sent the seating plan
     s dl | text-decoration:none;color:var(--fg)
-    + ts card abs | 1 waiting-for settled, 1 done.  Undo
-    s ts | right:10px;bottom:8px;font-size:11.5px
+    + ts card row abs
+    s ts | right:10px;bottom:8px;font-size:11.5px;gap:8px;flex-wrap:nowrap
+    + tt > ts | 1 waiting-for settled, 1 done.
+    + tu btn > ts | Undo
     w 700
     o o wm+wl below | Settled on Friday. The answer is kept under it
     w 3400
@@ -22263,8 +22265,10 @@ const NEWS_ANIM = {
     c st -gone
     c ia +done
     w 1200
-    o o ia below | Ticked. Undo takes it all back
-    w 3000
+    o o ia below | Apply ticks the item
+    w 2400
+    o o tu above | Undo takes it all back
+    w 2800
     - o`,
 "1.259.0#568": `
     cap | Use GroupToDo as an app
