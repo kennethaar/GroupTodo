@@ -95,10 +95,29 @@ const NEWS_ANIM = {
     p ap
     - o
     c ls +gone
-    c st -gone
-    c ia +done
+    # What Apply did to both: the waiting-for settled with its answer, the work on its day.
+    + rs row
+    s rs | gap:12px;align-items:flex-start;flex-wrap:nowrap
+    + wa card > rs
+    s wa | width:270px;font-size:12px
+    + wh h > wa | Waiting for
+    + wl ln box done > wa | Caterer to confirm the menu
+    + wm quiet d1 > wa | Caterer, Fri: menu attached
+    + wd card > rs
+    s wd | width:230px;font-size:12px
+    + dd h > wd | Thursday
+    + dl ln box done > wd | Sent the seating plan
     + ts card abs | 1 waiting-for settled, 1 done.  Undo
     s ts | right:10px;bottom:8px;font-size:11.5px
+    w 1200
+    o o wl+wm above | Settled on Friday, the day the answer came. The answer is kept under it
+    w 4600
+    o o dl below | Done on Thursday's page, the day you did it
+    w 4000
+    - o
+    c rs +gone
+    c st -gone
+    c ia +done
     w 1200
     o o ia below | Apply ticks the item. One Undo takes it all back
     w 3800
