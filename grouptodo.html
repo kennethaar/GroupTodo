@@ -21899,9 +21899,9 @@ const NEWS_ANIM = {
     + ib btn > it | Start
     + iq quiet > st | finds answers, finished work and new tasks in your mail
     + e1 ln box > st | Email
-    w 1500
+    w 1000
     o o ib below
-    w 1200
+    w 900
     o o ib below | New: the first item of Empty your inboxes
     w 3600
     p ib
@@ -21956,9 +21956,9 @@ const NEWS_ANIM = {
     + dn ln box done > dr | Sent the seating plan · Thu
     s dn | text-decoration:none;color:var(--fg)
     + ap btn pri > dr | Apply 1 change
-    w 1500
+    w 800
     o o g2 below
-    w 1000
+    w 800
     o o g2 below | Each answer waits for your choice
     w 3400
     o o g1 below | Got it settles it, on the day it came
@@ -21972,39 +21972,40 @@ const NEWS_ANIM = {
     o o dn above | Work you did goes on the day you did it
     w 3600
     o o ap above | Apply makes both changes
-    w 3000
+    w 2200
     p ap
     - o
     c ls +gone
+    say | After Apply: Waiting for and the Journal.
     # What Apply did to both: the waiting-for settled with its answer, the work on its day.
     + rs row
     s rs | gap:12px;align-items:flex-start;flex-wrap:nowrap
     + wa card > rs
-    s wa | width:270px;font-size:12px
+    s wa | width:52%;min-width:0;font-size:12px
     + wh h > wa | Waiting for
     + wl ln box done > wa | Caterer to confirm the menu
+    s wl | text-decoration:none;color:var(--fg)
     + wm quiet d1 > wa | Caterer, Fri: menu attached
     + wd card > rs
-    s wd | width:230px;font-size:12px
-    + dd h > wd | Thursday
+    s wd | width:44%;min-width:0;font-size:12px
+    + dd h > wd | Journal · Thursday
     + dl ln box done > wd | Sent the seating plan
+    s dl | text-decoration:none;color:var(--fg)
     + ts card abs | 1 waiting-for settled, 1 done.  Undo
     s ts | right:10px;bottom:8px;font-size:11.5px
-    w 1200
-    o o wl+wm above | Settled on Friday, the day the answer came. The answer is kept under it
-    w 4600
+    w 700
+    o o wm+wl below | Settled on Friday. The answer is kept under it
+    w 3400
     o o dl below | Done on Thursday's page, the day you did it
-    w 4000
+    w 3000
     - o
     c rs +gone
     c st -gone
     c ia +done
     w 1200
-    o o ia below | Apply ticks the item. One Undo takes it all back
-    w 3800
-    - o
-    say | Not an answer tells the next prompt what to leave out.
-    w 4500`,
+    o o ia below | Ticked. Undo takes it all back
+    w 3000
+    - o`,
 "1.259.0#568": `
     cap | Use GroupToDo as an app
     say | Its own window and icon, installed from the list or from Settings.
