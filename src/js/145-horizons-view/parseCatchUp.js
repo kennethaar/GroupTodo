@@ -5,17 +5,32 @@
    project with the name of one you have, is left out. Each row starts on the
    likely GTD choice (CATCHUP_CHOICES): a date as a Deadline, the rest as Keep.
    A new line (next action, to-do, project, a project's progress) is only
-   taken ("take") or not: the mini review decides what it is. */
+   taken ("take") or not: the mini review decides what it is.
+   An answer to a waiting-for (REPLY) starts on Still waiting; ALL or PART is
+   kept as part. DONE may say the day it was done; DID is work done with no
+   task, on its day, with its project or none (#516 follow-up). An answer
+   saved on the task already, one marked Wrong message, and work on its day
+   already are left out: nothing is offered twice. */
 function parseCatchUp(raw, refs) {
   const rows = [];
-  const LINE = /^(DONE|DUE|NOTE|NEXT|WAIT|TODO|PROJECT)\b\s*:?\s*(.*)$/i;
+  const LINE = /^(REPLY|DID|DONE|DUE|NOTE|NEXT|WAIT|TODO|PROJECT)\b\s*:?\s*(.*)$/i;
   const REF = /^\[?([TP]\d+)\]?\s*[:\-–—]?\s*(.*)$/i;
   const dateIn = s => (/\d{4}-\d{2}-\d{2}/.exec(s) || [])[0] || (trim(s) ? dateFromWords(trim(s)) : null) || null;
+  // A reference's line, found again after a reload or an edit (catchUpFind); a project has none.
   const live = r => {
-    if (!r.block) return true;
-    let found = false;
-    walkBlocks((getPage(r.path) || {}).blocks || [], b => { if (b === r.block) found = true; });
-    return found;
+    if (!r.title) return !!getPage(r.path);
+    const b = catchUpFind(r);
+    if (b) r.block = b;
+    return !!b;
+  };
+  const wrong = catchUpWrong();
+  const saved = (r, day, url, said) => messagesOf(r.block).some(m => (blockProp(m, MSG_AT) || "").startsWith(day) &&
+    (url ? m.title.includes(url) : m.title.includes(said)));
+  const recorded = (day, text) => {
+    const page = getPage(journalPath(day));
+    let seen = false;
+    walkBlocks((page || {}).blocks || [], b => { if (b.state === "DONE" && plainTitle(b.title).toLowerCase().includes(text.toLowerCase())) seen = true; });
+    return seen;
   };
   // Its context, @ and the name of one of yours as a whole word, wherever the AI put it; the rest is the action.
   const withContext = (row, rest) => {
@@ -32,13 +47,13 @@ function parseCatchUp(raw, refs) {
   /* Copied out of a chat, the lines can come run together on one line. A
      change begins at its word in capitals: with a reference after it, or
      TODO or PROJECT, so "done" or "Project" in a sentence stays in that sentence. */
-  const text = String(raw || "").replace(/\s+(?=(?:DONE|DUE|NOTE|NEXT|WAIT)\s+\[?[TP]\d+\b|(?:TODO|PROJECT)\s)/g, "\n");
+  const text = String(raw || "").replace(/\s+(?=(?:REPLY|DONE|DUE|NOTE|NEXT|WAIT)\s+\[?[TP]\d+\b|(?:TODO|PROJECT)\s|DID\s+\d{4}-)/g, "\n");
   for (let line of text.split(/\r?\n/)) {
     line = trim(line.replace(/\*\*|__|`/g, "").replace(/^\s*(?:>\s*)*(?:[-*•·]|\d+[.)])?\s*/, ""));
     // A citation mark an assistant adds, such as 【13-0d56c5】 or [^1], is no part of the change.
     line = trim(line.replace(/\s*(?:【[^】]*】|\[\^\d+\])/g, ""));
     // NO-DATE, where the prompt asks for it, is no date.
-    line = trim(line.replace(/\s*\|\s*NO[- ]?DATE\b/gi, ""));
+    line = trim(line.replace(/\s*\|\s*NO[- ]?DATE\b/gi, "").replace(/\s*\|\s*NO[- ]?LINK\s*$/i, ""));
     /* Where it was found: a | part that is only a link, wherever it stands, or
        a link at the end; bare, in <>, or as [label](link). A bare [1] is let go. */
     let url = null;
@@ -57,6 +72,15 @@ function parseCatchUp(raw, refs) {
     if (!m) continue;
     const kind = m[1].toLowerCase();
     let rest = trim(m[2]);
+    if (kind === "did") {
+      const dm = /^(\d{4}-\d{2}-\d{2})\s*\|\s*([^|]*?)\s*\|\s*(.+)$/.exec(rest);
+      if (!dm || dm[1] > todayISO()) continue;
+      const ref = refs.get(dm[2].replace(/[[\]]/g, "").toUpperCase());
+      const what = trim(dm[3]);
+      if (!what || recorded(dm[1], what) || rows.some(r => r.kind === "did" && r.text === what)) continue;
+      rows.push({kind, day: dm[1], proj: ref && !ref.title ? ref.proj : null, text: what, url, choice: "keep"});
+      continue;
+    }
     if (kind === "project") {
       const [title, outcome = "", next = ""] = rest.split("|").map(s => trim(s));
       if (!title || named.has(title.toLowerCase())) continue;
@@ -82,8 +106,19 @@ function parseCatchUp(raw, refs) {
     rest = trim(rm[2]);
     const row = {kind, ref: rm[1].toUpperCase(), path: ref.path, block: ref.block || null, proj: ref.proj, url,
       choice: CATCHUP_CHOICES[kind][0][0]};
-    if (kind === "done") {
+    if (kind === "reply") {
+      const rm2 = /^(ALL|PART)\s+(\d{4}-\d{2}-\d{2})\s*\|([^|]*)\|([^|]*)(?:\|(.*))?$/i.exec(rest);
+      if (!rm2 || !row.block || !OPEN_STATES[row.block.state]) continue;
+      Object.assign(row, {day: rm2[2] > todayISO() ? todayISO() : rm2[2], part: /part/i.test(rm2[1]),
+        who: trim(rm2[3]), said: trim(rm2[4]), next: trim(rm2[5] || "").replace(/^NONE$/i, ""), text: plainTitle(row.block.title),
+        nextOn: false, why: "", choice: "still"});
+      if (!row.said || saved(row, row.day, url, row.said) ||
+        wrong.some(w => w.path === row.path && w.title === ref.title && w.day === row.day && (w.url || null) === (url || null))) continue;
+    } else if (kind === "done") {
       if (!row.block || !OPEN_STATES[row.block.state]) continue;
+      const d = dateIn(rest);
+      row.day = d && d <= todayISO() ? d : todayISO();
+      row.text = plainTitle(row.block.title);
     } else if (kind === "due") {
       row.date = dateIn(rest);
       if (!row.block || !row.date || row.date === dueDate(row.block)) continue;

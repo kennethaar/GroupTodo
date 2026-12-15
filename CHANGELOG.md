@@ -5,6 +5,18 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.262.0 - 2026-12-15
+
+- Weekly review: Catch up with an AI is the first item of Empty your
+  inboxes, and now settles what you wait for. The prompt asks about every
+  waiting-for, also one on a day page, from the day it began. Answers come
+  first, on Still waiting: Got it settles it on the day the answer came, and
+  Wrong message tells the next prompt to skip it. Work you did is
+  marked done on the day you did it, with or without a task. Nothing saved is
+  offered again, the answer still reads after a reload, and an answer with no
+  code says the AI did not get the whole prompt. Apply ticks the item; the
+  short review of the new lines goes back to the step. (#516)
+
 ## 1.261.0 - 2026-12-15
 
 - Vault and sync: a command line, `grouptodo-cli.mjs`, reads and changes a

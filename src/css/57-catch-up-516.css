@@ -1,0 +1,56 @@
+/* Catch up with an AI (#516 follow-up): the item on Empty your inboxes, the dialog and the list of changes. */
+.rcatch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:36px;margin:6px 0 2px;padding:6px 10px;border:1px solid var(--border);border-radius:10px}
+.rcatch input[type=checkbox]{width:auto;flex:none;margin:0}
+.rcatch label{margin:0;font:inherit;font-weight:600;color:inherit;text-transform:none;letter-spacing:0;cursor:pointer}
+.rcatch .plain{flex:1 1 14em;color:var(--fg2);font-size:13px}
+.rcatch.on label{text-decoration:line-through;color:var(--fg2)}
+.rcatch .btn{padding:4px 14px;min-height:32px}
+.cu{padding:14px 20px 18px;font-size:14px;text-align:left}
+.cu-pair{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.cu-group+.cu-group{margin-top:14px}
+.cu h3{font-size:15px;margin:20px 0 8px}
+.cu h3:first-child,.cu .cu-group:first-child h3{margin-top:0}
+.cu h3 .hint{font-weight:400;font-size:12.5px}
+.cu .hint{font-size:12.5px;color:var(--fg2)}
+.cu p.hint{margin:8px 0}
+.cu-bar{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}
+.cu-bar select{width:auto;font-size:13px}
+.cu summary{cursor:pointer;font-size:13px;color:var(--fg2);margin:6px 0}
+.cu textarea{display:block;width:100%;box-sizing:border-box;font-size:13.5px;padding:6px 8px}
+.cu textarea.cu-prompt-text{font-family:var(--mono);font-size:12px}
+.cu .cu-field{display:block;margin:8px 0 4px;font-size:13px;font-weight:600;color:var(--fg2);text-transform:none;letter-spacing:0}
+.cu .cu-field textarea,.cu .cu-field input{margin-top:4px;font-weight:400;color:var(--fg)}
+.cu-list{max-height:62vh;overflow:auto}
+.cu-row{display:flex;gap:12px;align-items:flex-start;padding:7px 0}
+.cu-row.off .cu-main{opacity:.6}
+.cu-main{flex:1;min-width:0}
+.cu-row>select{width:auto;flex:none;font-size:12.5px;padding:2px 4px}
+.cu-row>a{flex:none;white-space:nowrap}
+.cu input[type=checkbox]{width:auto;flex:none;margin:3px 0 0}
+.cu-said{font-size:13.5px;margin:2px 0}
+
+.cu-nextline,.cu-allbox{display:inline-flex;gap:8px;align-items:center;margin:4px 0 0;font:inherit;font-size:13.5px;color:inherit;cursor:pointer;text-transform:none;letter-spacing:0}
+.cu-allbox{margin-left:12px;font-size:12.5px;font-weight:400}
+.cu-seg{display:inline-flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.cu-seg label{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:8px;padding:4px 12px;margin:0;font:inherit;font-size:13px;color:inherit;cursor:pointer;text-transform:none;letter-spacing:0}
+.cu-seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0}
+.cu-seg label.on{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent);font-weight:600}
+.cu-seg label:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.cu input.cu-why{display:block;width:100%;box-sizing:border-box;font-size:13.5px;padding:6px 8px}
+.cu-stuck{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:12.5px;color:var(--warn);flex-wrap:wrap}
+.cu-stuck input{width:auto;flex:1;min-width:140px;font-size:13px;padding:3px 8px}
+@media (max-width:700px){
+  .cu-seg{display:flex}.cu-seg label{flex:1 1 30%;min-height:44px;box-sizing:border-box;padding:4px 6px}
+  .cu-row{flex-wrap:wrap}.cu-row>select{order:2;min-height:44px}.cu-row:has(>select) .cu-main{flex:1 0 100%;order:1}
+  .cu-row>a{order:3;margin-left:auto;min-height:44px;display:flex;align-items:center}
+}
+.cu-main .cu-nextline{display:flex}
+.cu .hint,.cu p{text-align:left}
+.cu-pair .hint{margin:0;line-height:1}
+.cu-main .hint{margin:2px 0 0}
+.cu-words{display:block;margin:0;font:inherit;color:inherit;text-transform:none;letter-spacing:0;cursor:pointer}
+@media (max-width:700px){
+  .cu input[type=checkbox]{width:22px;height:22px;margin:0}
+  .cu-row{padding:10px 0}
+  .rcatch .btn{min-height:44px}
+}

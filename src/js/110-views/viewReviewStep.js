@@ -22,6 +22,7 @@ function viewReviewStep() {
     reviewWhere(step),
     el("h1", {class: "rstep-h", translate: "no", html: renderInline(step.text)}),
     step.note ? el("p", {class: "rwhy"}, step.note) : null,
+    reviewCatchUpItem(step, ticks),
     step.subs.length || !step.doors.length ? reviewSubList(step, ticks) : null,
     ...reviewStepBody(step),
     others.length ? el("p", {class: "rstrip-also"}, "Also: ", ...others.map(id =>
