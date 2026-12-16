@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.268.0 - 2026-12-16
+
+- States and Waiting for: one look in every view. Every screen now uses the
+  same round tick for a task — Journal, pages, boards, chores, search, week
+  view and backlinks — with a quiet word beside the circle only for Doing,
+  Waiting, On hold or a custom stage. Export moves off the heading into ⋯ on
+  Next, Waiting for and Book (matching Projects and Pages). The Timer waits
+  quietly in the sidebar when idle and floats bottom right only while it runs
+  or rings. (#499)
+
 ## 1.267.0 - 2026-12-16
 
 - Waiting for › List: reads like Next. Each row has Next's round tick: a

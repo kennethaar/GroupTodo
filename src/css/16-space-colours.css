@@ -39,7 +39,7 @@
 .t-act{display:flex;gap:2px;opacity:0;flex:none;transition:.12s}
 .task:hover .t-act,.task.sel .t-act{opacity:1}
 .t-lead{display:flex;align-items:flex-start;gap:2px;flex:none}
-.t-chk{display:flex;align-items:center;width:58px}
+.t-chk{display:flex;align-items:center;width:auto}
 .t-chk .tick{margin-top:1px}
 .t-state{padding:2px 0;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.2px;line-height:1;max-width:100%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}

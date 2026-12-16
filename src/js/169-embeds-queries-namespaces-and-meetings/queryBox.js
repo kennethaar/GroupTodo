@@ -28,7 +28,7 @@ function queryBox(path, b, m) {
     if (!r.block) continue;
     const row = el("div", {class: "qrow", title: "Go to this line",
       onclick: e => { if (e.target.closest("[data-link], [data-bref], a[href], .tick")) return; openBlockAt(space, r.path, r.block); }});
-    if (r.block.state) row.append(lineStateButton(space, r.path, r.block));
+    if (r.block.state) { row.append(lineStateButton(space, r.path, r.block)); const sw = stateWord(r.block.state, r.block); if (sw) row.append(sw); }
     if (r.trail.length) row.append(el("span", {class: "qtrail"}, r.trail.map(t => plainTitle(t.title)).filter(Boolean).slice(-2).join(" › ") + " ›"));
     row.append(el("span", {class: "etxt", html: lineHtml(r.block)}));
     list.append(row);

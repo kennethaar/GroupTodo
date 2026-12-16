@@ -41,6 +41,9 @@ function taskRow(a, opts) {
     chips = chips.filter(c => c !== eyebrow);
   }
   else if (ctxShown) title.prepend(ctxShown);
+  // #499 Quiet state word beside the round tick for Doing, Waiting or custom stages
+  // (Waiting for › List already groups by person and puts custom stages on line 2).
+  if (!waitUnder) { const sw = stateWord(a.state, a.block); if (sw) title.prepend(sw); }
   // The Journal's columns already say the area.
   const pills = [!jr && multiSpace() && a.space ? spaceBadge(a.space) : null, ...chips.filter(c => !c.classList.contains("when"))].filter(Boolean);
   const info = chips.filter(c => c.classList.contains("when"));

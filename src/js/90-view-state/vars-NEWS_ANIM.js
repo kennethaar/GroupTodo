@@ -3,6 +3,69 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.268.0#499": `
+    cap | One look in every view
+    say | The round tick everywhere, Export under ⋯, and the Timer only while it runs.
+    # Examples here (Greenhouse, Repot basil seedlings, Patch cedar bench,
+    # Hanna Solheim, glass panes) are used by no other animation.
+    + hd row
+    s hd | width:430px;justify-content:space-between;align-items:center;gap:8px;font-size:12px;flex-wrap:nowrap
+    + ht > hd | Greenhouse
+    s ht | font-weight:700;font-size:13.5px
+    + hseg row > hd
+    s hseg | gap:4px;flex-wrap:nowrap
+    + hm btn > hseg | ⋯
+    + mm card abs gone
+    s mm | right:14px;top:36px;width:140px;padding:4px 8px;font-size:11.5px;z-index:4
+    + m1 row > mm | Export to Excel
+    + cd card
+    s cd | width:430px;font-size:12px;padding:0;margin-top:4px
+    + r1 row > cd
+    s r1 | flex-wrap:nowrap;gap:8px;padding:5px 10px
+    + r1t > r1
+    s r1t | width:13px;height:13px;border-radius:50%;border:1.6px solid var(--accent);flex:none
+    + r1w > r1 | Repot basil seedlings
+    + r2 row > cd
+    s r2 | flex-wrap:nowrap;gap:8px;padding:5px 10px;border-top:1px solid var(--border)
+    + r2t > r2
+    s r2t | width:13px;height:13px;border-radius:50%;border:1.6px solid var(--doing);background:radial-gradient(circle,var(--doing) 38%,transparent 42%);flex:none
+    + r2b > r2 | Doing
+    s r2b | font-size:10px;font-weight:600;color:var(--doing);background:color-mix(in srgb,var(--doing) 14%,transparent);padding:1px 5px;border-radius:4px
+    + r2w > r2 | Patch cedar bench
+    + r3 row > cd
+    s r3 | flex-wrap:nowrap;gap:8px;padding:5px 10px;border-top:1px solid var(--border)
+    + r3t > r3
+    s r3t | width:13px;height:13px;border-radius:50%;border:1.6px dashed var(--wait);flex:none
+    + r3b > r3 | Waiting
+    s r3b | font-size:10px;font-weight:600;color:var(--wait);background:color-mix(in srgb,var(--wait) 15%,transparent);padding:1px 5px;border-radius:4px
+    + r3w > r3 | Hanna Solheim to deliver glass panes
+    + tm card row abs gone
+    s tm | right:14px;bottom:8px;padding:4px 10px;font-size:11.5px;font-weight:600;border-color:var(--accent);gap:6px
+    + tml > tm | 24:59 🔔
+    w 1100
+    o o r1t right
+    w 800
+    o o r1t right | New: the same round tick on every screen
+    w 3200
+    o o r2b+r3b right | Doing and Waiting add a quiet word beside it
+    w 3400
+    o o hm left | Export moves into ⋯ on every view
+    w 2400
+    p hm
+    - o
+    c mm -gone
+    w 1200
+    o o m1 left | One place to export, on computer and phone
+    w 3200
+    - o
+    c mm +gone
+    c tm -gone
+    w 700
+    o o tm left | The Timer waits in the sidebar and floats only while it runs
+    w 3800
+    - o
+    say | Cleaner outlines, calmer headings, clear bottom corner.
+    w 4000`,
   "1.267.0#499": `
     cap | Waiting for reads like Next
     say | The same rows as Next, one card, a header per person.
@@ -78,7 +141,7 @@ const NEWS_ANIM = {
     o o fb left | Search and sort wait behind Filter
     w 3400
     - o
-    say | All, Overdue and Not asked yet stay in sight. Export is the ⤓ beside Paste a reply.
+    say | All, Overdue and Not asked yet stay in sight. Export waits under ⋯.
     w 5000`,
   "1.266.0#494": `
     cap | Add where you are

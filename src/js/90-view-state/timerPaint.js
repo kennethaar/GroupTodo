@@ -4,6 +4,13 @@ function timerPaint(drag) {
   if (!b) return;
   drag ??= b._drag;   // the dial's minutes being set, kept through the ticks
   const left = timerLeft(), dragging = drag != null;
+  // #499 float bottom right only while running or ringing; idle, return to the sidebar.
+  const float = $("#timerFloat"), home = $("#timerHome");
+  const wantFloat = !!float && matchMedia("(min-width:641px)").matches && (left > 0 || !!TIMER_DUE);
+  const hadFocus = document.activeElement === b;
+  if (wantFloat && b.parentElement !== float) float.prepend(b);
+  else if (!wantFloat && home && b.parentElement === float) home.after(b);
+  if (hadFocus && document.activeElement !== b) b.focus();
   const bell = on => on ? " \u{1F514}\uFE0E" : " \u{1F515}\uFE0E";
   // Rung and not yet clicked away: the length it was set to, and the time since.
   const due = !dragging && left <= 0 && TIMER_DUE ? Math.max(0, Date.now() - TIMER_DUE) : -1;

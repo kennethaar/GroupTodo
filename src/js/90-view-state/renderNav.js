@@ -10,8 +10,9 @@ function renderNav() {
   const nav = $("#nav");
   const sync = $("#syncRow");      // held: clearing the nav takes it along (#397); Focus beside it (#323)
   nav.textContent = "";
-  /* #399 on a computer the Timer floats in the bottom right corner; on a
-     phone that corner is the capture button's, so it stays in the drawer. */
+  /* #399 #499 on a computer the Timer floats bottom right only while it runs
+     or rings; idle, it waits quietly in the sidebar. On a phone it stays in
+     the drawer. */
   const float = $("#timerFloat");
   if (float) float.textContent = "";
   const floats = !!float && matchMedia("(min-width:641px)").matches;
@@ -26,7 +27,13 @@ function renderNav() {
     if (it === "sep") { nav.append(el("div", {class: "nav-sep"})); continue; }
     if (it === "grow") { nav.append(el("div", {class: "nav-grow"})); continue; }
     if (it === "pins") { nav.append(...navPins()); continue; }
-    if (it.id === "timer") { if (floats) float.prepend(timerNavItem(it)); else nav.append(timerNavItem(it)); continue; }
+    if (it.id === "timer") {
+      const home = el("span", {id: "timerHome", hidden: ""});
+      nav.append(home);
+      const t = timerNavItem(it);
+      if (floats && (timerLeft() > 0 || TIMER_DUE)) float.prepend(t); else home.after(t);
+      continue;
+    }
     const here = state.view === it.id || (it.id === "projects" && state.view === "review" && !reviewShown);
     if (it.when && !here && !it.when()) continue;
     // #503 the review is always in the sidebar, so only it carries the mark.

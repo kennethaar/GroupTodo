@@ -24,10 +24,9 @@ function viewBook() {
     // Its settings are on its own page (#420): Edit shows them under the name.
     el("button", {class: "textbtn bookedit", title: "Name, goal, stages and chapters", "aria-expanded": String(!!state.bookEdit),
       onclick: () => { state.bookEdit = !state.bookEdit; render(); }}, "Edit"),
-    rows.length ? el("button", {class: "textbtn bookexport", title: "The whole book as one markdown file", onclick: exportBook}, "Export") : null,
     darlings().length ? el("button", {class: "textbtn bookdarlings", title: "What you cut, kept to put back", onclick: () => openPutBack(DARLINGS_PATH)},
       "Darlings " + darlings().length) : null,
-    viewSeg("book")));
+    viewSeg("book", rows.length ? [["Export book", exportBook]] : [])));
   if (info.subtitle) c.append(el("div", {class: "booksub"}, info.subtitle));
   if (info.synopsis) c.append(el("p", {class: "booksyn"}, info.synopsis));
   if (state.bookEdit) c.append(bookSettingsSection());

@@ -10868,7 +10868,7 @@ var GTD_TEST = (() => {
       setEmailOf(whoAmI(), V.space, mail);
     }
   });
-  test("#372 #499 Waiting for › List: Paste a reply and ⤓ Export in the heading, All/Overdue as one choice, one column, Unassigned with a count, and how long each has waited", async () => {
+  test("#372 #499 Waiting for › List: Paste a reply in the heading, Export under ⋯, All/Overdue as one choice, one column, Unassigned with a count, and how long each has waited", async () => {
     const path = scratchProject("wait 372", [["WAIT", "Quote from [[p/Testwait Lund]]"], ["WAIT", "The signed permit 372"]]);
     const [quote, permit] = getPage(path).blocks;
     setDue(permit, shiftISO(todayISO(), -3));
@@ -10883,7 +10883,9 @@ var GTD_TEST = (() => {
       await settle();
       ok(!c().querySelector(".wrap").classList.contains("lwide"), "one row per task, one column");
       const head = [...c().querySelectorAll(".vhead-r button")].map(b => trim(b.textContent));
-      ok(head.includes("Paste a reply") && c().querySelector(".vhead .csvbtn[aria-label=Export]"), "the heading: " + head);
+      ok(head.includes("Paste a reply"), "Paste a reply in the heading: " + head);
+      ok(!c().querySelector(".vhead .csvbtn"), "no bare export arrow in the heading");
+      ok([...c().querySelectorAll(".vhead .vmore .vmenu button")].some(b => /Export/.test(b.textContent)), "Export sits under ⋯");
       ok(![...c().querySelectorAll(".fbar button")].some(b => /^(Import a reply|As text|Paste a reply)$/.test(trim(b.textContent))),
         "the reply and export actions left the filter row");
       eq(segs().slice(0, 2).map(b => b.firstChild.textContent), ["All", "Overdue"]);
@@ -10951,6 +10953,61 @@ var GTD_TEST = (() => {
       WAIT_FILTERS_OPEN = false;
       PREF.set("waiting.show", was);
       go("waiting", {sub: "list", waitWho: null});
+    }
+  });
+  test("#499 One look in every view: round tick everywhere, quiet word only for Doing/Waiting/stages, Export under ⋯", async () => {
+    const day = T();
+    const path = scratchProject("look 499", [
+      ["TODO", "Plain task 499 [[c/phone]]"],
+      ["DOING", "Active task 499 [[c/phone]]"],
+      ["WAIT", "Waiting task 499 [[p/Nora]]"],
+      ["DONE", "Finished task 499"],
+    ]);
+    const cs = n => getComputedStyle(n);
+    try {
+      // Outline (project page): round ticks, no .t-state, quiet .stword only for Doing and Waiting.
+      openPage(path); await settle();
+      const blkOf = w => [...content().querySelectorAll(".blk")].find(b => b.textContent.includes(w));
+      const todoB = blkOf("Plain task 499"), doingB = blkOf("Active task 499"),
+        waitB = blkOf("Waiting task 499"), doneB = blkOf("Finished task 499");
+      for (const b of [todoB, doingB, waitB, doneB]) {
+        const tk = b.querySelector(":scope > .line > .tick");
+        eq(cs(tk).borderRadius, "50%", "round tick in outline");
+        ok(!tk.querySelector(".t-state") || cs(tk.querySelector(".t-state")).display === "none", "no state box word");
+      }
+      ok(!todoB.querySelector(":scope > .line > .stword"), "no word on plain To do");
+      ok(!doneB.querySelector(":scope > .line > .stword"), "no word on Done");
+      eq(doingB.querySelector(":scope > .line > .stword")?.textContent, "Doing");
+      eq(waitB.querySelector(":scope > .line > .stword")?.textContent, "Waiting");
+      eq(cs(waitB.querySelector(":scope > .line > .tick")).borderTopStyle, "dashed", "dashed ring on Waiting");
+
+      // Next › Board: round ticks, quiet word on Doing, Export under ⋯ (no bare csvbtn).
+      go("next", {sub: "board"}); await settle();
+      ok(!content().querySelector(".vhead .csvbtn"), "no bare export arrow on Next");
+      ok([...content().querySelectorAll(".vhead .vmore .vmenu button")].some(b => /Export/.test(b.textContent)), "Next Export under ⋯");
+      const cardOf = w => [...content().querySelectorAll(".bcard")].find(x => x.textContent.includes(w));
+      const todoC = cardOf("Plain task 499"), doingC = cardOf("Active task 499");
+      ok(todoC && doingC, "board cards present");
+      eq(cs(todoC.querySelector(".tick")).borderRadius, "50%", "round tick on board card");
+      ok(!todoC.querySelector(".stword"), "no word on board To do");
+      eq(doingC.querySelector(".stword")?.textContent, "Doing");
+
+      // Search: round ticks, quiet word on Waiting, no word on To do.
+      go("search", {query: "task 499", searchDraft: "task 499", searchFilter: "all"}); await settle();
+      const rowOf = w => [...content().querySelectorAll(".dash-item")].find(x => x.textContent.includes(w));
+      eq(cs(rowOf("Plain task 499").querySelector(".tick")).borderRadius, "50%", "round tick in Search");
+      ok(!rowOf("Plain task 499").querySelector(".stword"), "no word on Search To do");
+      eq(rowOf("Waiting task 499").querySelector(".stword")?.textContent, "Waiting");
+
+      // Journal › Week: round tick.
+      const wkTask = getPage(path).blocks[0];
+      setDue(wkTask, day); touch(path); clearMemo();
+      go("today", {todayDay: day, sub: "week"}); await settle();
+      const wtk = content().querySelector(".wkgrid .tick");
+      ok(wtk, "week view has a tick");
+      eq(cs(wtk).borderRadius, "50%", "round tick in Week view");
+    } finally {
+      go("today", {sub: "day"});
     }
   });
   test("#372 Ask note: To with Edit, language in the heading, the subject apart, the tracking ID kept out of the message, and your edits go to the task when ticked", async () => {
@@ -12201,32 +12258,43 @@ var GTD_TEST = (() => {
       }
     } finally { go("today", {todayDay: null}); await settle(); }
   });
-  test("#399 on a computer the Timer floats in the bottom right corner; on a phone it stays in the sidebar", async () => {
+  test("#399 #499 on a computer the Timer waits in the sidebar when idle and floats bottom right only while running or ringing; on a phone it stays in the sidebar", async () => {
     const mm = window.matchMedia;
     try {
+      timerStop(); timerAck();
       go("today"); renderNav(); await settle();
       const t = document.querySelector(".nav-item.timer");
       ok(t, "no Timer");
-      ok(!$("#nav").contains(t), "the Timer is still in the sidebar");
       eq(document.querySelectorAll(".nav-item.timer").length, 1, "one Timer");
-      // #323 Help may sit under the Timer: the floating group holds the corner.
+      ok($("#nav").contains(t), "idle Timer waits quietly in the sidebar");
+      ok(!$("#timerFloat .nav-item.timer"), "idle Timer does not float over content");
+      eq($("#nav").lastElementChild.querySelector(".lbl")?.textContent, "Settings", "Settings stays last in the sidebar");
+      // Starting it pops it into #timerFloat, bottom right, keeping it usable by Enter.
+      t.focus();
+      t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      ok(timerLeft() > 0, "Enter starts the Timer");
       const box = t.closest("#timerFloat");
-      ok(box, "the Timer is not in the floating group");
-      eq(getComputedStyle(box).position, "fixed", "it does not float");
+      ok(box, "running Timer floats in #timerFloat");
+      eq(getComputedStyle(box).position, "fixed", "floating Timer is fixed");
       const r = box.getBoundingClientRect();
-      ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 40, "not in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));
-      eq($("#nav").lastElementChild.querySelector(".lbl")?.textContent, "Settings", "Settings is not last in the sidebar");
-      // It still works where it floats: Enter starts it and stops it.
+      ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 40, "in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));
+      // Stopping returns it to the sidebar.
       t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-      ok(timerLeft() > 0, "Enter does not start the floating Timer");
-      t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-      ok(!(timerLeft() > 0), "Enter does not stop it");
-      // On a phone the corner is the capture button's: the Timer stays in the drawer.
+      ok(!(timerLeft() > 0), "Enter stops it");
+      ok($("#nav").contains(t), "stopped Timer returns to the sidebar");
+      ok(!$("#timerFloat .nav-item.timer"), "stopped Timer leaves the corner");
+      // Ringing / overdue stays floating until dismissed.
+      TIMER_LEN = 60000; TIMER_DUE = Date.now() - 5000; timerPaint();
+      ok($("#timerFloat").contains(t), "ringing / overdue Timer floats");
+      timerAck();
+      ok($("#nav").contains(t), "dismissed Timer returns to the sidebar");
+      // On a phone the corner is the capture button's: even while running, Timer stays in the drawer.
       window.matchMedia = q => /min-width:\s*641px/.test(q) ? {matches: false, addEventListener() {}, removeEventListener() {}} : mm.call(window, q);
+      timerStart(5, false);
       renderNav();
-      ok($("#nav").contains(document.querySelector(".nav-item.timer")), "on a phone the Timer leaves the sidebar");
-      ok(!$("#timerFloat .nav-item.timer"), "and floats as well");   // #421 Help may wait there for Focus
-    } finally { window.matchMedia = mm; timerStop?.(); renderNav(); }
+      ok($("#nav").contains(document.querySelector(".nav-item.timer")), "on a phone the Timer stays in the sidebar");
+      ok(!$("#timerFloat .nav-item.timer"), "and does not float on a phone");
+    } finally { window.matchMedia = mm; timerStop?.(); timerAck?.(); renderNav(); }
   });
   test("#421 Help is always in sight, in Focus and on a phone too", async () => {
     // In sight: laid out and not hidden (#446 keeps the Journal's bar laid out, unseen).
@@ -14374,15 +14442,17 @@ var GTD_TEST = (() => {
   /* ============================================================
      Next on a phone (#224)
      ============================================================ */
-  test("#224 on a phone Next's heading is one row: Next, Filter ▾, List ▾", async () => {
+  test("#224 #499 on a phone Next's heading is one row: Next, Filter ▾, List ▾, ⋯ (with Export inside)", async () => {
     go("next", {sub: "list"});
     await settle();
     ok(!content().querySelector(".vhead .sub"), "no line beside the title");
-    ok(content().querySelector(".vhead .csvbtn"), "a wide screen keeps ⤓ in the heading");
+    ok(!content().querySelector(".vhead .csvbtn"), "no bare ⤓ in the heading");
+    ok([...content().querySelectorAll(".vhead .vmore .vmenu button")].some(b => /Export/.test(b.textContent)), "Export waits under ⋯");
     const {f, d} = await phoneJournal();
     try {
       const h = d.querySelector(".vhead h1").getBoundingClientRect(), sw = d.querySelector(".vhead .vsel").getBoundingClientRect();
-      eq(getComputedStyle(d.querySelector(".vhead .csvbtn")).display, "none", "no ⤓ in the heading on a phone");
+      ok(!d.querySelector(".vhead .csvbtn"), "no bare ⤓ on a phone either");
+      ok(d.querySelector(".vhead .vmore"), "⋯ stays reachable on a phone");
       ok(sw.width > 0 && sw.top < h.bottom && sw.bottom > h.top, "List ▾ is on the title's row, look-alikes or not");
       const fb = d.querySelector(".vhead .nfiltbtn").getBoundingClientRect();
       ok(Math.abs(fb.top + fb.height / 2 - (sw.top + sw.height / 2)) < 6, "Filter ▾ and List ▾ share one line");
@@ -14574,32 +14644,21 @@ var GTD_TEST = (() => {
       }
     } finally { V.backend = backend; PREF.set("sync.carried", said); PREF.set(key, imp); }
   });
-  test("#224 on a phone ⤓ is in the area menu, and saves what the view shows", async () => {
-    go("next", {sub: "list"});
-    await settle();
-    const csv = content().querySelector(".vhead .csvbtn");
-    const was = Object.getOwnPropertyDescriptor(PHONE, "matches"), click = csv.click;
-    let clicked = 0;
+  test("#224 #499 Export sits under ⋯ in Next, Waiting for and Projects, and never adds a separate ⤓ to the area menu", async () => {
+    for (const [v, sub] of [["next", "list"], ["waiting", "list"], ["projects", "list"]]) {
+      go(v, {sub}); await settle();
+      ok(!content().querySelector(".vhead .csvbtn"), v + " has no bare export button");
+      ok([...content().querySelectorAll(".vhead .vmore .vmenu button")].some(b => /Export/.test(b.textContent)), v + " has Export under ⋯");
+    }
+    const was = Object.getOwnPropertyDescriptor(PHONE, "matches");
     Object.defineProperty(PHONE, "matches", {value: true, configurable: true});
-    csv.click = () => clicked++;
     try {
+      go("next", {sub: "list"}); await settle();
       openSpacesMenu();
-      const row = $("#spop .spcsv");
-      ok(row, "a ⤓ row in the area menu");
-      has(row.textContent, "Export to Excel");
-      row.click();
-      eq(clicked, 1, "the row runs the view's own ⤓");
-      ok($("#spop").hidden, "and closes the menu");
-      Object.defineProperty(PHONE, "matches", {value: false, configurable: true});
-      openSpacesMenu();
-      ok(!$("#spop .spcsv"), "not in the menu where the heading has ⤓");
-      go("today"); await settle();
-      Object.defineProperty(PHONE, "matches", {value: true, configurable: true});
-      openSpacesMenu();
-      ok(!$("#spop .spcsv"), "a view with no ⤓ adds no row");
+      ok(!$("#spop .spcsv"), "the area menu no longer carries a separate ⤓ row");
     } finally {
       delete PHONE.matches; if (was) Object.defineProperty(PHONE, "matches", was);
-      csv.click = click; closeSpacesMenu();
+      closeSpacesMenu();
     }
   });
 

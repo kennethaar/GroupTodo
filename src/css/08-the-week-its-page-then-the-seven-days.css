@@ -29,10 +29,10 @@
 /* The context pill takes the first line of a narrow day, so the words get two more. */
 .wkgrid .wktext{-webkit-line-clamp:3}
 .wkgrid .t-chk{width:auto;padding-top:2px}
-.wkgrid .tick{width:15px;height:15px;padding:0;margin:0;background:none;box-shadow:inset 0 0 0 1.5px currentColor;font-size:11px;font-weight:700}
-.wkgrid .tick .t-state{display:none}
-.wkgrid .tick[data-state="DOING"],.wkgrid .tick[data-state="WAIT"]{background:color-mix(in srgb,currentColor 30%,transparent)}
-.wkgrid .tick[data-state="DONE"]::after{content:"✓"}
+.wkgrid .tick{width:15px;height:15px;padding:0;margin:0;border-radius:50%;background:none;box-shadow:inset 0 0 0 1.5px currentColor;font-size:11px;font-weight:700}
+.wkgrid .tick[data-state="WAIT"]{box-shadow:none;border:1.5px dashed currentColor}
+.wkgrid .tick[data-state="DOING"]::after{width:6px;height:6px}
+.wkgrid .tick[data-state="DONE"]::after{content:"✓";font-size:10px}
 .wkseg{display:flex;width:max-content;max-width:100%;margin:0 0 14px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg2)}
 .wkseg button{padding:6px 14px;font-size:13px;color:var(--fg3);white-space:nowrap}
 .wkseg button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}

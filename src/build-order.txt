@@ -1723,6 +1723,7 @@ js/145-horizons-view/reportEarned.js
 js/145-horizons-view/openReportWalkthrough.js
 js/145-horizons-view/openNudgeExplainer.js
 js/145-horizons-view/tickParts.js
+js/145-horizons-view/stateWord.js
 js/145-horizons-view/stateChip.js
 js/145-horizons-view/chipMenu.js
 js/145-horizons-view/replaceContextLink.js

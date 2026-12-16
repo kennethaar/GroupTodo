@@ -12,6 +12,7 @@ function backlinkSubtree(block, path, hideDone) {
   node.append(el("div", {class: "bl-line" + (gap ? " blank" : "") + (kind ? " " + kind : "")},
     el("span", {class: "bl-bullet", "aria-hidden": "true"}),
     path && block?.id && block.state ? backlinkTick(path, block) : stateChip(block?.state, block),
+    block?.state ? stateWord(block.state, block) : null,
     el("div", {class: "bl-txt", translate: "no", html: renderInline(bujoText(block?.title))})));
   for (const body of block?.body || [])
     node.append(el("div", {class: "bl-body", translate: "no", html: renderInline(body)}));

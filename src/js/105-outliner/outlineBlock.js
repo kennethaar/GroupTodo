@@ -41,6 +41,8 @@ function outlineBlock(path, page, b, opts = {}) {
       keepFocus(idSel(".blk", b.id, ".tick"), stateBtn);
       tapTaskState(path, b);
     }, () => lineStateMenu(path, b, node.dataset.space, true)));
+    const sw = stateWord(b.state, b);
+    if (sw) line.append(sw);
   }
 
   /* Off the slides (#467): a closed eye says so where the "_ " would be, named

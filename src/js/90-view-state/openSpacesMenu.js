@@ -7,10 +7,6 @@ function openSpacesMenu() {
     onclick: () => { closeSpacesMenu(); sendFromPhone(); }},
     "\u21E7 Send the vault file",
     el("small", {}, unsentEdits() ? "You have changes the vault file has not carried yet" : "Everything is sent")));
-  // On a phone the view's ⤓ waits here too, so its heading is the title and List ▾.
-  const csv = PHONE.matches && $("#content .vhead .csvbtn");
-  if (csv) box.append(el("button", {class: "spsend spcsv", onclick: () => { closeSpacesMenu(); csv.click(); }},
-    "\u2913 " + csv.getAttribute("aria-label"), el("small", {}, "A CSV file, which Excel opens")));
   box.append(el("h4", {}, "Show these areas"));
   for (const sp of Spaces.list) {
     const on = shown.has(sp.name), color = spaceColor(sp.name);

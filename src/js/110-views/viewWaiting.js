@@ -8,13 +8,11 @@ function viewWaiting() {
   /* Bringing a reply in and taking the list out are the page's own actions,
      so they sit by its name (#372). Export is the list as text to copy, with
      the spreadsheet one click on. */
-  /* #499 the heading as Next's: Export is a ⤓ as there, and the subtitle
+  /* #499 Export sits under ⋯ (as on Next, Projects and Pages), and the subtitle
      says what the page is for only while there is nothing on it to say so. */
   c.append(vhead("Waiting for", waitingRows().concat(mentionRows()).length ? null : "What you handed over and are owed back",
     el("button", {class: "btn ghost sm", onclick: () => importUpdatePasted()}, "Paste a reply"),
-    el("button", {class: "iconbtn csvbtn", title: "Export: the list as text to copy, or as a spreadsheet", "aria-label": "Export",
-      onclick: () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))}, "\u2913"),
-    waitAddRow(), viewSeg("waiting")));
+    waitAddRow(), viewSeg("waiting", [["Export\u2026", () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))]])));
   const due = stakeholdersDue();
   if (due.length) c.append(stakeDueCard(due));
   const all = waitingRows().concat(mentionRows());

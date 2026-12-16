@@ -6,7 +6,7 @@ function viewNext() {
   c.append(vhead("Next", null,
     twins ? el("button", {class: "textbtn twinbtn", title: "Next actions with the same or nearly the same words",
       onclick: () => openNextTwins()}, svgIcon(ICON_WARN), " " + twins + " look alike") : null,
-    csvBtn(() => sub === "calendar" ? all : acts, "next"), viewSeg("next")));
+    viewSeg("next", [["Export to Excel", () => exportTasksCsv(sub === "calendar" ? all : acts, "next")]])));
   const all = nextActions();
   if (sub === "calendar") { c.append(viewCalendar()); return c; }
 

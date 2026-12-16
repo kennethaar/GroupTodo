@@ -57,22 +57,29 @@
 .chk[data-state="CANCELLED"]{background:var(--cancel);border-color:var(--cancel);color:#fff}
 .chk[data-state="WAIT"]{border-color:var(--wait);color:var(--wait)}
 .chk[data-state="DOING"]{border-color:var(--doing);color:var(--doing)}
-/* The same state in a line of text: a square in the state's colour with its
-   word inside, no taller than the words, so a task's line is as high as a
-   note's. Always a word, to do included, since a task type's stages are told
-   apart by it. The same width whatever it says, so the words of the lines
-   at one depth start in one place. */
-.tick{display:inline-flex;align-items:center;justify-content:center;flex:none;width:58px;height:17px;padding:0 3px;margin-top:2px;
-  border:0;border-radius:4px;background:rgba(106,163,255,.16);color:var(--todo);font:inherit;line-height:1;cursor:pointer;
+/* #499 One look for a task in every view: a round tick everywhere, with a
+   quiet state word (.stword) only for Doing, Waiting, On hold or a custom
+   task-type stage. Plain To do, Done and Cancelled stay symbols only. */
+.tick{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;padding:0;margin-top:1px;
+  border:0;border-radius:50%;background:none;box-shadow:inset 0 0 0 1.8px currentColor;color:var(--todo);font:inherit;line-height:1;cursor:pointer;
   -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.tick[data-state="DOING"]{background:rgba(199,146,234,.16);color:var(--doing)}
-.tick[data-state="WAIT"]{background:rgba(224,176,80,.16);color:var(--wait)}
-.tick[data-state="DONE"]{background:rgba(79,191,123,.14);color:var(--done)}
-.tick[data-state="CANCELLED"]{background:var(--bg4);color:var(--cancel)}
+.tick[data-state="DOING"]{color:var(--doing)}
+.tick[data-state="DOING"]::after{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.tick[data-state="WAIT"]{color:var(--wait);box-shadow:none;border:1.8px dashed currentColor}
+.tick[data-state="DONE"]{color:var(--done)}
+.tick[data-state="DONE"]::after{content:"\2713";font-size:12px;font-weight:700;line-height:1}
+.tick[data-state="CANCELLED"]{color:var(--cancel)}
+.tick[data-state="CANCELLED"]::after{content:"\00D7";font-size:13px;font-weight:700;line-height:1}
 span.tick{cursor:inherit}
-button.tick:hover{box-shadow:inset 0 0 0 1px currentColor}
-.tick .t-state{padding:0;color:inherit}
-.tick:focus-visible{outline:1.5px solid var(--accent);outline-offset:1px}
+button.tick:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.tick .t-state{display:none;padding:0;color:inherit}
+.tick:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px}
+/* Quiet inline word beside a round tick for Doing, Waiting, On hold or custom stages (#499). */
+.stword{display:inline-block;flex:none;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap}
+.stword.doing{color:var(--doing);background:color-mix(in srgb,var(--doing) 13%,transparent)}
+.stword.wait,.stword.stage{color:var(--wait);background:color-mix(in srgb,var(--wait) 14%,transparent)}
+.stword.hold{color:var(--fg2);background:var(--bg3)}
+.t-title>.stword,.bcard-title>.stword{margin-right:6px;vertical-align:1px}
 .t-body{flex:1;min-width:0}
 .t-title{font-size:14px;word-wrap:break-word;overflow-wrap:anywhere}
 .task[data-state="DONE"] .t-title,.task[data-state="CANCELLED"] .t-title{color:var(--fg3);text-decoration:line-through}

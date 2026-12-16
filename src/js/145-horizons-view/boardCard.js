@@ -1,5 +1,7 @@
 function boardCard(a) {
   const title = el("div", {class: "bcard-title", html: estHtml(a.title) + renderInline(titleForRow(a.title))});
+  const sw = stateWord(a.state, a.block, {hideWait: state.view === "waiting"});
+  if (sw) title.prepend(sw);
   const who = a.assignee ? el("span", {class: "chip who", tabindex: "0", role: "button",
     title: firstNameOf(a.assignee) + " has it - open the task or ask for an update",
     onclick: e => { e.stopPropagation(); openWhoMenu({name: a.assignee, path: a.path, block: a.block, space: a.space}, e.currentTarget); },

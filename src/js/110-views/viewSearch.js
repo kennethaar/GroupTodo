@@ -69,6 +69,7 @@ function viewSearch() {
       onclick: () => h.block ? inSpace(h.space, () => openTaskDetail(h.path, h.block, h.space))
                              : openPageIn(h.space, h.path)},
       h.block ? stateChip(h.block.state, h.block) : null,
+      h.block ? stateWord(h.block.state, h.block) : null,
       searchMark(el("span", {translate: "no", html: renderInline(label)}), h.found),
       multiSpace() && h.space ? spaceBadge(h.space) : null,
       h.archived ? el("span", {class: "chip"}, "archived") : null,
