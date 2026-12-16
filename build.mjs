@@ -70,7 +70,7 @@ function starfield() {
   window.starfieldPlay = (projects, o) => {
     if (phase !== "idle") return;
     PROJECTS = projects; IMGS = null; onEnd = o.onEnd || (() => {}); soundOn = o.sound !== false;
-    $(".smsg h2").textContent = o.title; $(".smsg p").textContent = o.sub; $("#sf-fsub").textContent = o.sub;
+    $(".smsg h2").textContent = o.title; $(".smsg p").textContent = o.sub; $("#sf-fsub").textContent = o.rest || o.sub;
     start(false);
   };
 })();`);

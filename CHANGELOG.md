@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.273.0 - 2026-12-17
+
+- Weekly review › Finish: the starfield after Mark the review done is now a
+  short, quiet look up at your higher horizons. The cards are your areas of
+  focus, goals, vision and purpose, with a question where nothing is written
+  yet. Every second star asks a question, twelve stars end it, cards are
+  easier to hit, and the arrow keys steer. It ends with: there is always more
+  to do than there is time, so the question is whether you are doing the
+  right things.
+
 ## 1.272.2 - 2026-12-17
 
 - Settings: picking a part in the index stops with that part at the top, lit

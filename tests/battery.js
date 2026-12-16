@@ -16335,10 +16335,15 @@ var GTD_TEST = (() => {
         };
         try {
           PREF.set("review.celebrate", "on");
-          window.starfieldPlay = (cards, o) => { shown = o; };
+          let flown = [];
+          window.starfieldPlay = (cards, o) => { shown = o; flown = cards; };
           // Finished, it stays, and nothing says it goes.
           await markDone();
           ok(shown && !/leaves the sidebar/.test(shown.sub), "no note when it stays: " + shown?.sub);
+          // #508 the starfield looks up to the higher horizons, not at the projects.
+          ok(flown.length && flown.every(c => ["Area of focus", "Goal", "Vision", "Purpose"].includes(c[0])),
+            "#508 the starfield is not made of horizons: " + flown.slice(0, 3).map(c => c[0]).join(", "));
+          ok(!flown.some(c => projectsInVisible("1").some(r => pageTitle(r.path) === c[1])), "#508 a project flies in the starfield");
           ok(item() && !say(), "no bubble when it stays");
         } finally {
           setSetting("last_review", lastWas); PREF.set("review.celebrate", cel); window.starfieldPlay = play;

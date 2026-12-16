@@ -121,7 +121,7 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
 .crawlwrap.on{opacity:1}
 .crawl{position:absolute;left:50%;top:100%;width:min(660px,86vw);transform-origin:50% 0;transform:translateX(-50%) rotateX(25deg) translateY(0);
   color:var(--crawl);text-align:center;font-weight:700}
-.crawl.go{animation:crawl 22s linear forwards}
+.crawl.go{animation:crawl 16s linear forwards}
 @keyframes crawl{to{transform:translateX(-50%) rotateX(25deg) translateY(var(--dist,-2000px))}}
 .crawl .ep{font-size:clamp(18px,2.6vw,28px);letter-spacing:.14em}
 .crawl h3{margin:.25em 0 1.1em;font-size:clamp(30px,5vw,58px);letter-spacing:.08em;line-height:1.05}
@@ -136,9 +136,9 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
 .score.hint{color:var(--space-fg2);opacity:.85}
 .sleft{display:flex;flex-direction:column;gap:3px;min-width:0}
 .level{font-size:12px;color:var(--space-fg2);letter-spacing:.04em;opacity:.8}
-/* "Pads unlocked!": in the middle of the sky */
+/* A question to think about, in the middle of the sky */
 .unlock{position:absolute;left:0;right:0;top:50%;text-align:center;pointer-events:none;opacity:0;transform:translateY(calc(-50% + 6px));
-  transition:opacity .8s ease,transform .8s ease;font-size:clamp(18px,2.4vw,24px);letter-spacing:.24em;text-transform:uppercase;color:var(--star);
+  transition:opacity 1.2s ease,transform 1.2s ease;font-size:clamp(20px,3vw,30px);font-weight:300;letter-spacing:.02em;line-height:1.35;text-wrap:balance;color:var(--space-fg);text-shadow:0 0 18px #000,0 0 6px #000;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .unlock.on{opacity:1;transform:translateY(-50%)}
 .sexit{pointer-events:auto;font-size:12.5px;color:var(--space-fg2);border:1px solid #3a3a37;border-radius:99px;padding:5px 12px;background:rgba(0,0,0,.5)}
@@ -167,7 +167,7 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
 </style>
 
 <div class="mockbar">
-  <span><b>Mockup</b> for a GroupToDo feature request, on the Weekly review from 1.36.0. Press the blue button. <b>Easter egg:</b> click a card to turn it into a shining star. Steer with W A S D or the arrow keys.</span>
+  <span><b>Mockup</b> for a GroupToDo feature request, on the Weekly review from 1.36.0. Press the blue button. <b>Easter egg:</b> click a card to turn it into a shining star. Steer with the arrow keys.</span>
   <span class="mbtns"><button class="textbtn" id="sound" type="button" aria-pressed="true">Sound: on</button><button class="textbtn" id="replay" type="button" hidden>Play it again</button></span>
 </div>
 
@@ -217,10 +217,10 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
 </main>
 
 <div class="space" id="space" hidden>
-  <canvas id="sky" tabindex="-1" aria-label="Starfield made of your project cards. Click a card to turn it into a star."></canvas>
-  <div class="smsg"><h2>Weekly review done</h2><p>12 projects reviewed · next review Sunday 8 November</p></div>
-  <div class="sfinal" id="sfinal">A short time ago, in a weekly review not so far away....</div>
-  <div class="crawlwrap" id="crawlwrap"><div class="crawl" id="crawl"><div class="ep">EPISODE L</div><h3>A NEW WEEK</h3><p id="crawltext"></p></div></div>
+  <canvas id="sky" tabindex="-1" aria-label="Starfield made of your areas of focus, goals, vision and purpose. Click a card to turn it into a star."></canvas>
+  <div class="smsg"><h2>Congratulations. Your weekly review is done.</h2><p>Now lean back and let me guide you through your higher horizons. Next review Sunday 8 November.</p></div>
+  <div class="sfinal" id="sfinal">There is always more to do than there is time.</div>
+  <div class="crawlwrap" id="crawlwrap"><div class="crawl" id="crawl"><div class="ep">THE WEEK AHEAD</div><h3>THE RIGHT THINGS</h3><p id="crawltext"></p></div></div>
   <div class="unlock" id="unlock" aria-live="polite"></div>
   <div class="sbar"><div class="sleft"><span class="score" id="score"></span><span class="level" id="level"></span></div><button class="sexit" id="exit" type="button">Back to the review <kbd>Esc</kbd></button></div>
 </div>
@@ -240,19 +240,14 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
 <script>
 (() => {
   const PROJECTS = [
-    ["Home", "Plan the move", "Book a van for the 14th"],
-    ["Home", "Kitchen refit", "Get a quote from the carpenter"],
-    ["Work", "Website launch", "Send copy to the designer"],
-    ["Work", "Q1 budget", "Ask finance for last year's figures"],
-    ["Work", "Onboard the new hire", "Order a laptop"],
-    ["Home", "Garden shed", "Measure the corner by the fence"],
-    ["Business", "Newsletter #12", "Draft the opening paragraph"],
-    ["Business", "Conference talk", "Outline the three main points"],
-    ["Admin", "Tax return 2026", "Find the pension statement"],
-    ["Work", "Team offsite", "Shortlist three venues"],
-    ["Home", "Bike service", "Call the bike shop"],
-    ["Family", "Photo book", "Pick 40 photos from the summer"],
-  ];
+    ["Area of focus", "Health", "Goal: run 10 km by the summer"],
+    ["Area of focus", "Family", "Is this getting the time it deserves?"],
+    ["Area of focus", "Money", "What would good look like here in a year?"],
+    ["Goal", "Run 10 km by the summer", "In Health"],
+    ["Goal", "Learn to sail", "What would reaching it change?"],
+    ["Vision", "A calm home with room for friends", "Where you are heading"],
+    ["Purpose", "Leave things better than I found them", "Why you do any of it"],
+  ];;
   const $ = s => document.querySelector(s);
   const cardsEl = $("#cards");
   for (const [area, t, na] of PROJECTS) {
@@ -305,8 +300,7 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
     c.fillStyle = INK.fg; c.font = "650 14.5px " + SANS;
     for (const l of wrap(c, title, CARD_W - 24, 2)) { y += 19; c.fillText(l, 12, y); }
     c.fillStyle = INK.fg2; c.font = "12px " + SANS;
-    for (const l of wrap(c, "next: " + na, CARD_W - 24, 2)) { y += 16; if (y < CARD_H - 22) c.fillText(l, 12, y); }
-    c.fillStyle = INK.ok; c.font = "600 11px " + SANS; c.textAlign = "right"; c.fillText("✓ reviewed", CARD_W - 12, CARD_H - 11);
+    for (const l of wrap(c, na, CARD_W - 24, 3)) { y += 16; if (y < CARD_H - 8) c.fillText(l, 12, y); }
     return cv;
   }
   let IMGS = null;
@@ -442,42 +436,51 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
     cards = Array.from({length: COUNT}, () => { const c = {}; spawn(c, .3 + Math.random() * 2.9); return c; });
   }
 
-  /* Clicking inside a card's outline turns it into a star. Far-off specks
-     get a 10 px target so they can be hit at all. */
+  /* Clicking on or near a card turns it into a star. Every card has a
+     margin round it, and far-off specks a 28 px target, so a star is easy
+     to catch; of several, the one nearest the pointer. */
   function cardAt(px, py) {
     // The sky is drawn banked while you turn, so turn the click back first.
     const ca = Math.cos(bankNow), sa = Math.sin(bankNow), dx = px - CX, dy = py - CY;
     px = CX + dx * ca - dy * sa; py = CY + dx * sa + dy * ca;
-    let best = null;
+    let best = null, bestD = Infinity;
     for (const c of cards) {
       if (c.star || c.z >= FAR) continue;
       const w = CW / c.z, h = CH / c.z, sx = CX + c.x / c.z, sy = CY + c.y / c.z;
-      if (Math.abs(px - sx) <= Math.max(w / 2 + 2, 10) && Math.abs(py - sy) <= Math.max(h / 2 + 2, 10) && (!best || c.z < best.z)) best = c;
+      const dx = Math.abs(px - sx) - w / 2, dy = Math.abs(py - sy) - h / 2;
+      if (dx > Math.max(14, 28 - w / 2) || dy > Math.max(14, 28 - h / 2)) continue;
+      const d = Math.max(dx, 0) + Math.max(dy, 0) + c.z;   // inside a near card beats a speck beside it
+      if (d < bestD) { best = c; bestD = d; }
     }
     return best;
   }
-  /* The levels: each one brings in a part of the music. */
+  /* A guided look at the higher horizons: each star brings in a part of the
+     music, every second one a question to think about, and the twelfth ends it. */
+  const LAST = 12;
   const LEVELS = [
-    {at: 5, name: "Pads"}, {at: 10, name: "Congas"}, {at: 20, name: "Beat"}, {at: 30, name: "Voice"},
-    {at: 40, name: "Bass"}, {at: 45, name: "Second voice"}, {at: 50, name: "The finale"},
+    {at: 2, ask: "Pick one area of your life. Picture it a year from now."},
+    {at: 4, ask: "Which area has had too little of you lately?"},
+    {at: 6, ask: "Is there a goal you no longer believe in?"},
+    {at: 8, ask: "Where do you want to be in three to five years?"},
+    {at: 10, ask: "What could you stop doing to make room for that?"},
+    {at: 11, ask: "Take a slow breath. The lists can wait a minute."},
   ];
   function showLevel() {
-    const next = LEVELS.find(l => l.at > score);
-    $("#level").textContent = next ? "Next level: " + next.at + " stars" : "";   // what it brings stays a surprise
+    $("#level").textContent = "";
   }
   function showUnlock(text) {
     const el = $("#unlock");
     el.textContent = text; el.classList.add("on");
-    clearTimeout(showUnlock.t); showUnlock.t = setTimeout(() => el.classList.remove("on"), 2800);
+    clearTimeout(showUnlock.t); showUnlock.t = setTimeout(() => el.classList.remove("on"), 5200);
   }
 
   function hit(c) {
     c.star = true;
     score++;
     $("#score").classList.remove("hint");
-    $("#score").textContent = "★ " + score + (score === 1 ? " star made" : " stars made");
+    $("#score").textContent = score + " of " + LAST;
     const got = LEVELS.find(l => l.at === score);
-    if (got && got.at < 50) showUnlock(got.name + " unlocked!");
+    if (got) showUnlock(got.ask);
     showLevel();
     const sx = CX + c.x / c.z, sy = CY + c.y / c.z;
     for (let i = 0; i < 28; i++) {
@@ -485,7 +488,7 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
       sparks.push({x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, r: 1 + Math.random() * 2});
     }
     handpan((sx - CX) / CX);
-    if (score === 50) startFinale();
+    if (score === LAST) startFinale();
   }
 
   // A card you turned into a star: a small glow in its own colour and long, thin spikes.
@@ -504,7 +507,7 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
      amount at every depth, as turning your head does, with a little inertia,
      and the craft banks gently into a left or right turn. */
   const TURN = 150, BANK = .06;                    // screen px per second at full turn; bank in radians
-  const STEER = {KeyW: "w", ArrowUp: "w", KeyA: "a", ArrowLeft: "a", KeyS: "s", ArrowDown: "s", KeyD: "d", ArrowRight: "d"};
+  const STEER = {ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d"};
   const keys = {w: false, a: false, s: false, d: false};
   let turnX = 0, turnY = 0, panX = 0, panY = 0, bankNow = 0;
 
@@ -732,11 +735,11 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
 
        | D  | D  | Bm | Bm | G  | G  | Em | A  | F#m | Bm | G  | A7sus |
 
-     Layers join on the first beat of a bar: from 5 stars the pads play that
-     progression, from 10 the congas, from 20 the beat, from 30 the voice sings
-     the melody (it waits for the start of a four-bar phrase), from 40 a bass
-     line replaces the hum, and from 45 a second, softer voice sings a third
-     below the first. Notes are scheduled a moment ahead from the animation
+     Layers join on the first beat of a bar, at the stars LEVELS names: first
+     the pads play that progression, then the voice sings the melody (it waits
+     for the start of a four-bar phrase), then a bass line replaces the hum,
+     and last a second, softer voice sings a third below the first. The congas
+     and the beat stay out: this is a quiet look up. Notes are scheduled a moment ahead from the animation
      loop, so they stay exactly in time. */
   const STEP = 60 / 72 / 4, BAR = STEP * 16;
   const PROG = ["D", "D", "Bm", "Bm", "G", "G", "Em", "A", "F#m", "Bm", "G", "A7sus"];
@@ -795,16 +798,15 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
   function tick(step, bar, t) {
     if (step === 0) {
       // Pads: a chord starts where the progression changes chord and lasts as many bars as that chord does.
-      if (score >= 5 && (PROG[bar] !== PROG[(bar + 11) % 12] || !padsOn)) {
+      if (score >= LEVELS[0].at && (PROG[bar] !== PROG[(bar + 11) % 12] || !padsOn)) {
         let len = 1; while (bar + len < 12 && PROG[bar + len] === PROG[bar]) len++;
         padChord(PAD[PROG[bar]], t, len * BAR + 1.6, !padsOn);
         padsOn = true;
       }
-      if (score >= 10 && !congasOn) { congasOn = true; congaFrom = t; }
-      if (score >= 20 && !beatOn) { beatOn = true; beatFrom = t; }
-      if (score >= 30 && !melodyOn && bar % 4 === 0) melodyOn = true;
-      if (score >= 40 && !bassOn) { bassOn = true; stopHum(); }   // the hum hands over to the bass
-      if (score >= 45 && !harmonyOn && bar % 4 === 0) harmonyOn = true;
+      // No congas and no beat: this is a quiet look up, not a dance.
+      if (score >= LEVELS[3].at && !melodyOn && bar % 4 === 0) melodyOn = true;
+      if (score >= LEVELS[4].at && !bassOn) { bassOn = true; stopHum(); }   // the hum hands over to the bass
+      if (score >= LEVELS[5].at && !harmonyOn && bar % 4 === 0) harmonyOn = true;
     }
     if (congasOn) congaHit(step, t);
     if (beatOn) beatHit(step, t);
@@ -966,59 +968,28 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
     }
   }
 
-  /* At fifty stars it is over: over eight seconds the sky goes to black and
+  /* At the last star it is over: over four seconds the sky goes to black and
      the music slowly fades out, and then the words come up. Esc, or the button that
      returns after them, takes you back to the review. */
   let finaleAt = 0, finalShown = false;
-  // The picture is black after eight seconds; the music plays on and fades out during the crawl.
-  const FINALE_MS = 8000, SOUND_FADE_MS = 37000;   // music is scheduled until the very end of the crawl
-  /* The last words, a different one each time, told the way a certain space
-     saga opens: a pale blue line on black, then a title and the words rising
-     up into the distance. Then back to the app. */
-  const FINALE_LINES = [
-    "That was not a two-minute task.",
-    "50 stars made. 0 next actions done.",
-    "What's the next action? (It's not making stars.)",
-    "Inbox Zero achieved. In space. Now try it on Earth.",
-    "Someday/Maybe is over. Today/Definitely starts now.",
-    "Your projects are reviewed. They're still not doing themselves.",
-    "You can do anything, but not everything. Pick one.",
-    "The universe is in order. Your calendar is waiting.",
-    "Those stars won't move your projects forward. You will.",
-    "Weekly review: done. Weekly doing: pending.",
-    "You've now spent more time celebrating than reviewing.",
-    "Your trusted system trusts you to get back to it.",
-    "That counted as reflecting. Next up: engaging.",
-    "Every project needs a next action. Yours is 'close this window'.",
-    "Your Waiting For list is waiting for you.",
-    "Space is infinite. Your workday is not.",
-    "Open loops detected. Return to base.",
-    "Nice fly-through. Now fly through your inbox.",
-    "The only star that matters now is your next action.",
-    "Fun fact: stars don't file themselves. Neither do receipts.",
-    "Mission complete. Your @Computer context is calling.",
-    "Your someday list called. It's still someday.",
-    "Achievement unlocked: Procrastination, Expert level.",
-    "Houston, we have a Next Actions list.",
-    "All systems clear. Now clear your desk.",
-    "You've reached the edge of the universe. Your inbox is on the other side.",
-    "That was your horizon of focus. This is your actual desk.",
-    "The weekly review is over. The weekly part starts now.",
-    "Inbox: stuff. You: done with stars. Coincidence? Go.",
-    "The best time to do it was before the starfield. The second best is now.",
-    "You can't 'do' a project. But you can do the next action.",
-  ];
+  // The picture is black after four seconds; the music plays on and fades out during the crawl.
+  const FINALE_MS = 4000, SOUND_FADE_MS = 26000;   // music is scheduled until the very end of the crawl
+  /* The last words: a pale blue line on black, then a title and the words
+     rising up into the distance, the way a certain space saga opens. Then back
+     to the app. */
+  const FINALE_LINE = "There is always more to do than there is time.";
+  const FINALE_TEXT = "So the question is not how to do more. The question is: am I doing the right things?";
   let finTimers = [];
   function crawlSequence() {
     const later = (ms, f) => finTimers.push(setTimeout(f, ms));
-    $("#crawltext").textContent = FINALE_LINES[(Math.random() * FINALE_LINES.length) | 0];
+    $("#sfinal").textContent = FINALE_LINE; $("#crawltext").textContent = FINALE_TEXT;
     $("#crawl").style.setProperty("--dist", -(window.innerHeight * 1.75) + "px");
-    later(500, () => $("#sfinal").classList.add("on"));
-    later(5000, () => $("#sfinal").classList.remove("on"));
-    later(6600, () => { $("#crawlwrap").classList.add("on"); $("#crawl").classList.add("go"); fadeMusic(21.8); });
-    later(10000, () => { $("#exit").style.opacity = ""; });
-    later(27000, () => $("#crawlwrap").classList.remove("on"));
-    later(29000, end);
+    later(400, () => $("#sfinal").classList.add("on"));
+    later(4400, () => $("#sfinal").classList.remove("on"));
+    later(5800, () => { $("#crawlwrap").classList.add("on"); $("#crawl").classList.add("go"); fadeMusic(15.8); });
+    later(8000, () => { $("#exit").style.opacity = ""; });
+    later(20000, () => $("#crawlwrap").classList.remove("on"));
+    later(21800, end);
   }
 
   function startFinale() { finaleAt = performance.now(); }   // the music plays on until the crawl
@@ -1077,7 +1048,8 @@ details.fold[open]>summary::before{transform:rotate(90deg)}
     $("#sfinal").classList.remove("on"); $(".sbar").style.opacity = ""; $("#exit").style.opacity = "";
     $("#crawlwrap").classList.remove("on"); $("#crawl").classList.remove("go");
     turnX = turnY = panX = panY = bankNow = 0; for (const k in keys) keys[k] = false;
-    $("#score").textContent = "Click a card to make a star" + (matchMedia("(hover: hover)").matches ? " · W A S D to steer" : "");
+    const mouse = matchMedia("(hover: hover)").matches;
+    $("#score").textContent = (mouse ? "Click" : "Tap") + " a card to make it a star" + (mouse ? " · Arrow keys steer" : "");
     $("#score").classList.add("hint");
     $("#unlock").classList.remove("on"); showLevel();
     msg.style.opacity = 0;
