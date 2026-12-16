@@ -5,7 +5,7 @@
 const NEWS_ANIM = {
   "1.268.0#499": `
     cap | One look in every view
-    say | The round tick everywhere, Export under ⋯, and the Timer only while it runs.
+    say | The round tick everywhere, and Export under ⋯.
     # Examples here (Greenhouse, Repot basil seedlings, Patch cedar bench,
     # Hanna Solheim, glass panes) are used by no other animation.
     + hd row
@@ -39,9 +39,6 @@ const NEWS_ANIM = {
     + r3b > r3 | Waiting
     s r3b | font-size:10px;font-weight:600;color:var(--wait);background:color-mix(in srgb,var(--wait) 15%,transparent);padding:1px 5px;border-radius:4px
     + r3w > r3 | Hanna Solheim to deliver glass panes
-    + tm card row abs gone
-    s tm | right:14px;bottom:8px;padding:4px 10px;font-size:11.5px;font-weight:600;border-color:var(--accent);gap:6px
-    + tml > tm | 24:59 🔔
     w 1100
     o o r1t right
     w 800
@@ -59,12 +56,7 @@ const NEWS_ANIM = {
     w 3200
     - o
     c mm +gone
-    c tm -gone
-    w 700
-    o o tm left | The Timer waits in the sidebar and floats only while it runs
-    w 3800
-    - o
-    say | Cleaner outlines, calmer headings, clear bottom corner.
+    say | Cleaner outlines, calmer headings, one place to export.
     w 4000`,
   "1.267.0#499": `
     cap | Waiting for reads like Next

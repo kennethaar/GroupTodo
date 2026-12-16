@@ -12258,46 +12258,32 @@ var GTD_TEST = (() => {
       }
     } finally { go("today", {todayDay: null}); await settle(); }
   });
-  test("#399 #499 on a computer the Timer waits in the sidebar when idle and floats bottom right only while running or ringing; on a phone it stays in the sidebar", async () => {
+  test("#399 on a computer the Timer floats in the bottom right corner; on a phone it stays in the sidebar", async () => {
     const mm = window.matchMedia;
     try {
       timerStop(); timerAck();
       go("today"); renderNav(); await settle();
       const t = document.querySelector(".nav-item.timer");
       ok(t, "no Timer");
+      ok(!$("#nav").contains(t), "the Timer is still in the sidebar");
       eq(document.querySelectorAll(".nav-item.timer").length, 1, "one Timer");
-      ok($("#nav").contains(t), "idle Timer waits quietly in the sidebar");
-      ok(!$("#timerFloat .nav-item.timer"), "idle Timer does not float over content");
-      eq($("#nav").lastElementChild.querySelector(".lbl")?.textContent, "Settings", "Settings stays last in the sidebar");
-      // Starting it pops it into #timerFloat, bottom right, gliding across and keeping focus.
-      t.focus();
-      t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-      ok(timerLeft() > 0, "Enter starts the Timer");
+      // #323 Help may sit under the Timer: the floating group holds the corner.
       const box = t.closest("#timerFloat");
-      ok(box, "running Timer floats in #timerFloat");
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches && t.getAnimations) {
-        ok(t.getAnimations().length > 0, "Timer slides smoothly across to the corner");
-        t._glide?.finish();
-      }
-      eq(getComputedStyle(box).position, "fixed", "floating Timer is fixed");
+      ok(box, "the Timer is not in the floating group");
+      eq(getComputedStyle(box).position, "fixed", "it does not float");
       const r = box.getBoundingClientRect();
-      ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 40, "in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));
-      // Stopping returns it to the sidebar.
+      ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 40, "not in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));
+      eq($("#nav").lastElementChild.querySelector(".lbl")?.textContent, "Settings", "Settings is not last in the sidebar");
+      // It still works where it floats: Enter starts it and stops it.
       t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-      ok(!(timerLeft() > 0), "Enter stops it");
-      ok($("#nav").contains(t), "stopped Timer returns to the sidebar");
-      ok(!$("#timerFloat .nav-item.timer"), "stopped Timer leaves the corner");
-      // Ringing / overdue stays floating until dismissed.
-      TIMER_LEN = 60000; TIMER_DUE = Date.now() - 5000; timerPaint();
-      ok($("#timerFloat").contains(t), "ringing / overdue Timer floats");
-      timerAck();
-      ok($("#nav").contains(t), "dismissed Timer returns to the sidebar");
-      // On a phone the corner is the capture button's: even while running, Timer stays in the drawer.
+      ok(timerLeft() > 0, "Enter does not start the floating Timer");
+      t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+      ok(!(timerLeft() > 0), "Enter does not stop it");
+      // On a phone the corner is the capture button's: the Timer stays in the drawer.
       window.matchMedia = q => /min-width:\s*641px/.test(q) ? {matches: false, addEventListener() {}, removeEventListener() {}} : mm.call(window, q);
-      timerStart(5, false);
       renderNav();
-      ok($("#nav").contains(document.querySelector(".nav-item.timer")), "on a phone the Timer stays in the sidebar");
-      ok(!$("#timerFloat .nav-item.timer"), "and does not float on a phone");
+      ok($("#nav").contains(document.querySelector(".nav-item.timer")), "on a phone the Timer leaves the sidebar");
+      ok(!$("#timerFloat .nav-item.timer"), "and floats as well");   // #421 Help may wait there for Focus
     } finally { window.matchMedia = mm; timerStop?.(); timerAck?.(); renderNav(); }
   });
   test("#421 Help is always in sight, in Focus and on a phone too", async () => {

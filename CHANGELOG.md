@@ -5,6 +5,11 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.268.2 - 2026-12-16
+
+- Timer: always stays floating in the bottom right corner on a computer
+  instead of moving out of the sidebar when started. (#499)
+
 ## 1.268.1 - 2026-12-16
 
 - Timer: slides smoothly between the sidebar and the bottom right corner when
