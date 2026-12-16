@@ -3,7 +3,14 @@ function taskRow(a, opts) {
   const jr = !!(opts && opts.journal);
   // An action shown from another space must be edited IN that space, or the
   // change would be written through the active space's backend.
-  const title = el("div", {class: "t-title", html: estHtml(a.title) + renderInline(titleForLine(a.title))});
+  /* #494 a row reads tick · title. Outside the Journal a context written at
+     the very end of the line is said by the header above or the page you are
+     on, so the words do not say it again. One in the middle of the sentence
+     stays where it was typed: the sentence is kept whole (#315). */
+  const link = "[[c/" + (a.context || "") + "]]", body = a.title.trimEnd();
+  const atEnd = !jr && a.context && opts && (opts.grouped || opts.inCtx === a.context) && body.toLowerCase().endsWith(link.toLowerCase());
+  const words = atEnd ? body.slice(0, body.length - link.length).trimEnd() : a.title;
+  const title = el("div", {class: "t-title", html: estHtml(words) + renderInline(titleForLine(words))});
   /* Waiting for lists the row under who has it, so a chip saying the same
      again is noise there (#372); how long it has waited is said instead. */
   const waitUnder = opts && opts.waiting;
@@ -68,10 +75,21 @@ function taskRow(a, opts) {
     onclick: e => { e.stopPropagation(); taskRowMenu(a); }}, "\u22EF");
   if (waitUnder && a.age > 0)
     info.push(el("span", {class: "t-age", title: "Waiting " + a.age + (a.age === 1 ? " day" : " days")}, a.age + "d"));
-  const meta = pills.length || info.length ? el("div", {class: "t-meta"},
-    el("span", {class: "t-pills"}, ...pills),
-    el("span", {class: "t-info"}, ...info)) : null;
+  /* #494 management by exception: a second line only for what needs you --
+     late, due today, unread -- and the project, which tells routine tasks for
+     different clients apart (he decided, 2026-12-16). A later date, a start date and who
+     has it wait on the row, shown when you point at it or focus it; a tap
+     opens the task. Waiting for keeps its line: there the age is the point. */
+  const quietOf = c => c.matches(".asg, .urg, .t-age, .sp, .msg:not(.unread), .when:not(.late):not(.today):not(.linger):not(.miss):not(.flagged)");
+  const split = !jr && !waitUnder;
+  const quiet = split ? [...pills, ...info].filter(quietOf) : [];
+  const loud = c => !quiet.includes(c);
+  const mPills = pills.filter(loud), mInfo = info.filter(loud);
+  const meta = mPills.length || mInfo.length ? el("div", {class: "t-meta"},
+    el("span", {class: "t-pills"}, ...mPills),
+    el("span", {class: "t-info"}, ...mInfo)) : null;
+  const hush = quiet.length ? el("span", {class: "t-quiet"}, ...quiet) : null;
   if (jr) row.append(...[chk, lead, title, eyebrow, meta, menu].filter(Boolean));
-  else row.append(el("div", {class: "t-lead"}, chk, menu), el("div", {class: "t-body t-one"}, title, meta));
+  else row.append(el("div", {class: "t-lead"}, chk, menu), el("div", {class: "t-body t-one"}, ...[title, hush, meta].filter(Boolean)));
   return row;
 }

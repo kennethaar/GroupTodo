@@ -37,7 +37,12 @@ function personPanel(name, path) {
   box.append(mine || isMember(name) || home
     ? section("Next actions", open.length, taskCard(open, mine ? "Nothing on your plate." : "Nothing on " + first + "'s plate."))
     : section("Waiting for", open.length, taskCard(open, "Not waiting for anything from " + first + ".")));
-  if (agenda.length) box.append(section("Agenda", agenda.length, taskCard(agenda, ""),
-    el("span", {class: "h3aside", title: "Your own tasks that name " + first + ": things to raise next time you talk"}, "to raise with " + first)));
+  if (agenda.length) {
+    // #494 your tasks that name them: to do for them or to raise with them. The page says who, so no chip does.
+    const card = taskCard(agenda, "");
+    card.querySelectorAll(".chip.who").forEach(c => { if (/^to ask /.test(c.textContent)) c.remove(); });
+    box.append(section("Your tasks", agenda.length, card,
+      el("span", {class: "h3aside", title: "Your own tasks that name " + first}, "that name " + first)));
+  }
   return box;
 }

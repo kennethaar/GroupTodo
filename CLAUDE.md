@@ -154,6 +154,13 @@ one already seen, so the user skips it. When the app's own labels or steps
 change, fix the animations that show them. Test #471 checks example words
 (lines and typed text, 5+ letters, GTD terms exempt).
 
+Every UI change also checks the pages' "Show me round" tours (the topic's
+`round:` and `legend`): each part still on the first screen, top to bottom,
+two or more, and the new thing shown when it is what the page leads with.
+Test #494 "every page's Show me round" fails otherwise; `node
+tests/round-audit.mjs [width height]` prints every tour's parts and where
+they stand. Have krug-reviewer look at the tours a change touches.
+
 If a topic marked `shot: 1` changes visually, update its screenshot:
 
     node tests/screenshots.mjs <id>

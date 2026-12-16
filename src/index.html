@@ -68,7 +68,7 @@
       <label class="capture">
         <span aria-hidden="true">&#65291;</span>
         <input id="cap" autocomplete="off" spellcheck="true" aria-label="Add a task"
-               placeholder="Capture… (Enter adds to today)">
+               placeholder="Add a task to the Journal">
         <span class="where" id="capWhere"></span>
         <kbd>N</kbd>
       </label>
@@ -79,6 +79,8 @@
         <button class="ctxnow" id="btnContext" hidden></button>
       </div>
       <button class="tbtn" id="btnSearch" title="Search (/)" aria-label="Search">&#8981;</button>
+      <!-- #494 one wide way to find or open anything; the capture field shows only while N uses it. -->
+      <button class="searchgo" id="btnSearchGo" title="Search or go to (/)" aria-label="Search or go to"><span class="sgicon" aria-hidden="true">&#8981;</span><span class="sgph">Search or go to…</span><kbd>/</kbd></button>
       <button class="tbtn" id="btnTheme" title="Light or dark (pick which under Settings &gt; Styles)" aria-label="Light or dark">&#9680;</button>
       <button class="tbtn sendbtn" id="btnSend" hidden aria-label="Send the vault file">&#8679;</button>
       <button class="help-btn" id="btnHelp" title="Help (?)">?<span class="long"> Help</span></button>

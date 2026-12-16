@@ -131,7 +131,7 @@ function viewNext() {
   if (ENGAGE) return engageView(acts, ctx);
   sortSel.classList.add("right");
   const f = textFilter("next", "Filter next actions", acts, taskHay,
-    (hits, q) => (ctx ? taskCard : contextGroupedCard)(hits, noMatch(q, side === "chores" ? "No chores now." :
+    (hits, q) => (ctx ? (h, e) => taskCard(h, e, {inCtx: ctx}) : contextGroupedCard)(hits, noMatch(q, side === "chores" ? "No chores now." :
       ctx === CTX_NONE ? "Nothing to do with no context." :
       ctx ? "Nothing to do at " + contextLabel(ctx) + "." : "Nothing on your plate. Add one at the top.")));
   const sideBtn = (id, label) => el("button", {class: "nsidebtn", "aria-pressed": String(side === id),
@@ -161,6 +161,14 @@ function viewNext() {
     onclick: () => { NEXT_FILTERS_OPEN = !NEXT_FILTERS_OPEN; render(); }},
     "Filter" + (filtered ? " · " + filtered : "") + (NEXT_FILTERS_OPEN ? " ▴" : " ▾"));
   c.querySelector(".vhead-r").prepend(fbtn);
+  /* #494 one context picked: the title names it, with the way back above
+     (P15), since its rows no longer repeat the @tag. */
+  if (state.ctxFilter && state.ctxFilter !== CTX_NONE) {
+    const head = c.querySelector(".vhead");
+    head.querySelector("h1").textContent = "Next · " + contextLabel(state.ctxFilter);
+    if (!head.querySelector(".vback")) head.prepend(el("div", {class: "vback"},
+      el("button", {class: "textbtn", onclick: () => go("next", {ctxFilter: null})}, "‹ Next")));
+  }
   // Focus once a context is picked: GTD picks where you are first (#360).
   if (ctx && acts.length) fbtn.before(el("button", {class: "textbtn focusbtn",
     title: "One action at a time at " + (ctx === CTX_NONE ? "no context" : contextLabel(ctx)) + ": no sidebar, no bar (Esc leaves)",
@@ -172,7 +180,8 @@ function viewNext() {
     el("span", {}, "📍 ", el("strong", {}, contextLabel(guess.ctx))), el("span", {class: "nguess-why"}, guess.why),
     el("button", {class: "textbtn", title: "Show every context for the next hour",
       onclick: () => { senseLearn("ctx", "*"); NEXT_GUESS_OFF = hourKey(); render(); }}, "Show all")) : null;
-  c.append(...[sides, guessBar, fold, f.host].filter(Boolean));
+  const add = side !== "chores" ? addTaskRow(ctx && ctx !== CTX_NONE ? {context: ctx} : {}) : null;
+  c.append(...[sides, guessBar, fold, add, f.host].filter(Boolean));
   const held = heldActions();
   if (held.length) c.append(el("details", {class: "section fold"},
     el("summary", {}, "On hold", el("span", {class: "n"}, String(held.length))),

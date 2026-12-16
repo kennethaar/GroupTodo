@@ -68,7 +68,11 @@ function viewPage() {
 
   if (tracker) c.append(trackerPageLine(tracker));
   if (isTemplatePath(path)) c.append(templateHelp());
-  if (kind === "person") c.append(personPanel(personName(path), path));
+  if (kind === "person") {
+    // #494 a task added on a person's page is theirs to do.
+    if (!SIDE_DRAWING && !samePerson(personName(path), whoAmI())) c.append(addTaskRow({who: personName(path)}));
+    c.append(personPanel(personName(path), path));
+  }
   if (kind === "recipe") c.append(recipeBar(path));
   if (code) { const plan = npmPanel(path); if (plan) c.append(plan); }
 
@@ -88,6 +92,8 @@ function viewPage() {
   const hideDone = (closed > 0 || day) && doneHidden(path, "page");
   if (closed || (day && !prose)) c.append(fbar(switchBtn("Hide done", hideDone,
     () => setDoneHidden(path, "page", !doneHidden(path, "page")), closed || null)));
+  // #494 a project starts with "+ Add a task": it lands at the end of its lines.
+  if (code && !SIDE_DRAWING) c.append(addTaskRow({path}));
   c.append(el("div", {class: "section"}, outlineFor(path, prose ? {prose: true, newText: "New paragraph"}
     : {facts: true, hideDone})));
   if (tracker) c.append(trackerPreview(tracker));
@@ -107,7 +113,8 @@ function viewPage() {
     const ctx = path.slice(DIRS.contexts.length + 1).replace(/\.md$/i, "");
     const all = nextActions(), here = all.filter(a => inContext(a, ctx));
     if (ctxHasKids(ctx)) c.append(fbar(ctxKidsChip(all.filter(a => inContext(a, ctx, true) && a.context !== ctx).length)));
-    c.append(section("Things you can do here", here.length, taskCard(here, "Nothing open here.")));
+    if (!SIDE_DRAWING) c.append(addTaskRow({context: ctx}));
+    c.append(section("Things you can do here", here.length, taskCard(here, "Nothing open here.", {inCtx: ctx})));
     // Rooms in a home, tools in a toolbox: where you put one context inside another.
     c.append(el("div", {class: "section"}, el("button", {class: "textbtn ctxnest",
       onclick: () => relChildPicker({path, space: V.space})}, "+ Put a context inside @" + ctx)));

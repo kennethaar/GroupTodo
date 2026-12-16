@@ -1,5 +1,11 @@
 // The Journal hides the bar until it is asked for (#395): show it, then type in it.
-const focusCapture = () => { document.body.classList.add("capping"); const i = $("#cap"); i.focus(); i.select(); };
+/* #494 N adds where you are: the add row of the list in view takes it;
+   anywhere else the capture field shows in the bar, to the Journal. */
+const focusCapture = () => {
+  const row = $("#content .addrow input");
+  if (row && row.getClientRects().length) { row.focus(); row.select(); return; }
+  document.body.classList.add("capping"); const i = $("#cap"); i.focus(); i.select();
+};
 
 /* ============================================================
    113a_EMAIL PASTE

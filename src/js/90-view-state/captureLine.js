@@ -7,11 +7,15 @@
    never read as a context, even one you have, and no word is cut out of the
    sentence -- "milk for the office" stays that (#315, P13). A pasted list is
    a list of tasks. */
-function captureLine(raw) {
+/* to (#494): where you are when you add it. {path} puts it on that page (a
+   project's); {context} gives it that context unless the line names one.
+   Without it, today's Journal page. */
+function captureLine(raw, to = {}) {
   let text = trim(raw);
   if (!text) return null;
-  const path = ensureJournal(todayISO());
+  const path = to.path || ensureJournal(todayISO());
   const page = getPage(path);
+  if (!page) return null;
   let who = null;
   /* "Call Bob fri 2pm", "Pay rent by the 1st every month", "until:eom": the
      day, the time, a deadline, a repeat -- the one reading the outline gives
@@ -21,12 +25,14 @@ function captureLine(raw) {
   const marks = readMarks(text);
   text = marks.text; who = marks.who;
   text = linkKnownNames(trim(text.replace(/\s{2,}/g, " ")));
+  if (to.context && !contextOf(text)) text += " [[c/" + to.context + "]]";
   const made = contextOf(text);
   if (made && !contextList().includes(made)) mergeLookalikeContext(made);
   const blk = stampAuthor(newBlock({state: "TODO", title: text, props: {}}));
   const when = w ? [{block: blk, w, keys: applyWhen(blk, Object.assign({}, w, {title: text}))}] : [];
   createLinkedPages(blk.title);
   page.blocks.push(blk);
+  if (to.path) stampAddedIfMissing(path, blk);
   touch(path);
   if (who) assignBlock(path, blk, who);
   noteTodoTouched();

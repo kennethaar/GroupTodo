@@ -16,7 +16,8 @@ function viewSeg(view, acts = []) {
   if (view === "next") subs.push(...SUBS.contexts.map(([k, label]) => ["@ctx:" + k, label]));
   const pick = k => k.startsWith("@ctx:") ? pickSub("contexts", k.slice(5)) : pickSub(view, k);
   const now = subs.find(([k]) => k === cur);
-  const FRONT = {projects: ["list", "board"], pages: ["list", "tree"]};
+  // #494 three readings at most: Next keeps List, Board, Calendar; its contexts wait under ⋯.
+  const FRONT = {projects: ["list", "board"], pages: ["list", "tree"], next: ["list", "board", "calendar"]};
   const front = FRONT[view] ? subs.filter(([k]) => FRONT[view].includes(k) || k === cur) : subs;
   // #505 a line between the readings and the actions: one changes the view, the other opens a dialog.
   const reads = subs.filter(s => !front.includes(s)).map(([k, label]) => [label, () => pick(k)]);

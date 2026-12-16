@@ -24,8 +24,8 @@ function horizonsLadder() {
     el("button", {class: "nm", style: "text-align:left", onclick: () => openPageIn(g.space, g.path)}, g.title),
     g.resp ? el("span", {class: "chip"}, g.resp) : null,
     spaceBadge(g.space)));
-  c.append(horizonRow(gh, gcard,
-    el("button", {class: "btn sm ghost", onclick: () => openAreaHorizons(Spaces.active)}, "+ goal")));
+  gcard.prepend(addBtnRow("Add a goal", () => openAreaHorizons(Spaces.active)));
+  c.append(horizonRow(gh, gcard));
 
   const ah = Object.assign({}, horizonMeta("areas"), {name: "Areas"});
   const acard = el("div", {class: "card"});
@@ -60,8 +60,8 @@ function horizonsLadder() {
     respDropTarget(row, sp.name);
     acard.append(row);
   }
-  c.append(horizonRow(ah, acard,
-    el("button", {class: "btn sm ghost", onclick: () => newSpacePrompt()}, "+ New area")));
+  acard.prepend(addBtnRow("Add an area", () => newSpacePrompt()));
+  c.append(horizonRow(ah, acard));
 
   const ph = horizonMeta("projects");
   const pcard = el("div", {class: "card"});

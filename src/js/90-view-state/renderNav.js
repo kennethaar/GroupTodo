@@ -32,7 +32,7 @@ function renderNav() {
     // #503 the review is always in the sidebar, so only it carries the mark.
     const due = it.id === "review" && reviewDue();
     // The review is marked only when it is due: what needs attention, or a dot.
-    const n = it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
+    const n = it.look ? null : it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
     const hot = (it.id === "today" && dueNow().some(a => isLate(a.block))) || due;
     /* Next unfolds into its contexts, Waiting for into the people you are
        waiting on, Chores into its rooms, Projects into its areas once any

@@ -6,8 +6,12 @@ function installCaptureBox() {
     if (e.key === "Enter") { e.preventDefault(); captureFromBox(input); }
     else if (e.key === "Escape") { input.value = ""; input.blur(); }
   });
-  /* A list is one task per line. A long one can be a page instead, and an
-     email made a page still wants following up, so its line is a task. */
+  capturePaste(input);
+}
+/* A list is one task per line. A long one can be a page instead, and an
+   email made a page still wants following up, so its line is a task. The
+   capture bar and every "+ Add a task" row (#494) read a paste the same way. */
+function capturePaste(input, to) {
   input.addEventListener("paste", e => {
     const raw = e.clipboardData && e.clipboardData.getData("text/plain");
     if (raw == null) return;
@@ -16,9 +20,10 @@ function installCaptureBox() {
     const lines = raw.replace(/\r\n?/g, "\n").split("\n").filter(l => trim(l) !== "");
     if (lines.length < 2) return;
     e.preventDefault();
-    const put = pasteAsTasks(raw);
+    const put = pasteAsTasks(raw, to || {});
     if (!put) return;
-    const said = put.n + " tasks added from what you pasted.";
+    const where = !to ? "" : to.context ? " to @" + to.context : to.path ? " to " + pageTitle(to.path) : to.who ? " for " + to.who : " to the Journal";
+    const said = put.n + " tasks added" + (where || " from what you pasted") + ".";
     if (lines.length < PASTE_AS_LINES) { notify(said); return; }
     offerPasteAs(raw, said + " Make a page of them instead:", pasteSwapper(put.path, put.roots, (kind, link) => {
       if (kind !== "email") return newBlock({title: link}, false);

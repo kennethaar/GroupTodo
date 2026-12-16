@@ -1,6 +1,7 @@
 /* Making a new one of what the view lists. Always in the heading, always
    worded the same, so it is where you look on every screen. */
-const newBtn = (what, onclick) => el("button", {class: "textbtn newbtn", onclick}, "+ New " + what);
+// #494 now a "+ Add a …" row on top of the list (addRowFor), not a heading button.
+const newBtn = (what, onclick) => addRowFor(what, onclick);
 
 /* ---------- a text filter over a list ----------
    Every word typed has to be somewhere in what hay(row) says about a row. Only

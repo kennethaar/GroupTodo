@@ -39,6 +39,9 @@ function render() {
   const step = !linkWait && reviewStrip();
   if (step) c.prepend(step);
   document.body.classList.toggle("solview", node.classList.contains("solwrap"));
+  /* #494 the top bar's capture field is gone where a list has its + Add row;
+     the weekly review and natural planning keep it, for what comes to mind (#525). */
+  document.body.classList.toggle("capview", state.view === "review" || state.view === "plan");
   journalPaper();
   hereDraw();                // who else is here, and on this page (#408)
   if (state.view !== "review") SIDE_FOLLOW = false;

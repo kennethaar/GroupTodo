@@ -12,7 +12,7 @@ function viewWaiting() {
     el("button", {class: "btn ghost sm", onclick: () => importUpdatePasted()}, "Paste a reply"),
     el("button", {class: "btn ghost sm", title: "The list as text to copy, or as a spreadsheet",
       onclick: () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))}, "Export"),
-    viewSeg("waiting")));
+    waitAddRow(), viewSeg("waiting")));
   const due = stakeholdersDue();
   if (due.length) c.append(stakeDueCard(due));
   const all = waitingRows().concat(mentionRows());

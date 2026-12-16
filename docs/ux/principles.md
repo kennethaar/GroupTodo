@@ -47,6 +47,13 @@ panel showed `[[p/Nora Vik]]` and `WAIT` where lists said "Nora Vik" and
 buttons that set a stored value. Show a path only where the user manages
 files, such as Vault & sync. *Source:* UX-009, UX-012, UX-013.
 
+**P27. Real names, never codes.** Whatever the screen lists is named by
+what it is or makes: "Project, Active", "Person", "Day page", never its
+file or folder code (`1`, `p`, `journals`). *Why:* Routines listed the page
+templates as checklists called "-", "0", "1", "a", "journals", each with a
+Run button. *Apply:* any list built from files or folders; map codes to
+words where the list is drawn. *Source:* #494, user decision, 2026-12-16.
+
 ## Choosing and settings
 
 **P3. Pick, don't type.** A setting with known values is a list with the
@@ -109,6 +116,27 @@ fails Krug: a lock adds doubt per click and spends goodwill, a celebration
 is happy talk. *Apply:* onboarding, first-use notes, any checklist the app
 keeps for the user. *Source:* #540.
 
+**P25. Add where you are, on top.** Every screen that lists things starts
+with one "+ Add …" row at the top of its list, the To Do way: "Add a task",
+"Add a person", "Add a project", "Add a checklist". What you add lands in
+the list you are looking at (a context gets that context, a project's page
+that project, a person's page that person), and the row says where at its
+right. Enter keeps you in the row for the next one. The same on a phone:
+on top, not at the bottom. A screen with no list of its own adds to the
+Journal. *Why:* the one capture bar said "Enter adds to today" on every
+screen, so a task typed on @phone or a project landed somewhere else; and
+the user wants the add on top everywhere. *Apply:* any list view or page
+section that holds items; replace a "+ New …" heading button with the row.
+*Source:* #494, user decision, 2026-12-16.
+
+**P26. Lead with what you use; setup waits at the bottom.** A page opens
+with the list you came for. What you change rarely (built-in texts,
+templates, word lists) folds under More at the bottom, closed. Blurbs that
+explain a section show only while it is empty. Row details that do not
+change a decision (step counts, "as needed") go. *Why:* Routines opened with
+three explained blocks before the checklists. *Apply:* every view that
+mixes things you use with things you set up. *Source:* #494, 2026-12-16.
+
 ## Phone
 
 **P16. On a phone the words get the width.** A row's title wraps over
@@ -143,7 +171,9 @@ or a picker. Dates are the one exception, because their grammar is clear
 ("tomorrow", "in 3 days"), and they can be undone with Keep the words. The
 sentence is always kept whole: an `@tag` stays where it was typed, as a
 quiet inline link, and that is the one place a row says it. No chip
-repeats it. A plain word that matches a context, person, organisation or
+repeats it. One exception (#494): a tag at the very end of the line is not
+shown on a row under that context's own heading or page, which already
+says it; a tag inside the sentence always stays. A plain word that matches a context, person, organisation or
 project is offered as a suggestion, and the pick makes it a link.
 *Why:* "milk for the office" became "@office milk for the". Contexts are
 ordinary nouns, so guessing them gives false positives and broken

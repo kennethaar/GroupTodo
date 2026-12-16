@@ -352,16 +352,16 @@ var GTD_TEST = (() => {
     await new Promise(r => f.onload = r);
     return {f, d: f.contentDocument};
   };
-  test("#168 on a phone the capture field stays usable and the meeting time is not clipped", async () => {
+  test("#168 #494 on a phone Search or go to stays usable and the meeting time is not clipped", async () => {
     const {f, d} = await phoneBar(390, "now, until 20:30", "pc");
     try {
       const head = d.querySelector("header.top").getBoundingClientRect();
-      const cap = d.querySelector(".capture").getBoundingClientRect();
+      const cap = d.querySelector(".searchgo").getBoundingClientRect();   // #494 where the capture field was
       const meet = d.querySelector("#nextMeet"), mr = meet.getBoundingClientRect();
       const w = meet.querySelector(".w"), wr = w.getBoundingClientRect();
-      ok(cap.width >= 110, "the capture field is " + Math.round(cap.width) + "px wide");
-      ok(cap.height <= 44, "the capture field is " + Math.round(cap.height) + "px tall");
-      ok(mr.top >= cap.bottom, "the meeting is on a row under the capture field");
+      ok(cap.width >= 110, "Search or go to is " + Math.round(cap.width) + "px wide");
+      ok(cap.height <= 44, "Search or go to is " + Math.round(cap.height) + "px tall");
+      ok(mr.top >= cap.bottom, "the meeting is on a row under Search or go to");
       ok(wr.right <= mr.right + 0.5 && w.scrollWidth <= w.clientWidth + 0.5, "the meeting's time is clipped");
       const ctx = d.querySelector("#btnContext").getBoundingClientRect();
       ok(ctx.top >= cap.bottom && ctx.right <= head.right, "the @context is on the row under, inside the bar");
@@ -373,11 +373,15 @@ var GTD_TEST = (() => {
       const {f, d} = await phoneBar(w, "at 12:00", "home");
       try {
         const sp = d.querySelector("#spacesBtn").getBoundingClientRect(), mt = d.querySelector("#nextMeet").getBoundingClientRect();
-        const cap = d.querySelector(".capture").getBoundingClientRect();
+        const cap = d.querySelector(".searchgo").getBoundingClientRect();   // #494 where the capture field was
         ok(sp.top < mt.bottom && sp.bottom > mt.top, w + "px: the area button is on the meeting's row");
         ok(sp.left >= d.querySelector("#btnContext").getBoundingClientRect().right, w + "px: after the @context");
-        ok(mt.top >= cap.bottom, w + "px: under the capture field");
-        ok(d.querySelector("header.top").getBoundingClientRect().height < 110, w + "px: two rows, not three");
+        ok(mt.top >= cap.bottom, w + "px: under Search or go to");
+        // Counted as rows, not pixels: #494 gave the phone's buttons 44px, the size a finger needs.
+        const tops = [...d.querySelectorAll("header.top > *")].filter(n => n.getClientRects().length && getComputedStyle(n).position !== "fixed")
+          .map(n => n.getBoundingClientRect().top).sort((a, b) => a - b);
+        const rows = tops.filter((t, k) => !k || t - tops[k - 1] > 20).length;
+        eq(rows, 2, w + "px: two rows, not three");
         ok(d.documentElement.scrollWidth <= w, w + "px: nothing wider than the phone");
       } finally { f.remove(); }
     }
@@ -5261,17 +5265,18 @@ var GTD_TEST = (() => {
       clearMemo(); go("next"); renderNav();
     }
   });
-  test("#312 #318 Next's view switch offers List contexts and Sort contexts; the way back sits above the title", () => {
+  test("#312 #318 #494 Next's switch holds three readings, the contexts' two under ⋯; the way back sits above the title", () => {
     makeContext("Testswitchctx");
     const segBtn = label => [...document.querySelectorAll("#content .vseg button")].find(b => b.textContent === label);
+    const moreBtn = label => [...document.querySelectorAll("#content .vmore .vmenu button")].find(b => b.textContent === label);
     const back = () => document.querySelector("#content .vback button");
     const backAbove = () => { const b = back(), h = document.querySelector("#content .vhead h1");
       return b && h && (b.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) && b.getBoundingClientRect().bottom <= h.getBoundingClientRect().top + 1; };
     try {
       go("next", {sub: "list"}); render();
-      ok(segBtn("List contexts"), "List contexts is in Next's switch");
-      ok(segBtn("Sort contexts"), "Sort contexts is in Next's switch");
-      segBtn("Sort contexts").click(); render();
+      eq([...document.querySelectorAll("#content .vseg button")].map(b => b.textContent), ["List", "Board", "Calendar"], "three readings at most (#494)");
+      ok(moreBtn("List contexts") && moreBtn("Sort contexts"), "the contexts' readings wait under ⋯");
+      moreBtn("Sort contexts").click(); render();
       eq(state.view, "contexts"); eq(subNow(), "sort");
       eq(segBtn("Sort contexts")?.getAttribute("aria-pressed"), "true", "the Contexts switch names it the same");
       segBtn("List contexts").click(); render();
@@ -5289,6 +5294,101 @@ var GTD_TEST = (() => {
       back().click(); render();
       eq(state.view, "projects");
     } finally { PREF.set("sub.contexts", "cards"); go("next", {sub: "list"}); }
+  });
+
+  /* ---------- #494 add where you are ---------- */
+  const addRow = () => document.querySelector("#content .addrow input");
+  const typeIn = (input, text) => { input.value = text; input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true})); };
+  const lineWith = words => { for (const [p, page] of V.pages) for (const b of flattenBlocks(page.blocks || [])) if (b.title.includes(words)) return {p, b}; return null; };
+  test("#494 + Add a task tops Next, a context and a project, and the task lands in the list in view", async () => {
+    makeContext("Testaddctx494");
+    const proj = scratchProject("Ferry timetable");
+    go("next", {sub: "list", ctxFilter: null}); render(); await settle();
+    const first = content().querySelector(".addrow");
+    ok(first, "Next has an add row");
+    eq(addRow().placeholder, "Add a task");
+    has(first.textContent, "Journal", "it says where the task lands");
+    ok(!content().querySelector(".task") || (first.compareDocumentPosition(content().querySelector(".task")) & Node.DOCUMENT_POSITION_FOLLOWING), "the add row is above the tasks");
+    typeIn(addRow(), "Test494 Water the ferns"); await settle();
+    eq(lineWith("Test494 Water the ferns")?.p, journalPath(T()), "from Next it lands on today's Journal page");
+    ok(document.activeElement === addRow(), "the caret stays in the row for the next one");
+    go("next", {sub: "list", ctxFilter: "Testaddctx494"}); render(); await settle();
+    has(content().querySelector(".addrow").textContent, "@Testaddctx494");
+    typeIn(addRow(), "Test494 Oil the hinges"); await settle();
+    eq(lineWith("Test494 Oil the hinges")?.b && contextOf(lineWith("Test494 Oil the hinges").b.title), "Testaddctx494", "on a context it gets that context");
+    eq(content().querySelector(".vhead h1").textContent, "Next · @Testaddctx494", "one context is named in the title");
+    openPage(proj); render(); await settle();
+    const row = content().querySelector(".addrow");
+    ok(row && (row.compareDocumentPosition(content().querySelector(".outline")) & Node.DOCUMENT_POSITION_FOLLOWING), "a project's add row is above its lines");
+    typeIn(addRow(), "Test494 Print the timetable"); await settle();
+    eq(lineWith("Test494 Print the timetable")?.p, proj, "on a project it lands in that project");
+    eq(getPage(proj).blocks.at(-1).title, "Test494 Print the timetable", "at the end of its lines, so their order holds");
+  });
+  test("#494 on a person's page the add row asks who does it: theirs is a waiting-for, mine names them", async () => {
+    const name = "Test494 Vera Lund";
+    createLinkedPages("[[p/" + name + "]]");
+    openPage(personPath(name)); render(); await settle();
+    const sw = content().querySelector(".addrow .whoswitch");
+    ok(sw, "a who-does-it switch");
+    eq([...sw.querySelectorAll("button")].map(b => b.textContent), ["Test494 does", "I do"]);
+    eq(sw.querySelector("[aria-pressed=true]").textContent, "Test494 does", "it starts on theirs");
+    typeIn(addRow(), "Send the depot keys back"); await settle();
+    const theirs = lineWith("Send the depot keys back");
+    ok(theirs && samePerson(assigneeOf(theirs.b, getPage(theirs.p)) || "", name), "theirs: handed to them");
+    content().querySelector(".addrow .whoswitch button:last-child").click();
+    typeIn(addRow(), "Book a table for the review"); await settle();
+    const mine = lineWith("Book a table for the review")?.b;
+    ok(mine && !mine.props[ASSIGN_PROP], "mine: not handed over");
+    has(mine.title, "[[p/" + name + "]]", "mine names them, so it shows on their page");
+  });
+  test("#494 N goes to the add row in view; the top bar is Back, Forward, Search or go to, Help", async () => {
+    const seen = n => n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== "hidden";
+    go("next", {sub: "list", ctxFilter: null}); render(); await settle();
+    ok(seen($("#btnSearchGo")), "Search or go to is in the bar");
+    ok(!seen($("#btnTheme")) && !seen($("#btnSearch")) && !seen(document.querySelector("header.top > .capture")), "the capture field, search icon and light/dark have left the bar");
+    focusCapture();
+    ok(document.activeElement === addRow(), "N takes the add row of the list in view");
+    addRow().blur();
+    go("people"); render(); await settle();
+    go("chat"); render(); await settle();
+    focusCapture();
+    ok(document.activeElement === $("#cap") && seen(document.querySelector("header.top > .capture")), "with no add row, N shows the capture field");
+    eq($("#cap").placeholder, "Add a task to the Journal");
+    $("#cap").blur();
+  });
+  test("#494 a row keeps its project and only its exceptions; an @tag at its end is not said twice under that context", async () => {
+    makeContext("Testrowctx494");
+    const proj = scratchProject("Harbour tour", [["TODO", "Call the harbour office [[c/Testrowctx494]]"], ["TODO", "Ring [[c/Testrowctx494]] the skipper about fuel"]]);
+    setDue(getPage(proj).blocks[0], shiftISO(T(), 5)); clearMemo();
+    go("next", {sub: "list", ctxFilter: null}); render(); await settle();
+    const row = t => [...content().querySelectorAll(".task")].find(r => r.textContent.includes(t));
+    const a = row("Call the harbour office"), b = row("the skipper about fuel");
+    ok(!a.querySelector(".t-title .wikilink.ctx"), "the tag at the end is not repeated under its heading");
+    ok(b.querySelector(".t-title .wikilink.ctx"), "a tag inside the sentence stays where it was typed");
+    has(a.querySelector(".t-meta")?.textContent || "", "Harbour tour", "the project stays on the row");
+    ok(a.querySelector(".t-quiet .when"), "a later date waits until you point at the row");
+  });
+  test("#494 every list starts with + Add: a name typed on People makes the person and stays on the list", async () => {
+    go("people"); render(); await settle();
+    const row = content().querySelector(".addrow");
+    ok(row && !row.closest(".vhead"), "People's add row sits under the heading, on the list");
+    eq(addRow().placeholder, "Add a person");
+    ok(!content().querySelector(".newbtn"), "no + New button beside it");
+    typeIn(addRow(), "Test494 Hedda Brekke"); await settle();
+    ok(V.pages.has(personPath("Test494 Hedda Brekke")), "the person is made");
+    eq(state.view, "people", "and you stay on People");
+    for (const [view, words] of [["projects", "Add a project"], ["orgs", "Add an organisation"], ["pages", "Add a note"], ["waiting", "Add what you are waiting for"], ["today", "Add a task"]]) {
+      go(view); render(); await settle();
+      eq(addRow()?.placeholder, words, view + " starts with its add row");
+    }
+  });
+  test("#494 a list pasted into a project's add row lands in that project", async () => {
+    const proj = scratchProject("Quay painting");
+    openPage(proj); render(); await settle();
+    const ev = new Event("paste", {bubbles: true, cancelable: true});
+    ev.clipboardData = {getData: () => "Test494 Scrape the rails\nTest494 Prime the posts"};
+    addRow().dispatchEvent(ev); await settle();
+    eq(lineWith("Test494 Scrape the rails")?.p, proj); eq(lineWith("Test494 Prime the posts")?.p, proj);
   });
   test("#208 @ finds a child context by its own name, and offers no new one when typed in full", () => {
     makeContext("Testabode2"); makeContext("Testabode2/Testoutside");
@@ -5556,7 +5656,7 @@ var GTD_TEST = (() => {
     try {
       eq(plain.block.title, "Buy milk for the office", "a plain word became a context");
       eq(placed.block.title.replace(/\[\[c\/phone\]\]/, "@phone"), "Call Mia @phone about the VAT", "the sentence is kept whole, the @ where typed");
-      eq($("#cap").placeholder, "Capture… (Enter adds to today)", "the capture bar says what Enter does (#395)");
+      eq($("#cap").placeholder, "Add a task to the Journal", "the capture bar says where Enter puts it (#395, #494)");
     } finally {
       for (const x of [made, plain, placed]) { const s = siblingsOf(getPage(x.path), x.block); s.splice(s.indexOf(x.block), 1); touch(x.path); }
     }
@@ -8008,8 +8108,9 @@ var GTD_TEST = (() => {
   test("#175 the line menu stops above a phone's keyboard and scrolls there", async () => {
     const path = scratchProject("fly keyboard", [["TODO", "Scroll the menu"]]);
     const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-    // A phone with its keyboard up: the window keeps its height, the visible part halves.
-    const kb = {offsetTop: 0, offsetLeft: 0, width: innerWidth, height: Math.round(innerHeight / 2),
+    // A phone with its keyboard up: the window keeps its height, the visible part shrinks to 60% (#494: a
+    // project's + Add row now stands above its first line).
+    const kb = {offsetTop: 0, offsetLeft: 0, width: innerWidth, height: Math.round(innerHeight * 0.6),
       addEventListener() {}, removeEventListener() {}};
     Object.defineProperty(window, "visualViewport", {configurable: true, get: () => kb});
     openPage(path);
@@ -8181,7 +8282,7 @@ var GTD_TEST = (() => {
       go("today");
     }
   });
-  test("#390 files dropped on + Click here to capture a new thought each get a new line linking them", async () => {
+  test("#390 files dropped on New line each get a new line linking them", async () => {
     const path = ensureJournal(todayISO());
     go("today");
     await settle();
@@ -8189,7 +8290,7 @@ var GTD_TEST = (() => {
     const before = getPage(path).blocks.length;
     const btn = document.querySelector(".newline");
     ok(btn, "no new-line button on today's page");
-    has(btn.textContent, "Click here to capture a new thought", "it says what a line is for (#395)");
+    has(btn.textContent, "New line", "it says what it makes (#395, #494: + Add a task on top captures)");
     const dt = new DataTransfer();
     dt.items.add(new File([new Uint8Array([137, 80, 78, 71])], "plan390.png", {type: "image/png"}));
     dt.items.add(new File(["minutes"], "minutes390.txt", {type: "text/plain"}));
@@ -8885,7 +8986,7 @@ var GTD_TEST = (() => {
         go("routines");
         await settle();
         eq(VIEW_TITLE.routines, "Routines");
-        has(content().textContent, "The weekly review");
+        has(content().textContent, "Weekly review", "the weekly review is the first checklist (#494)");
         ok(!content().querySelector(".setindex, .themes"), "setup on Routines");
         // The area menu never says Vault & sync (P10); its Settings went with #436.
         openSpacesMenu();
@@ -9012,7 +9113,7 @@ var GTD_TEST = (() => {
     });
   }
   // The lists live in Routines on this branch (#397), not in Settings.
-  test("#405 Routines keeps lists in two families: Checklists you run, and Line vocabularies", async () => {
+  test("#405 #494 Routines keeps lists in two families: Checklists you run first, task types and word lists under More", async () => {
     const P = {
       plain: join(DIRS.lists, "Test405 pack.md"), routine: join(DIRS.lists, "Test405 accounts.md"),
       tpl: join(DIRS.lists, "Test405 onboard.md"), states: join(DIRS.lists, "Test405 purchase.md"),
@@ -9028,26 +9129,28 @@ var GTD_TEST = (() => {
       go("routines");
       await settle();
       const secs = [...content().querySelectorAll(".section")];
-      const titles = secs.map(s => s.querySelector("h3").firstChild.textContent);
-      for (const old of ["Routines", "Project templates", "Task types", "Word lists", "Routines and lists"])
+      const titles = secs.filter(s => s.querySelector("h3")).map(s => s.querySelector("h3").firstChild.textContent);
+      for (const old of ["Routines", "Project templates", "Task types", "Word lists", "Routines and lists", "Line vocabularies"])
         ok(!titles.includes(old), "no group of its own: " + old);
-      const sec = t => secs.find(s => s.querySelector("h3").firstChild.textContent === t);
-      const row = (s, name) => [...(s?.querySelectorAll(".prow") || [])].find(r => r.querySelector(".nm").textContent === name);
-      const run = sec("Checklists"), voc = sec("Line vocabularies");
-      ok(run && voc, "both families are there: " + JSON.stringify(titles));
-      ok(titles.indexOf("Checklists") < titles.indexOf("Line vocabularies"), "the lists you run come first");
-      has(run.textContent, "give it a rhythm", "the blurb says a rhythm makes it come back");
+      const row = (box, name) => [...(box?.querySelectorAll(".prow") || [])].find(r => r.querySelector(".nm").textContent === name);
+      const run = secs.find(s => s.querySelector("h3")?.firstChild.textContent === "Checklists");
+      const more = content().querySelector("details.fold");
+      ok(run && more, "both families are there: " + JSON.stringify(titles));
+      ok(run.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING, "the lists you run come first");
+      ok(!more.open, "what you set up waits, folded");
+      has(more.textContent, "Task types and word lists");
       const btn = r => r.querySelector(".btn.primary")?.textContent;
       for (const [name, cta] of [["Test405 pack", "Run"], ["Test405 accounts", "Run"], ["Test405 onboard", "New project"]]) {
         ok(row(run, name), name + " is a checklist");
         eq(btn(row(run, name)), cta, name + " runs with " + cta);
       }
-      has(row(run, "Test405 pack").textContent, "as needed", "a checklist with no rhythm says so");
+      ok(!row(run, "Test405 pack").textContent.includes("as needed"), "no rhythm is what a checklist is anyway: nothing to say");
+      has(row(run, "Test405 accounts").textContent, "weekly", "a rhythm is said");
       has(row(run, "Test405 onboard").textContent, "new project", "a template says what its run makes");
       for (const name of ["Test405 purchase", "Test405 places"]) {
-        ok(row(voc, name), name + " is a vocabulary");
+        ok(row(more, name), name + " is a vocabulary, under More");
         ok(!row(run, name), name + " is not run");
-        eq(btn(row(voc, name)), "Open");
+        eq(row(more, name).querySelector(".btn").textContent, "Open");
       }
       // The dialog for a new one uses the same words, not the three-way slogan.
       newChecklistPrompt();
@@ -10189,8 +10292,9 @@ var GTD_TEST = (() => {
     const own = isMember("Lars Haugen") ? "Next actions" : "Waiting for";
     ok(!("Open" in lists), "still called Open");
     has(lists[own] || "", "skriver to artikler");
-    has(lists.Agenda || "", "about the depot");
-    ok(!(lists.Agenda || "").includes("skriver to artikler"), "the waiting-for is shown twice");
+    // #494 the agenda reads "Your tasks": things to do for them as well as to raise with them.
+    has(lists["Your tasks"] || "", "about the depot");
+    ok(!(lists["Your tasks"] || "").includes("skriver to artikler"), "the waiting-for is shown twice");
     go("today");
   });
 
@@ -12955,6 +13059,36 @@ var GTD_TEST = (() => {
       has(content().textContent, "First-visit notes");
     } finally { PREF.set("help.hints", was); $("#roundRing")?.remove(); $("#roundBub")?.remove(); go("today"); }
   });
+  /* #494 Every page's round still fits its page after a change to the screen:
+     what it lights is in sight on the first screen, top to bottom, at least two
+     parts (a part the data does not give is skipped, as the round skips it). The weekly review's round went on lighting the old
+     week list, folded far below, after the review got its rail; this catches
+     that the day the screen changes, not the day somebody takes the round. */
+  test("#494 every page's Show me round lights what is on its first screen, top to bottom", async () => {
+    /* Screens whose parts need data the demo may not have at this point (cards to clarify or review,
+       weeks to reflect on, a talk in Chat, a book, a chore): there the round is short or not offered, so only
+       what is shown is checked. */
+    const NEEDS_DATA = new Set(["review-days", "review-projects", "review-reflect", "chat", "book", "chores"]);
+    const bad = [];
+    try {
+      for (const [id, t] of Object.entries(HELP)) {
+        if (!t.hint || !t.view) continue;
+        go(t.view, t.sub ? {sub: t.sub} : {}); render(); await settle();
+        content().scrollTop = 0; document.scrollingElement.scrollTop = 0;
+        const parts = roundParts(id);
+        if (!parts.length) { if (!NEEDS_DATA.has(id)) bad.push(id + ": no part of its round is on the screen"); continue; }
+        if (parts.length < 2 && !NEEDS_DATA.has(id)) bad.push(id + ": a round of one part, " + parts[0][0]);
+        const tops = parts.map(([sel]) => {
+          const r = helpFind(sel).getBoundingClientRect();
+          if (!(r.width > 0 && r.height > 0)) bad.push(id + ": " + sel + " is not seen");
+          else if (r.top > innerHeight) bad.push(id + ": " + sel + " is below the first screen, at " + Math.round(r.top) + "px");
+          return Math.round(r.top);
+        });
+        if (tops.some((y, k) => k && y < tops[k - 1] - 40)) bad.push(id + ": not top to bottom: " + parts.map(p => p[0]).join(", ") + " at " + tops.join(", "));
+      }
+      eq(bad, [], "rounds that no longer fit their page");
+    } finally { go("today"); }
+  });
   test("#171 the full help on a phone is one column with the contents behind a button", async () => {
     const f = document.createElement("iframe");
     f.style.cssText = "position:fixed;left:0;top:0;height:700px;width:390px;border:0";
@@ -14220,13 +14354,13 @@ var GTD_TEST = (() => {
         eq(getComputedStyle(d.querySelector(".nfold")).display, "none", "the filters are folded on a phone");
         ok(getComputedStyle(d.querySelector(".nfiltbtn")).display !== "none", "Filter shows on a phone");
         /* The list starts with its first context header since #315, or a row when there is one context. */
-        ok(d.querySelector(".ngroup, .task").getBoundingClientRect().top - d.querySelector(".vhead").getBoundingClientRect().bottom < 40,
-          "the list starts right under the heading");
+        // #494 + Add a task stands between: the list starts right under it.
+        ok(d.querySelector(".ngroup, .task").getBoundingClientRect().top - d.querySelector(".addrow").getBoundingClientRect().bottom < 40,
+          "the list starts right under the add row");
       } finally { f.remove(); }
-      /* Since #315 Filter is there at every width; a wide screen keeps only the text filter in sight. */
+      /* Since #315 Filter is there at every width; since #494 the text filter waits behind it too, so the add row leads. */
       ok(getComputedStyle(content().querySelector(".nfiltbtn")).display !== "none", "a wide screen has Filter too");
-      ok(content().querySelector('.fbar input[type=search]').getBoundingClientRect().width > 0, "and the text filter in sight");
-      ok([...content().querySelectorAll(".fbar > :not(input[type=search])")].every(n => getComputedStyle(n).display === "none"), "the rest folded");
+      eq(getComputedStyle(content().querySelector(".nfold")).display, "none", "the filters folded on a wide screen too");
       setHiddenStates(new Set(["DOING"]));
       render(); await settle();
       has(content().querySelector(".nfiltbtn").textContent, "1", "one state hidden counts");
@@ -14246,8 +14380,9 @@ var GTD_TEST = (() => {
       const {f, d} = await phoneJournal(width), at = " at " + width + "px";
       const shown = n => n && d.defaultView.getComputedStyle(n).display !== "none" && n.getBoundingClientRect().width > 0;
       try {
-        const row = [...d.querySelectorAll(".task")].find(r => r.querySelector(".t-title .wikilink.ctx") && r.querySelector(".duepill"));
-        ok(row, "a row with a context and a day" + at);
+        // #494 an @tag at the end of a line is not said again under its heading, so any row with a day will do.
+        const row = [...d.querySelectorAll(".task")].find(r => r.querySelector(".duepill:not(.ago)"));
+        ok(row, "a row with a day under a context" + at + ": " + d.querySelectorAll(".task").length + " rows, " + d.querySelectorAll(".duepill").length + " days");
         const tick = row.querySelector(".tick"), tr = tick.getBoundingClientRect();
         ok(Math.abs(tr.width - tr.height) < 1 && tr.width <= 24, "the tick is a round button" + at + ": " + tr.width + "x" + tr.height);
         ok(!shown(row.querySelector(".t-menu")), "no ⋯" + at);
@@ -14262,8 +14397,7 @@ var GTD_TEST = (() => {
         const lefts = new Set([...d.querySelectorAll(".task")].map(r => Math.round(r.getBoundingClientRect().left)));
         eq(lefts.size, 1, "every row in one column" + at);
         if (width > 640) {
-          ok(shown(d.querySelector(".nfold input[type=search]")), "a wide screen keeps the text filter in sight");
-          ok(shown(d.querySelector(".nfiltbtn")), "and Filter for the rest");
+          ok(shown(d.querySelector(".nfiltbtn")), "Filter for the filters (#494: the text filter too)");
           ok(![...d.querySelectorAll(".nfold .fchip")].some(shown), "the state and context chips wait behind Filter");
         }
       } finally { f.remove(); }
@@ -15790,10 +15924,12 @@ var GTD_TEST = (() => {
     eq(navItems().filter(it => it && it.id).map(it => it.id),
       NAV_ITEMS.filter(it => it && it.id).map(it => it.id));
     eq(navItems().filter(it => typeof it === "string"), ["sep", "pins", "grow"]);
-    // #395 the GTD lists come first; tools and reference after the line; Settings at the foot.
+    // #494 what you do first, with its sometimes-items last; what you look up after the line, small and
+    // with no counts; Settings at the foot.
     const groups = navDefaultOrder().join(" ").split(NAV_SEP).map(g => g.trim().split(/\s+/));
-    eq(groups[0].filter(id => !["chat", "chores"].includes(id)), ["today", "next", "waiting", "projects", "review", "people", "orgs"], "the GTD group");
-    eq(groups[1].filter(id => ["trackers", "horizons", "pages"].includes(id)), ["trackers", "horizons", "pages"], "Trackers, Horizons, Pages below the line");
+    eq(groups[0], ["today", "next", "waiting", "projects", "review", "chores", "chat"], "what you do");
+    eq(groups[1], ["people", "orgs", "pages", "routines", "horizons", "book", "trackers"], "what you look up, below the line");
+    ok(groups[1].every(id => navEntry(id).small && navEntry(id).look), "the look-up group is one size, without counts");
     ok(groups[groups.length - 1].includes("checklists"), "Settings in the foot group: " + groups.join(" | "));
   }));
   test("#238 8/sidebar.md orders and hides; Settings stays; an unnamed view still shows", () => withSidebarPage(
@@ -15806,9 +15942,9 @@ var GTD_TEST = (() => {
       ok(l.indexOf("Pages") < l.indexOf("People"), "Pages before People: " + l);
       // Organisations is not named: it comes after People, where it sits by default.
       eq(l[l.indexOf("People") + 1], "Organisations");
-      // Trackers and Timer form the foot group; Horizons, not named, joins Trackers, where it sits by default (#395).
+      // Trackers and Timer form the foot group; Settings, not named, joins it after Trackers, where it sits by default (#494).
       const o = navOrder();
-      eq(o.slice(o.lastIndexOf(NAV_SEP) + 1).filter(id => id !== "horizons"), ["trackers", "timer"], "the foot group: " + o);
+      eq(o.slice(o.lastIndexOf(NAV_SEP) + 1), ["trackers", "checklists", "timer"], "the foot group: " + o);
       ok(!checklistPages().includes(SIDEBAR_PATH), "not listed as a checklist");
     }));
   test("#238 the --- lines survive a write and a read", () => {
@@ -16107,11 +16243,11 @@ var GTD_TEST = (() => {
         ok(again.classList.contains("on"), "and looks picked");
         PREF.set("pages.kind", ""); go("pages", {sub: "list"}); await settle();
       }
-      // List and Tree; the maps and the rare makes under ⋯; one + New note.
+      // List and Tree; the maps and the rare makes under ⋯; one + Add a note, on top of the list (#494).
       eq([...content().querySelectorAll(".vhead .vseg > button")].map(b => b.textContent), ["List", "Tree"]);
       eq([...content().querySelectorAll(".vhead .vmore .vmenu button")].map(b => b.textContent),
         ["Board", "Mind map", "Graph", "New recipe", "New from a template"]);
-      eq([...content().querySelectorAll(".vhead .newbtn")].map(b => b.textContent), ["+ New note"]);
+      eq([...content().querySelectorAll("#content .addrow input")].map(i => i.placeholder), ["Add a note"]);
       // A note's row: no kind, no folder, no link count; the day.
       const row = [...content().querySelectorAll(".task")].find(r => r.querySelector(".t-title").textContent === "Old ferry timetable");
       const meta = row.querySelector(".t-meta").textContent;

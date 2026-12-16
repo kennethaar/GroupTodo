@@ -3,6 +3,7 @@
    ============================================================ */
 langStart();
 $("#btnSearch").onclick  = () => goSearch();
+$("#btnSearchGo").onclick = () => goSearch();
 $("#sideSearch").onclick = () => goSearch();
 $("#cap").addEventListener("blur", () => document.body.classList.remove("capping"));
 $("#btnSend").onclick    = () => sendFromPhone();

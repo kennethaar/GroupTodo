@@ -3,6 +3,102 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.266.0#494": `
+    cap | Add where you are
+    say | Every list starts with + Add on top. What you type lands in that list.
+    # Examples here (attic insulation, roof hatch, chimney sweep, mineral
+    # wool, Tove Lindqvist, ladder) are used by no other animation. The stage
+    # is 190px. Every press comes right after a callout on that same part;
+    # each part is lit before its words. Rows match addTaskRow: a project's
+    # task goes last among its lines; a person's row ends with whoSwitch, and
+    # I do turns its words to "for you, about Tove" and says Added to your tasks.
+    + pg card
+    s pg | width:430px;font-size:12px;padding:4px 10px
+    + ph h > pg | Attic insulation
+    + ar row > pg
+    s ar | flex-wrap:nowrap;gap:8px;padding:4px 6px;border:1px solid var(--border);border-radius:8px;margin:2px 0 4px
+    + ap > ar | +
+    s ap | color:var(--accent)
+    + ai > ar | Add a task
+    s ai | color:var(--accent);flex:1
+    + l1 ln task > pg | Measure the roof hatch
+    + l2 ln task > pg
+    + l2a > l2 | Call the chimney sweep with
+    + l2b link > l2 | Tove Lindqvist
+    w 1200
+    o o ar below | New: + Add sits on top of every list
+    w 3400
+    o o ai below | Click it, or press N
+    w 2400
+    p ai
+    - o
+    s ai | color:var(--fg);flex:1
+    t ai | B
+    ty ai | uy mineral wool
+    w 500
+    k Enter
+    w 500
+    k
+    + l3 ln task > pg | Buy mineral wool
+    t ai | Add a task
+    s ai | color:var(--accent);flex:1
+    w 600
+    o o l3 right | It lands in this project, after its other lines
+    w 3400
+    o o l2b right | Tove's name opens Tove's page
+    w 2400
+    p l2b
+    - o
+    c pg +gone
+    + pp card
+    s pp | width:430px;font-size:12px;padding:4px 10px
+    + pph h > pp | Tove Lindqvist
+    + pr row > pp
+    s pr | flex-wrap:nowrap;gap:8px;padding:4px 6px;border:1px solid var(--border);border-radius:8px;margin:2px 0 4px
+    + prp > pr | +
+    s prp | color:var(--accent)
+    + pri > pr | Add a task for Tove
+    s pri | color:var(--accent);flex:1
+    + sw row > pr
+    s sw | flex-wrap:nowrap;gap:0
+    + sw1 btn sel > sw | Tove does
+    s sw1 | font-size:11px;background:var(--fg);color:var(--bg)
+    + sw2 btn > sw | I do
+    s sw2 | font-size:11px
+    w 900
+    o o sw below | On a person's page: who does it?
+    w 3200
+    o o sw1 below | Tove does: it goes to Waiting for
+    w 3200
+    o o sw2 below | I do: your task, with Tove's name on it
+    w 3200
+    p sw2
+    - o
+    c sw1 -sel
+    s sw1 | font-size:11px;background:var(--bg2);color:var(--fg)
+    c sw2 +sel
+    s sw2 | font-size:11px;background:var(--fg);color:var(--bg)
+    t pri | Add a task for you, about Tove
+    w 900
+    s pri | color:var(--fg);flex:1
+    t pri | L
+    ty pri | end Tove the ladder
+    w 500
+    k Enter
+    w 500
+    k
+    t pri | Add a task for you, about Tove
+    s pri | color:var(--accent);flex:1
+    + ts card row abs
+    s ts | right:10px;bottom:8px;font-size:11.5px;gap:8px;flex-wrap:nowrap
+    + tt > ts | Added to your tasks.
+    + tu btn > ts | Undo
+    w 700
+    o o ts above | Yours, and on Tove's page too
+    w 3400
+    - o
+    say | Search or go to… sits at the top. Light or dark is in Settings.
+    w 4500`,
   "1.265.0#505": `
     cap | Pages, the way a notes app lists them
     say | Your own pages: pinned first, then the ones you edited last, then all A to Z.

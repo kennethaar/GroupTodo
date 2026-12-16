@@ -24,8 +24,8 @@ function viewChores() {
   }
   if (!all.length) {
     if (needed.length) c.append(asNeededFold(needed), choreBoard());
-    else c.append(emptyCard("No chores yet. A chore is a task that repeats at @home or a room in it, like @home/kitchen. ",
-      el("button", {class: "textbtn", onclick: () => openNewChore("")}, "+ Add one")));
+    // #494 + Add a chore stands above: one way to add (P25).
+    else c.append(emptyCard("No chores yet. A chore is a task that repeats at @home or a room in it, like @home/kitchen."));
     return c;
   }
 

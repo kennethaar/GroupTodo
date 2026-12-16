@@ -148,7 +148,7 @@ function viewToday() {
         edit: path ? () => editAllText({space: sp, path, id: null}) : null,
         hint: who ? "you can read it, fold it and focus on a line" : "click a line to write, drag a bullet to move it",
         body: () => journalColumn(sp, day, who, Object.assign({title: jTitle(sp), parentGo: ["today", {jz: "j:" + sp}],
-          newText: "+ Click here to capture a new thought…", hideDone: !!path && hideDone}, TODAY_TRAIL))};
+          newText: "New line", hideDone: !!path && hideDone}, TODAY_TRAIL))};
     }),
   ].filter(Boolean);
 
@@ -250,6 +250,8 @@ function viewToday() {
     head.querySelector("h1").after(el("span", {class: "sub"}, el("span", {class: "when"}, day < today ? "In the past" : "Ahead")));
   }
   c.append(head);
+  // #494 "+ Add a task" first, above what is due: it lands on today's page.
+  if (!who) c.append(addTaskRow(day !== today ? {label: "Today"} : {}));
   if (!who) { maybeSyncCalendars(); const cal = calendarProblem(); if (cal) c.append(cal); }
   if (!who) { const news = newsBox(); if (news) c.append(news); }
   if (!who) { const cd = countdownStrip(); if (cd) c.append(cd); }

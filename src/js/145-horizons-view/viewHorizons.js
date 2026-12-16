@@ -51,8 +51,8 @@ function viewHorizons(){
                       : el("span", {class: "chip miss b", onclick: () => newProjectPrompt(np => { setGoalOfProject(np, name); openPage(np); })},
                           "no project")));
       }
-      c.append(horizonRow(h, card,
-        el("button", {class: "btn sm ghost", onclick: () => newGoalPrompt()}, "+ goal")));
+      card.prepend(addBtnRow("Add a goal", () => newGoalPrompt()));
+      c.append(horizonRow(h, card));
     } else if (h.key === "areas") {
       const card = el("div", {class: "card"});
       if (!areas.length) card.append(el("div", {class: "empty"}, h.ask));

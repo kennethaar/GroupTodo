@@ -5,6 +5,23 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.266.0 - 2026-12-16
+
+- The top bar: add where you are. Every list starts with a + Add row on top.
+  A task typed on Next, a context, a project or a person's page lands in
+  that list, and the row says where. People, Organisations, Projects, Pages
+  and Routines add a person, an organisation, a project, a note or a
+  checklist the same way. On a person's page the row ends with who does it:
+  their name gives it to them, I do makes it your task with their name on
+  it. N goes to the row. The top bar is Back, Forward, Search or go to… and
+  Help; light or dark is on the Journal and in Settings. A task shows its
+  project and only what needs you; the rest shows when you point at it.
+  Next's readings are List, Board and Calendar; List contexts and Sort
+  contexts are under ⋯. Routines starts with your checklists, and keeps task
+  types, word lists, update notes and page templates, by name, under More.
+  The sidebar puts what you do first and what you look up below the line,
+  without counts. (#494)
+
 ## 1.265.0 - 2026-12-15
 
 - Pages › List: your own pages, the way a notes app lists them. The pages
