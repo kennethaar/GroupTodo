@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.269.0 - 2026-12-16
+
+- Next › List: a row of context pills (All + each active context, with a red
+  dot when anything in that context is late) sits above + Add, remembered on
+  this device. Next › Board now groups by state (To do, Doing with "3 is the
+  aim", Waiting) by default, with drag-to-change-state and clickable @context
+  chips; By context and By tag stay in the switcher. Next › Agenda replaces
+  the month grid with Late, Today, Tomorrow, This week and Later; Month waits
+  under ⋯ alongside Contexts, Sort contexts and Export. (#500)
+
 ## 1.268.2 - 2026-12-16
 
 - Timer: always stays floating in the bottom right corner on a computer

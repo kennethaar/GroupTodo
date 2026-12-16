@@ -12,7 +12,7 @@ const noteTodoTouched = () => { state.lastTodoTouch = Date.now(); };
    and at its first before one has been. A link that goes to one reading
    (a review step, a mind map focus) does not change which. */
 const SUBS = {
-  next:     [["list", "List"], ["board", "Board"], ["calendar", "Calendar"]],
+  next:     [["list", "List"], ["board", "Board"], ["agenda", "Agenda"], ["calendar", "Month"]],
   waiting:  [["list", "List"], ["board", "Board"]],
   projects: [["list", "List"], ["board", "Board"], ["timeline", "Timeline"], ["report", "Report"], ["hours", "Hours"]],
   people:   [["list", "List"], ["cards", "Cards"], ["board", "Board"]],

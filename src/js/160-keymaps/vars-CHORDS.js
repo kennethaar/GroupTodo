@@ -28,7 +28,7 @@ const CHORDS = {
   "w m": () => go("projects", {sub: "list", statusCode: "2"}),
   "w n": () => state.view === "page" && statusDirOf(state.pagePath) ? npmOpen(V.space, state.pagePath) : go("plan", {planPath: null}),
   "v b": () => pickSub("next", "board"),
-  "v c": () => pickSub("next", "calendar"),
+  "v c": () => pickSub("next", "agenda"),
   "v p": () => pickSub("projects", "board"),
   "v t": () => pickSub("projects", "timeline"),
   "v r": () => pickSub("projects", "report"),

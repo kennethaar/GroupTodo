@@ -62,6 +62,7 @@ css/56-page-menu-566.css
 css/57-catch-up-516.css
 css/58-add-where-494.css
 css/59-next-wait-alike.css
+css/60-next-500.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -1392,6 +1393,7 @@ js/145-horizons-view/boardDirCard.js
 js/145-horizons-view/doneTodayHere.js
 js/145-horizons-view/vars-doneToday.js
 js/145-horizons-view/monthGrid.js
+js/145-horizons-view/viewAgenda.js
 js/145-horizons-view/viewCalendar.js
 js/145-horizons-view/vars-GRAPH_KIND_VAR.js
 js/145-horizons-view/graphShapePath.js

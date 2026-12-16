@@ -91,8 +91,8 @@ function taskRow(a, opts) {
      different clients apart (he decided, 2026-12-16). A later date, a start date and who
      has it wait on the row, shown when you point at it or focus it; a tap
      opens the task. Waiting for keeps its line: there the age is the point. */
-  // Waiting for keeps how long it has waited in sight: there the age is the point.
-  const quietOf = c => !(waitUnder && c.matches(".t-age")) && c.matches(".asg, .urg, .t-age, .sp, .msg:not(.unread), .when:not(.late):not(.today):not(.linger):not(.miss):not(.flagged)");
+  // Waiting for keeps age visible; Agenda keeps every task's due/start date visible (#500).
+  const quietOf = c => !(waitUnder && c.matches(".t-age")) && !(opts && opts.agenda && c.matches(".when")) && c.matches(".asg, .urg, .t-age, .sp, .msg:not(.unread), .when:not(.late):not(.today):not(.linger):not(.miss):not(.flagged)");
   const split = !jr;
   const quiet = split ? [...pills, ...info].filter(quietOf) : [];
   const loud = c => !quiet.includes(c);

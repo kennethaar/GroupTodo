@@ -31,7 +31,7 @@ function addTaskRow(to = {}) {
     if (made.when.length) offerKeepWords(made.when, made.path);
     /* Theirs is a waiting-for only for someone outside the area; somebody
        here gets it as their own next action (assignBlock), so say which. */
-    else notify(to.who ? (mine ? "Added to your tasks." : made.block.state === "WAIT" ? "Added to Waiting for." : "Added to " + firstNameOf(to.who) + "'s next actions.") : "Added to " + (to.context ? "@" + to.context : to.path ? pageTitle(to.path) : "the Journal") + ".", "info", {label: "Undo", run: () => {
+    else notify(to.who ? (mine ? "Added to your tasks." : made.block.state === "WAIT" ? "Added to Waiting for." : "Added to " + firstNameOf(to.who) + "'s next actions.") : "Added to " + (to.context ? "@" + to.context : to.path ? pageTitle(to.path) : to.label || "the Journal") + ".", "info", {label: "Undo", run: () => {
       const page = getPage(made.path);
       if (page && removeBlockFrom(page, made.block)) { touch(made.path); render(); }
     }});

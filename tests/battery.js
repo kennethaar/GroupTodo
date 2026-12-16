@@ -5265,7 +5265,7 @@ var GTD_TEST = (() => {
       clearMemo(); go("next"); renderNav();
     }
   });
-  test("#312 #318 #494 Next's switch holds three readings, the contexts' two under ⋯; the way back sits above the title", () => {
+  test("#312 #318 #494 #500 Next's switch holds List, Board, Agenda; Month and contexts wait under ⋯; the way back sits above the title", () => {
     makeContext("Testswitchctx");
     const segBtn = label => [...document.querySelectorAll("#content .vseg button")].find(b => b.textContent === label);
     const moreBtn = label => [...document.querySelectorAll("#content .vmore .vmenu button")].find(b => b.textContent === label);
@@ -5274,8 +5274,8 @@ var GTD_TEST = (() => {
       return b && h && (b.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) && b.getBoundingClientRect().bottom <= h.getBoundingClientRect().top + 1; };
     try {
       go("next", {sub: "list"}); render();
-      eq([...document.querySelectorAll("#content .vseg button")].map(b => b.textContent), ["List", "Board", "Calendar"], "three readings at most (#494)");
-      ok(moreBtn("List contexts") && moreBtn("Sort contexts"), "the contexts' readings wait under ⋯");
+      eq([...document.querySelectorAll("#content .vseg button")].map(b => b.textContent), ["List", "Board", "Agenda"], "three readings: List, Board, Agenda (#500)");
+      ok(moreBtn("Month") && moreBtn("List contexts") && moreBtn("Sort contexts"), "Month and the contexts' readings wait under ⋯");
       moreBtn("Sort contexts").click(); render();
       eq(state.view, "contexts"); eq(subNow(), "sort");
       eq(segBtn("Sort contexts")?.getAttribute("aria-pressed"), "true", "the Contexts switch names it the same");
@@ -10963,6 +10963,9 @@ var GTD_TEST = (() => {
       ["WAIT", "Waiting task 499 [[p/Nora]]"],
       ["DONE", "Finished task 499"],
     ]);
+    setDue(getPage(path).blocks[0], shiftISO(day, -1));
+    setDue(getPage(path).blocks[1], shiftISO(day, -1));
+    touch(path); clearMemo();
     const cs = n => getComputedStyle(n);
     try {
       // Outline (project page): round ticks, no .t-state, quiet .stword only for Doing and Waiting.
@@ -10981,7 +10984,9 @@ var GTD_TEST = (() => {
       eq(waitB.querySelector(":scope > .line > .stword")?.textContent, "Waiting");
       eq(cs(waitB.querySelector(":scope > .line > .tick")).borderTopStyle, "dashed", "dashed ring on Waiting");
 
-      // Next › Board: round ticks, quiet word on Doing, Export under ⋯ (no bare csvbtn).
+      // Next › Board: round ticks, Export under ⋯ (no bare csvbtn); on By context board, Doing shows quiet word.
+      const wasBy499 = PREF.get("next.boardBy", "");
+      PREF.set("next.boardBy", "ctx");
       go("next", {sub: "board"}); await settle();
       ok(!content().querySelector(".vhead .csvbtn"), "no bare export arrow on Next");
       ok([...content().querySelectorAll(".vhead .vmore .vmenu button")].some(b => /Export/.test(b.textContent)), "Next Export under ⋯");
@@ -10991,6 +10996,7 @@ var GTD_TEST = (() => {
       eq(cs(todoC.querySelector(".tick")).borderRadius, "50%", "round tick on board card");
       ok(!todoC.querySelector(".stword"), "no word on board To do");
       eq(doingC.querySelector(".stword")?.textContent, "Doing");
+      PREF.set("next.boardBy", wasBy499);
 
       // Search: round ticks, quiet word on Waiting, no word on To do.
       go("search", {query: "task 499", searchDraft: "task 499", searchFilter: "all"}); await settle();
@@ -11008,6 +11014,137 @@ var GTD_TEST = (() => {
       eq(cs(wtk).borderRadius, "50%", "round tick in Week view");
     } finally {
       go("today", {sub: "day"});
+    }
+  });
+  test("#500 Next › List: All + context pills with overdue red dot, kept per device, and no duplicate Context dropdown in Filter", async () => {
+    const wasAt = PREF.get("next.at", "");
+    const path = scratchProject("next500 list", [
+      ["TODO", "Late phone task 500 [[c/Test500phone]]"],
+      ["TODO", "Desk task 500 [[c/Test500desk]]"],
+    ]);
+    setDue(getPage(path).blocks[0], shiftISO(T(), -2));
+    touch(path); clearMemo();
+    try {
+      PREF.set("next.at", "");
+      go("next", {sub: "list", ctxFilter: null}); await settle();
+      const bar = content().querySelector(".atbar");
+      ok(bar, "context pill bar sits above the list");
+      const pills = () => [...content().querySelectorAll(".atbar .atchip")];
+      const pill = label => pills().find(p => p.textContent.includes(label));
+      ok(pill("All") && pill("@Test500phone") && pill("@Test500desk"), "All and each active context pill");
+      eq(pill("All").getAttribute("aria-pressed"), "true", "All starts active");
+      ok(pill("@Test500phone").querySelector(".atdot"), "context with overdue task shows red dot");
+      has(pill("@Test500phone").getAttribute("aria-label") || "", "late", "overdue cue named for screen readers");
+      ok(!pill("@Test500desk").querySelector(".atdot"), "on-time context has no red dot");
+      ok(!content().querySelector('.nfold select[aria-label="Context"]'), "no duplicate Context dropdown in Filter");
+
+      // Tap a pill: filters the list, lands + Add there, remembers in PREF, does not inflate Filter count.
+      pill("@Test500desk").click(); await settle();
+      eq(state.ctxFilter, "Test500desk");
+      eq(PREF.get("next.at", ""), "Test500desk", "kept on this device");
+      has(content().querySelector(".addrow").textContent, "@Test500desk", "+ Add lands in chosen context");
+      ok(!content().textContent.includes("Late phone task 500"), "other contexts hidden");
+      ok(content().textContent.includes("Desk task 500"), "chosen context shown");
+      ok(!content().querySelector(".vhead .nfiltbtn").textContent.includes("·"), "active context pill does not inflate Filter count");
+
+      // Tap the same pill again: returns to All and clears PREF.
+      pill("@Test500desk").click(); await settle();
+      eq(state.ctxFilter, null);
+      eq(PREF.get("next.at", ""), "");
+
+      // Visiting Next without an explicit ctxFilter restores PREF next.at.
+      PREF.set("next.at", "Test500phone");
+      go("today"); await settle();
+      go("next"); await settle();
+      eq(state.ctxFilter, "Test500phone", "restores remembered context on revisit");
+    } finally {
+      PREF.set("next.at", wasAt);
+      go("next", {sub: "list", ctxFilter: null});
+    }
+  });
+  test("#500 Next › Board defaults to By state (To do, Doing with 3 is the aim, Waiting); drag sets state; @context opens picker", async () => {
+    const wasBy = PREF.get("next.boardBy", "");
+    const path = scratchProject("next500 board", [
+      ["TODO", "Board todo 500 [[c/Test500desk]]"],
+      ["DOING", "Board doing 1 500 [[c/Test500desk]]"],
+      ["DOING", "Board doing 2 500"],
+      ["DOING", "Board doing 3 500"],
+      ["DOING", "Board doing 4 500"],
+      ["WAIT", "Board waiting 500 [[p/Nora]]"],
+    ]);
+    setDue(getPage(path).blocks[0], shiftISO(T(), -1));
+    touch(path); clearMemo();
+    try {
+      PREF.set("next.boardBy", "");
+      go("next", {sub: "board"}); await settle();
+      const heads = [...content().querySelectorAll(".bcol-head")].map(h => h.textContent);
+      eq(heads.length, 3, "three state columns: " + heads);
+      ok(heads[0].includes("To do") && heads[1].includes("Doing") && heads[2].includes("Waiting"), "To do, Doing, Waiting: " + heads);
+      ok(heads[1].includes("3 is the aim"), "Doing shows 3 is the aim: " + heads[1]);
+      ok(content().querySelector(".bcol-head .wip.over"), "over 3 in Doing marks .over");
+      const todoCard = [...content().querySelectorAll(".bcard")].find(c => c.textContent.includes("Board todo 500"));
+      ok(todoCard, "To do card rendered");
+      const ctxBtn = todoCard.querySelector("button.chip.ctx");
+      ok(ctxBtn, "context chip on state board is a clickable button");
+
+      // Dragging from To do to Doing sets state to DOING, and Undo puts it back.
+      const doingCol = content().querySelectorAll(".bcol")[1];
+      todoCard.dispatchEvent(new DragEvent("dragstart", {bubbles: true, dataTransfer: new DataTransfer()}));
+      doingCol.dispatchEvent(new DragEvent("dragover", {bubbles: true, cancelable: true}));
+      doingCol.dispatchEvent(new DragEvent("drop", {bubbles: true, cancelable: true}));
+      await settle();
+      eq(getPage(path).blocks[0].state, "DOING", "drop on Doing sets DOING");
+      undoLast(); await settle();
+      eq(getPage(path).blocks[0].state, "TODO", "Undo restores TODO");
+
+      // By context stays as a choice and omits redundant @context pill on cards inside their column.
+      PREF.set("next.boardBy", "ctx");
+      render(); await settle();
+      const ctxCard = [...content().querySelectorAll(".bcard")].find(c => c.textContent.includes("Board todo 500"));
+      ok(ctxCard && !ctxCard.querySelector(".chip.ctx"), "By context omits redundant context chip");
+    } finally {
+      PREF.set("next.boardBy", wasBy);
+      go("next", {sub: "list", ctxFilter: null});
+    }
+  });
+  test("#500 Next › Agenda groups dated tasks into Late, Today, Tomorrow, This week, Later; Month waits under ⋯", async () => {
+    const path = scratchProject("next500 agenda", [
+      ["TODO", "Agenda late 500"],
+      ["TODO", "Agenda today 500"],
+      ["TODO", "Agenda tomorrow 500"],
+      ["TODO", "Agenda later 500"],
+      ["TODO", "Agenda undated 500"],
+    ]);
+    const b = getPage(path).blocks;
+    setDue(b[0], shiftISO(T(), -2));
+    setDue(b[1], T());
+    setDue(b[2], shiftISO(T(), 1));
+    setDue(b[3], shiftISO(T(), 20));
+    touch(path); clearMemo();
+    try {
+      go("next", {sub: "agenda"}); await settle();
+      const hs = [...content().querySelectorAll(".ag-h")].map(h => h.textContent);
+      ok(hs.some(h => /^Late/.test(h)) && content().querySelector(".ag-h.late"), "Late heads the agenda in red: " + hs);
+      ok(hs.some(h => /^Today/.test(h)), "Today bucket: " + hs);
+      ok(hs.some(h => /^Tomorrow/.test(h)), "Tomorrow bucket: " + hs);
+      ok(hs.some(h => /^Later/.test(h)), "Later bucket: " + hs);
+      ok(content().textContent.includes("Agenda late 500") && content().textContent.includes("Agenda today 500"), "dated tasks listed");
+      ok(!content().textContent.includes("Agenda undated 500"), "undated tasks stay off Agenda");
+      // #500 Krug: future dates stay visible (not hidden in .t-quiet), and + Add on Agenda lands in Today.
+      const laterRow = [...content().querySelectorAll(".task")].find(r => r.textContent.includes("Agenda later 500"));
+      ok(laterRow && !laterRow.querySelector(".t-quiet .duepill") && laterRow.querySelector(".duepill"), "future due date visible on Agenda");
+      ok(content().querySelector(".addrow"), "Agenda keeps + Add on top");
+      has(content().querySelector(".addrow").textContent, "Today", "+ Add says Today");
+      typeIn(addRow(), "Agenda added today 500"); await settle();
+      ok(content().textContent.includes("Agenda added today 500"), "task added on Agenda stays in Today");
+      // Month is reachable from ⋯.
+      const monthBtn = [...content().querySelectorAll(".vhead .vmore .vmenu button")].find(x => x.textContent === "Month");
+      ok(monthBtn, "Month waits under ⋯");
+      monthBtn.click(); await settle();
+      eq(subNow(), "calendar", "Month opens the month grid");
+      ok(content().querySelector(".cal"), "month grid rendered");
+    } finally {
+      go("next", {sub: "list", ctxFilter: null});
     }
   });
   test("#372 Ask note: To with Edit, language in the heading, the subject apart, the tracking ID kept out of the message, and your edits go to the task when ticked", async () => {

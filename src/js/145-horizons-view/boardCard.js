@@ -1,6 +1,8 @@
-function boardCard(a) {
+function boardCard(a, opts = {}) {
   const title = el("div", {class: "bcard-title", html: estHtml(a.title) + renderInline(titleForRow(a.title))});
-  const sw = stateWord(a.state, a.block, {hideWait: state.view === "waiting"});
+  const sw = opts.hideStateWord
+    ? (a.block && stageLabel(a.block) ? stateWord(a.state, a.block) : null)
+    : stateWord(a.state, a.block, {hideWait: state.view === "waiting"});
   if (sw) title.prepend(sw);
   const who = a.assignee ? el("span", {class: "chip who", tabindex: "0", role: "button",
     title: firstNameOf(a.assignee) + " has it - open the task or ask for an update",
@@ -38,7 +40,8 @@ function boardCard(a) {
     el("div", {class: "bcard-meta"},
       multiSpace() && a.space ? spaceBadge(a.space) : null,
       a.project ? el("span", {class: "chip proj"}, a.project) : null,
-      a.context ? el("span", {class: "chip ctx"}, "@" + a.context) : null,
+      a.context && !opts.hideCtx ? el("button", {type: "button", class: "chip ctx", title: "Change context",
+        onclick: e => { e.stopPropagation(); openContextChipMenu(a); }}, "@" + a.context) : null,
       a.due ? (({words, whole, cls, title}) => el("span", {class: "chip " + cls, title},
         whole && !isLate(a.block) ? words : humanDate(pillWhen(a.block, a.due).day)))(pillSays(a.block, a.due)) : null,
       a.mention ? el("span", {class: "chip who"}, "to ask " + firstNameOf(a.mention)) : null,

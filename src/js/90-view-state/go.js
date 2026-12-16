@@ -22,6 +22,15 @@ function go(view, opts = {}) {
     opts = Object.assign({graphFocus: (V.space || "") + "\u0000" + state.pagePath}, opts);
   state.view = view;
   GS_OPEN = false;           // Getting started folds away as you go (#540)
+  // #500 remember the chosen context on this device when arriving at Next without an explicit filter,
+  // only while that context still has open next actions so you never land on a stale empty screen.
+  if (view === "next" && !("ctxFilter" in opts) && state.ctxFilter == null) {
+    const saved = PREF.get("next.at", "");
+    if (saved) {
+      const alive = nextActions().some(a => saved === CTX_NONE ? !a.context : inContext(a, saved));
+      if (alive) state.ctxFilter = saved; else PREF.set("next.at", "");
+    }
+  }
   Object.assign(state, opts);
   document.body.classList.remove("nav-open");
   closeSpacesMenu();

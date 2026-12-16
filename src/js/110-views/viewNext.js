@@ -3,11 +3,17 @@ function viewNext() {
   const c = el("div", {class: "wrap" + (sub === "board" ? " wide" : "")});
   // What is on screen is what leaves: the states and the context you filtered to.
   const twins = nextTwins().length;
+  const soon = leafActions().filter(a => a.due && a.due >= todayISO() && a.due <= shiftISO(todayISO(), CFG.agendaDays));
+  const moreActs = [
+    ...(soon.length ? [["Add next " + CFG.agendaDays + " days to calendar", () => addToCalendar(soon)]] : []),
+    ["Export to Excel", () => exportTasksCsv(sub === "calendar" || sub === "agenda" ? all : acts, "next")],
+  ];
   c.append(vhead("Next", null,
     twins ? el("button", {class: "textbtn twinbtn", title: "Next actions with the same or nearly the same words",
       onclick: () => openNextTwins()}, svgIcon(ICON_WARN), " " + twins + " look alike") : null,
-    viewSeg("next", [["Export to Excel", () => exportTasksCsv(sub === "calendar" ? all : acts, "next")]])));
+    viewSeg("next", moreActs)));
   const all = nextActions();
+  if (sub === "agenda") { c.append(viewAgenda()); return c; }
   if (sub === "calendar") { c.append(viewCalendar()); return c; }
 
   const hidden = hiddenStates();
@@ -34,18 +40,54 @@ function viewNext() {
   const {sel: sortSel, apply: sortActs, dot: sortDot} = taskSort("next", "urgency");
 
   if (sub === "board") {
-    const byTag = PREF.get("next.boardBy", "ctx") === "tag";
-    const by = byTag ? "tag" : "ctx";
+    const boardBy = PREF.get("next.boardBy", "state") || "state";
+    const byState = boardBy !== "ctx" && boardBy !== "tag";
+    const byTag = boardBy === "tag";
+    const by = byState ? "state" : byTag ? "tag" : "ctx";
     if (est.plan) acts = planFill(acts, est.plan);
     sortActs(acts);
-    c.append(fbar(fchip("To do", stateOn("TODO"), () => toggleState("TODO"), all.filter(a => a.state === "TODO").length),
-      fchip("Doing", stateOn("DOING"), () => toggleState("DOING"), all.filter(a => a.state === "DOING").length),
-      choreChip(), boardBySelect("next.boardBy", [["ctx", "By context"], ["tag", "By tag"]]), types.sel, est.sel, sortSel, sortDot,
-      el("span", {class: "say right"}, byTag
-        ? "Drag a card to another column to tag it that instead."
+    c.append(fbar(
+      ...(byState ? [] : [
+        fchip("To do", stateOn("TODO"), () => toggleState("TODO"), all.filter(a => a.state === "TODO").length),
+        fchip("Doing", stateOn("DOING"), () => toggleState("DOING"), all.filter(a => a.state === "DOING").length),
+      ]),
+      choreChip(),
+      boardBySelect("next.boardBy", [["state", "By state"], ["ctx", "By context"], ["tag", "By tag"]]),
+      types.sel, est.sel, sortSel, sortDot,
+      el("span", {class: "say right"}, byState
+        ? "Drag a card between columns to change its state. Click @context to change where it is done."
+        : byTag ? "Drag a card to another column to tag it that instead."
         : "Drag a card to another column, or onto a context below, to change where it can be done."),
       boardSelHost()));
     BOARD_ITEMS = new Map();
+    if (byState) {
+      const stateItems = {
+        TODO: all.filter(a => a.state === "TODO").filter(types.keep).filter(est.keep).filter(a => choresOn || !isChore(a)),
+        DOING: all.filter(a => a.state === "DOING").filter(types.keep).filter(est.keep).filter(a => choresOn || !isChore(a)),
+        WAIT: waitingRows().filter(a => a.state === "WAIT").filter(types.keep).filter(est.keep).filter(a => choresOn || !isChore(a)),
+      };
+      for (const k of ["TODO", "DOING", "WAIT"]) sortActs(stateItems[k]);
+      const board = el("div", {class: "board stateboard"});
+      const takesState = st => (kind, x) => kind === "task" && x.action.state !== st;
+      const moveState = st => x => {
+        const a = x.action, prev = a.state;
+        inSpace(a.space, () => setBlockState(a.path, a.block, st));
+        return () => inSpace(a.space, () => setBlockState(a.path, a.block, prev));
+      };
+      for (const [st, label] of [["TODO", "To do"], ["DOING", "Doing"], ["WAIT", "Waiting"]]) {
+        const items = stateItems[st];
+        const wip = st === "DOING" ? el("span", {class: "wip" + (items.length > 3 ? " over" : "")},
+          items.length > 3 ? items.length + " · 3 is the aim" : "3 is the aim") : null;
+        const col = boardColumn(
+          el("div", {class: "bcol-head"}, el("span", {}, label), el("span", {class: "n"}, String(items.length)), wip),
+          takesState(st), moveState(st));
+        col.append(fillBoardColumn(el("div", {class: "bcol-body", data: {keepScroll: "next-st:" + st}}),
+          items, "next-st:" + st, x => boardCard(x, {hideStateWord: true})));
+        board.append(col);
+      }
+      c.append(boardMarquee(el("div", {class: "boardwrap"}, board), "task"));
+      return c;
+    }
     const putAway = hiddenCols(by);
     if (byTag) {
       const shelf = hiddenColsBar(by, k => k ? "#" + k : "No tag");
@@ -100,7 +142,7 @@ function viewNext() {
       if (!ctx && !board.children.length) col.classList.add("pin");
       colDraggable(col, by, ctx || "");
       col.append(fillBoardColumn(el("div", {class: "bcol-body", data: {keepScroll: "next:" + (ctx || "")}}),
-        items, "next:" + (ctx || ""), boardCard));
+        items, "next:" + (ctx || ""), x => boardCard(x, {hideCtx: true})));
       board.append(col);
     }
     c.append(boardMarquee(el("div", {class: "boardwrap boardscroll", data: {keepScroll: "nextboard"}}, board), "task"));
@@ -143,21 +185,18 @@ function viewNext() {
   /* On a phone the list is the screen, as in a plain to-do app: the filters
      fold behind one Filter button, which counts what is filtered away so a
      short list never looks like a bug. A wider screen shows them as before. */
-  const filtered = hidden.size + (ctx ? 1 : 0) + (choresOn ? 0 : 1) + (types.cur ? 1 : 0) + (est.cur ? 1 : 0) +
+  const filtered = hidden.size + (choresOn ? 0 : 1) + (types.cur ? 1 : 0) + (est.cur ? 1 : 0) +
     (ctx ? 0 : putAway.size) + (trim(LIST_Q.get("next") || "") ? 1 : 0);
   const fold = el("div", {class: "nfold" + (NEXT_FILTERS_OPEN ? " open" : "")}, fbar(f.input,
     fchip("To do", stateOn("TODO"), () => toggleState("TODO")),
     fchip("Doing", stateOn("DOING"), () => toggleState("DOING")), choreChip(),
-    (ctxs.length || all.some(a => !a.context)) ? fselect("Context", ctx || "", [["", "Anywhere"],
-      ...(all.some(a => !a.context) ? [[CTX_NONE, "No context"]] : []),
-      ...ctxs.map(k => [k, contextLabel(k)])],
-      v => { senseLearn("ctx", v || "*"); if (!v) NEXT_GUESS_OFF = hourKey(); go("next", {ctxFilter: v || null}); }) : null, kidsChip,
+    kidsChip,
     types.sel, est.sel, sortSel, sortDot), ctxChips,
     // Look-alikes are upkeep, not doing: on a phone they wait in here.
     twins ? el("div", {class: "ntwins"}, el("button", {class: "textbtn twinbtn", onclick: () => openNextTwins()},
       svgIcon(ICON_WARN), " " + twins + " look alike")) : null);
   const fbtn = el("button", {class: "textbtn nfiltbtn" + (filtered ? " on" : "") + (twins ? " twins" : ""), "aria-expanded": String(NEXT_FILTERS_OPEN),
-    title: filtered ? filtered + " filters on" : "Filter, sort and pick contexts",
+    title: filtered ? filtered + " filters on" : "Filter and sort",
     onclick: () => { NEXT_FILTERS_OPEN = !NEXT_FILTERS_OPEN; render(); }},
     "Filter" + (filtered ? " · " + filtered : "") + (NEXT_FILTERS_OPEN ? " ▴" : " ▾"));
   c.querySelector(".vhead-r").prepend(fbtn);
@@ -167,7 +206,7 @@ function viewNext() {
     const head = c.querySelector(".vhead");
     head.querySelector("h1").textContent = "Next · " + contextLabel(state.ctxFilter);
     if (!head.querySelector(".vback")) head.prepend(el("div", {class: "vback"},
-      el("button", {class: "textbtn", onclick: () => go("next", {ctxFilter: null})}, "‹ Next")));
+      el("button", {class: "textbtn", onclick: () => { PREF.set("next.at", ""); go("next", {ctxFilter: null}); }}, "‹ Next")));
   }
   // Focus once a context is picked: GTD picks where you are first (#360).
   if (ctx && acts.length) fbtn.before(el("button", {class: "textbtn focusbtn",
@@ -180,8 +219,40 @@ function viewNext() {
     el("span", {}, "📍 ", el("strong", {}, contextLabel(guess.ctx))), el("span", {class: "nguess-why"}, guess.why),
     el("button", {class: "textbtn", title: "Show every context for the next hour",
       onclick: () => { senseLearn("ctx", "*"); NEXT_GUESS_OFF = hourKey(); render(); }}, "Show all")) : null;
+  /* #500 Context pills above + Add: All + active contexts (ordered by urgency
+     to match the list below, P14) with a red dot when anything in that context
+     is overdue; hidden when there is only 0-1 context. */
+  const baseForAt = all.filter(a => stateOn(a.state)).filter(types.keep).filter(est.keep)
+    .filter(a => choresOn || !isChore(a)).filter(a => !side || isChore(a) === (side === "chores"));
+  sortActs(baseForAt);
+  const atOrder = [];
+  for (const a of baseForAt) { const k = a.context || CTX_NONE; if (!atOrder.includes(k)) atOrder.push(k); }
+  if (state.ctxFilter && !atOrder.includes(state.ctxFilter)) atOrder.push(state.ctxFilter);
+  const atKeys = atOrder;
+  const pickAt = v => {
+    const next = ctx === v ? null : v;
+    senseLearn("ctx", next || "*");
+    if (!next) NEXT_GUESS_OFF = hourKey();
+    PREF.set("next.at", next || "");
+    go("next", {ctxFilter: next});
+  };
+  const atbar = side !== "chores" && (atKeys.length >= 2 || state.ctxFilter) ? el("div", {class: "atbar", role: "group", "aria-label": "Filter by context"},
+    el("button", {type: "button", class: "atchip", "aria-pressed": String(!ctx),
+      onclick: () => { senseLearn("ctx", "*"); NEXT_GUESS_OFF = hourKey(); PREF.set("next.at", ""); go("next", {ctxFilter: null}); }},
+      "All", el("span", {class: "n"}, String(baseForAt.length))),
+    ...atKeys.map(k => {
+      const list = k === CTX_NONE ? baseForAt.filter(a => !a.context) : baseForAt.filter(a => inContext(a, k));
+      const lateN = list.filter(a => isLate(a.block)).length;
+      const lbl = k === CTX_NONE ? "No context" : contextLabel(k);
+      return el("button", {type: "button", class: "atchip", "aria-pressed": String(ctx === k),
+        title: lateN ? lbl + " · " + lateN + " late" : lbl,
+        "aria-label": lbl + ", " + list.length + " open" + (lateN ? ", " + lateN + " late" : ""),
+        onclick: () => pickAt(k)},
+        lbl, el("span", {class: "n"}, String(list.length)),
+        lateN ? el("span", {class: "atdot", "aria-hidden": "true"}) : null);
+    })) : null;
   const add = side !== "chores" ? addTaskRow(ctx && ctx !== CTX_NONE ? {context: ctx} : {}) : null;
-  c.append(...[sides, guessBar, fold, add, f.host].filter(Boolean));
+  c.append(...[sides, guessBar, atbar, fold, add, f.host].filter(Boolean));
   const held = heldActions();
   if (held.length) c.append(el("details", {class: "section fold"},
     el("summary", {}, "On hold", el("span", {class: "n"}, String(held.length))),

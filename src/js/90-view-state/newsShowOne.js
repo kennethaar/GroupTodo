@@ -5,6 +5,6 @@ function newsShowOne(key) {
   const cap = (newsSteps(NEWS_ANIM[key]).find(s => s[0] === "cap") || [])[2] || "What's new";
   const stage = newsStage([{version, items: [{lead: cap, issue}]}], el("div"));
   if (!stage) return;
-  modal({center: true, title: "How it works", body: stage,
+  modal({center: true, title: "How it works", body: el("div", {class: "whatsnew"}, stage),
     foot: [el("div", {style: "flex:1"}), el("button", {class: "btn primary", onclick: closeModal}, "Got it")]});
 }

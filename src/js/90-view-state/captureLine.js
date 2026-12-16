@@ -30,6 +30,7 @@ function captureLine(raw, to = {}) {
   if (made && !contextList().includes(made)) mergeLookalikeContext(made);
   const blk = stampAuthor(newBlock({state: "TODO", title: text, props: {}}));
   const when = w ? [{block: blk, w, keys: applyWhen(blk, Object.assign({}, w, {title: text}))}] : [];
+  if (!w && to.due) setDue(blk, to.due);
   createLinkedPages(blk.title);
   page.blocks.push(blk);
   if (to.path) stampAddedIfMissing(path, blk);
