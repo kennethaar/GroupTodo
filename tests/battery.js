@@ -10868,7 +10868,7 @@ var GTD_TEST = (() => {
       setEmailOf(whoAmI(), V.space, mail);
     }
   });
-  test("#372 Waiting for › List: Paste a reply and Export in the heading, All/Overdue as one choice, one column, Unassigned with a count, and how long each has waited", async () => {
+  test("#372 #499 Waiting for › List: Paste a reply and ⤓ Export in the heading, All/Overdue as one choice, one column, Unassigned with a count, and how long each has waited", async () => {
     const path = scratchProject("wait 372", [["WAIT", "Quote from [[p/Testwait Lund]]"], ["WAIT", "The signed permit 372"]]);
     const [quote, permit] = getPage(path).blocks;
     setDue(permit, shiftISO(todayISO(), -3));
@@ -10883,14 +10883,15 @@ var GTD_TEST = (() => {
       await settle();
       ok(!c().querySelector(".wrap").classList.contains("lwide"), "one row per task, one column");
       const head = [...c().querySelectorAll(".vhead-r button")].map(b => trim(b.textContent));
-      ok(head.includes("Paste a reply") && head.includes("Export"), "the heading: " + head);
+      ok(head.includes("Paste a reply") && c().querySelector(".vhead .csvbtn[aria-label=Export]"), "the heading: " + head);
       ok(![...c().querySelectorAll(".fbar button")].some(b => /^(Import a reply|As text|Paste a reply)$/.test(trim(b.textContent))),
         "the reply and export actions left the filter row");
       eq(segs().slice(0, 2).map(b => b.firstChild.textContent), ["All", "Overdue"]);
       eq(segs()[0].getAttribute("aria-pressed"), "true");
       const groups = [...c().querySelectorAll(".group")].map(g => trim(g.textContent));
-      ok(groups.some(g => /^Unassigned\s*\(\d+\)/.test(g)), "Unassigned, with a count: " + groups);
-      ok(groups.some(g => /^TL\s*Testwait Lund\s*\(1\)/.test(g)), "the person, with a count: " + groups);
+      // #499 a header as Next's: the name and a bare count, no picture.
+      ok(groups.some(g => /^Unassigned\s*\d/.test(g)), "Unassigned, with a count: " + groups);
+      ok(groups.some(g => /^Testwait Lund\s*1(?!\d)/.test(g)), "the person, with a count: " + groups);
       ok(!c().textContent.includes("Nobody named"), "Nobody named went");
       const row = t => [...c().querySelectorAll(".task")].find(r => r.textContent.includes(t));
       eq(row("Quote from")?.querySelector(".t-age")?.textContent, "29d");
@@ -10899,6 +10900,55 @@ var GTD_TEST = (() => {
       eq(segs()[1].getAttribute("aria-pressed"), "true");
       ok(row("The signed permit 372") && !row("Quote from"), "Overdue shows only what is late");
     } finally {
+      PREF.set("waiting.show", was);
+      go("waiting", {sub: "list", waitWho: null});
+    }
+  });
+  /* #499 Waiting for reads like Next: the same row (a round tick, the title,
+     a quiet line under it with the project), one card with a header per
+     person inside it, the add row saying where, the filters behind Filter with
+     All / Overdue / Not asked yet in sight. What stays its own: people, not
+     contexts, and what you are owed is told from what is yours. */
+  test("#499 Waiting for reads like Next: round ticks, a quiet second line, one card with a header per person", async () => {
+    const who = "Testwait Berg";
+    createLinkedPages("[[p/" + who + "]]");
+    const path = scratchProject("wait 499", [["WAIT", "The signed lease 499"], ["TODO", "Ask about the parking cards 499 [[p/" + who + "]]"]]);
+    const [lease] = getPage(path).blocks;
+    assignBlock(path, lease, who); touch(path); clearMemo();
+    const c = () => $("#content"), was = PREF.get("waiting.show", "");
+    const row = t => [...c().querySelectorAll(".task")].find(r => r.textContent.includes(t));
+    try {
+      PREF.set("waiting.show", "");
+      WAIT_FILTERS_OPEN = false;
+      go("waiting", {sub: "list", waitWho: null}); await settle();
+      const owed = row("The signed lease 499"), mine = row("Ask about the parking cards 499");
+      ok(owed && mine, "both rows are listed under " + who);
+      const tick = r => r.querySelector(".tick"), cs = n => getComputedStyle(n);
+      eq(cs(tick(owed)).borderTopStyle, "dashed", "what is owed you is a dashed ring: not yours yet");
+      eq(cs(tick(mine)).borderRadius, "50%", "what is yours has Next's round tick");
+      ok(!owed.querySelector(".t-state") || cs(owed.querySelector(".t-state")).display === "none", "no state word in a box");
+      ok(cs(owed.querySelector(".t-menu")).display === "none", "no ⋯ on the row, as on Next");
+      has(owed.querySelector(".t-body").textContent, pageTitle(path), "the project on the quiet line");
+      has(mine.textContent, "to ask Testwait", "yours says it is to ask them");
+      // One card; the person is a header inside it, which shows them alone.
+      const card = owed.closest(".card");
+      ok(card && card === mine.closest(".card") && c().querySelectorAll(".wrap > .card, .wrap .card").length >= 1, "one card");
+      const header = [...card.querySelectorAll(".wgroup")].find(h => h.textContent.includes(who));
+      ok(header && !header.querySelector(".avatar"), "a header inside the card, with no picture");
+      const rowsUnder = [...card.children].slice([...card.children].indexOf(header) + 1).filter(n => n.classList.contains("task"));
+      ok(rowsUnder.indexOf(owed) < rowsUnder.indexOf(mine), "what they owe you comes before what you are to ask them");
+      header.querySelector(".wname").click(); await settle();
+      eq(state.waitWho, slugPerson(who), "the name shows them alone");
+      go("waiting", {sub: "list", waitWho: null}); await settle();
+      // The add row says where; the reading stays in sight and the rest folds behind Filter.
+      has(c().querySelector(".addrow .addwhere")?.textContent || "", "Journal");
+      ok(c().querySelector(".fbar .seg") && cs(c().querySelector(".fbar .seg")).display !== "none", "All / Overdue / Not asked yet in sight");
+      const search = c().querySelector("input.wsearch");
+      ok(!search || search.getClientRects().length === 0, "the search waits behind Filter");
+      c().querySelector(".vhead .nfiltbtn").click(); await settle();
+      ok(c().querySelector("input.wsearch")?.getClientRects().length > 0, "Filter opens it");
+    } finally {
+      WAIT_FILTERS_OPEN = false;
       PREF.set("waiting.show", was);
       go("waiting", {sub: "list", waitWho: null});
     }

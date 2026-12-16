@@ -1,0 +1,44 @@
+/* #499 Waiting for reads like Next: the same row (round tick, the title, a
+   quiet line under it), one card with a header per person, the filters
+   behind Filter. .tlist is the list's class; Next keeps its own .nextlist. */
+
+/* tick: Next's round tick; WAIT an amber dashed ring, not yours yet */
+.tlist .task{gap:10px;padding:11px 12px}
+.tlist .t-lead .t-menu{display:none}
+.tlist .t-lead,.tlist .t-chk{width:auto;min-width:0}
+.tlist .task .tick{width:22px;height:22px;margin:0;padding:0;border-radius:50%;background:none;
+  box-shadow:inset 0 0 0 1.8px currentColor}
+.tlist .task .tick .t-state{display:none}
+.tlist .task .tick[data-state="DOING"]::after{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.tlist .task .tick[data-state="WAIT"]{color:var(--wait);box-shadow:none;border:1.8px dashed currentColor}
+
+/* line2: title on its own line, the project and what needs you quiet under it */
+.tlist .t-body.t-one{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:3px}
+.tlist .t-body.t-one>.t-title{flex:1 1 100%;font-size:15px;line-height:1.35}
+.tlist .t-body.t-one>.t-meta,.tlist .t-meta>.t-pills,.tlist .t-meta>.t-info{display:contents}
+.tlist .t-body .chip{order:2;background:none;padding:0;font-size:12.5px;color:var(--fg3);border-radius:0}
+.tlist .t-body .chip.late{color:var(--late)}
+.tlist .t-body .chip.today{color:var(--warn)}
+.tlist .t-body .duepill:not(.ago)::before{content:"Due "}
+.tlist .t-body .t-age{order:2;font-size:12.5px;color:var(--fg3)}
+.tlist .t-body .t-age::before{content:"waiting "}
+.tlist .t-body .chip.tstage{color:var(--wait);font-weight:600}
+.tlist .t-body .t-quiet,.nextlist .t-body .t-quiet{order:3}
+
+/* onecard: one card, a header per person inside it, as Next's per context */
+.wonecard>.wgin{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px 6px;font-size:12.5px;
+  letter-spacing:normal;text-transform:none;color:var(--fg3)}
+.wonecard>.wgin:not(:first-child){border-top:1px solid var(--border)}
+.wonecard>.wgin .wname{background:none;border:0;padding:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--fg);cursor:pointer}
+.wonecard>.wgin .wname:hover{text-decoration:underline}
+.wonecard>.wgin .n{color:var(--fg3)}
+.wonecard>.wgin>:last-child:not(.n):not(.wquiet){margin-left:auto}
+
+/* filter: search and the rest behind Filter, the reading in sight */
+#content .vhead .nfiltbtn{display:inline-block;color:var(--fg2)}
+#content .nfiltbtn.on{color:var(--accent)}
+.wfold{display:none}
+.wfold.open{display:block}
+/* the page's main action keeps its weight; a finger can hit the header's buttons */
+.wonecard>.wgin .textbtn{font-weight:600;font-size:13px}
+@media (pointer:coarse){.wonecard>.wgin{min-height:44px}.wonecard>.wgin .textbtn,.wonecard>.wgin .wname{min-height:44px}}

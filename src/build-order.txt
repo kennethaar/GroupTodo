@@ -61,6 +61,7 @@ css/55-project-status-563.css
 css/56-page-menu-566.css
 css/57-catch-up-516.css
 css/58-add-where-494.css
+css/59-next-wait-alike.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -2170,6 +2171,7 @@ js/110-views/vars-ENGAGE.js
 js/110-views/startEngage.js
 js/110-views/engageView.js
 js/110-views/viewNext.js
+js/110-views/vars-WAIT_FILTERS_OPEN.js
 js/110-views/viewWaiting.js
 js/110-views/vars-STATUS_CHIPS.js
 js/110-views/projectActions.js

@@ -72,7 +72,8 @@ function waitAddRow() {
     const names = [...new Set(dirPagesInVisible("person").map(r => inSpace(r.space, () => pageTitle(r.path))))].sort();
     pickName({title: "Who has it?", items: names, prefix: "p", onPick: n => { if (n) make(n); }});
   });
-  return liftRow(el("label", {class: "addrow addlift"}, el("span", {class: "addplus", "aria-hidden": "true"}, "+"), input));
+  return liftRow(el("label", {class: "addrow addlift"}, el("span", {class: "addplus", "aria-hidden": "true"}, "+"), input,
+    el("span", {class: "addwhere", title: "Where the line lands"}, "Journal")));
 }
 
 /* #494 a "+ goal" or "+ New area" button as an add row on top of its card. */

@@ -3,6 +3,83 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.267.0#499": `
+    cap | Waiting for reads like Next
+    say | The same rows as Next, one card, a header per person.
+    # Examples here (Rasmus Holt, Vera Aune, studio move, tenancy contract,
+    # floor plan, key fobs, van booking) are used by no other animation. The stage is 190px. Every
+    # press comes right after a callout on that same part; each part is lit
+    # before its words. Rows match taskRow on .tlist: a WAIT row a dashed
+    # amber ring, a to do a full ring; header as viewWaiting's .wgin.
+    + hd row
+    s hd | width:430px;justify-content:flex-end;gap:8px;font-size:11.5px;flex-wrap:nowrap
+    + fb btn > hd | Filter ▾
+    + pr btn > hd | Paste a reply
+    + cd card
+    s cd | width:430px;font-size:12px;padding:0;margin-top:4px
+    + gh row > cd
+    s gh | flex-wrap:nowrap;gap:8px;padding:5px 10px 3px;color:var(--fg3)
+    + gn > gh | Rasmus Holt
+    s gn | font-weight:600;color:var(--fg)
+    + gc > gh | 3
+    + ga > gh | Ask for an update
+    s ga | margin-left:auto;color:var(--accent);font-weight:600
+    + r1 row > cd
+    s r1 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border)
+    + r1t > r1
+    s r1t | width:13px;height:13px;border-radius:50%;border:1.6px dashed var(--wait);flex:none
+    + r1w > r1 | The signed tenancy contract
+    + r1q quiet > r1 | Studio move
+    s r1q | margin-left:auto
+    + r2 row > cd
+    s r2 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border)
+    + r2t > r2
+    s r2t | width:13px;height:13px;border-radius:50%;border:1.6px dashed var(--wait);flex:none
+    + r2w > r2 | Rasmus to send the floor plan
+    + r2q quiet > r2 | Studio move
+    s r2q | margin-left:auto
+    + r3 row > cd
+    s r3 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border)
+    + r3t > r3
+    s r3t | width:13px;height:13px;border-radius:50%;border:1.6px solid var(--accent);flex:none
+    + r3w > r3 | Ask about the key fobs
+    + r3q quiet > r3 | to ask Rasmus
+    s r3q | margin-left:auto
+    + vh row > cd
+    s vh | flex-wrap:nowrap;gap:8px;padding:5px 10px 3px;color:var(--fg3);border-top:1px solid var(--border)
+    + vn > vh | Vera Aune
+    s vn | font-weight:600;color:var(--fg)
+    + vc > vh | 1
+    + va > vh | Ask for an update
+    s va | margin-left:auto;color:var(--accent);font-weight:600
+    + v1 row > cd
+    s v1 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border)
+    + v1t > v1
+    s v1t | width:13px;height:13px;border-radius:50%;border:1.6px dashed var(--wait);flex:none
+    + v1w > v1 | Vera to confirm the van booking
+    + v1q quiet > v1 | Studio move
+    s v1q | margin-left:auto
+    w 1200
+    o o r1t+r2t right
+    w 900
+    o o r1t+r2t right | New: a dashed ring is owed to you
+    w 3400
+    o o r3t right | A full ring is yours to do, as on Next
+    w 3400
+    o o gn+vn below | One card, a header per person
+    w 3000
+    o o gn below | Click a name to see only them
+    w 2400
+    p gn
+    - o
+    c vh +gone
+    c v1 +gone
+    w 900
+    o o fb left | Search and sort wait behind Filter
+    w 3400
+    - o
+    say | All, Overdue and Not asked yet stay in sight. Export is the ⤓ beside Paste a reply.
+    w 5000`,
   "1.266.0#494": `
     cap | Add where you are
     say | Every list starts with + Add on top. What you type lands in that list.

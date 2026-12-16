@@ -5,6 +5,17 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.267.0 - 2026-12-16
+
+- Waiting for › List: reads like Next. Each row has Next's round tick: a
+  dashed amber ring for what someone owes you, a full ring for what is yours
+  to do. Under the title a quiet line says the project, a due date, how long
+  it has waited, "to ask Sam", or whose to do it is. The people stand in
+  one card, each a header with a count; click a name to see only them. What
+  you are to ask someone comes after what they owe you. + Add says Journal,
+  where the line lands. Search and sort wait behind Filter; All, Overdue and
+  Not asked yet stay in sight. Export is the ⤓ beside Paste a reply. (#499)
+
 ## 1.266.0 - 2026-12-16
 
 - The top bar: add where you are. Every list starts with a + Add row on top.

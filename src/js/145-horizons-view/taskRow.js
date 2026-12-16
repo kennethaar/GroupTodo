@@ -73,6 +73,14 @@ function taskRow(a, opts) {
     }, () => stateMenu(a)));
   const menu = el("button", {class: "iconbtn t-menu", title: "More: the states, refile, open the page", "aria-label": "More",
     onclick: e => { e.stopPropagation(); taskRowMenu(a); }}, "\u22EF");
+  /* #499 Waiting for draws Next's round tick, so a stage of a task type
+     (Ordered, Delivered) is said on the second line instead of in the box. */
+  const stage = waitUnder && a.block && stageLabel(a.block);
+  if (stage) info.unshift(el("span", {class: "chip tstage"}, stage));
+  /* A to do of somebody in the area, under their name: theirs, not yours --
+     said in words, as "to ask Emma" says what is yours. */
+  if (waitUnder && !a.mention && a.state !== "WAIT" && waitUnder !== WAIT_NOBODY)
+    info.unshift(el("span", {class: "chip theirs"}, firstNameOf(waitUnder) + "\u2019s"));
   if (waitUnder && a.age > 0)
     info.push(el("span", {class: "t-age", title: "Waiting " + a.age + (a.age === 1 ? " day" : " days")}, a.age + "d"));
   /* #494 management by exception: a second line only for what needs you --
@@ -80,8 +88,9 @@ function taskRow(a, opts) {
      different clients apart (he decided, 2026-12-16). A later date, a start date and who
      has it wait on the row, shown when you point at it or focus it; a tap
      opens the task. Waiting for keeps its line: there the age is the point. */
-  const quietOf = c => c.matches(".asg, .urg, .t-age, .sp, .msg:not(.unread), .when:not(.late):not(.today):not(.linger):not(.miss):not(.flagged)");
-  const split = !jr && !waitUnder;
+  // Waiting for keeps how long it has waited in sight: there the age is the point.
+  const quietOf = c => !(waitUnder && c.matches(".t-age")) && c.matches(".asg, .urg, .t-age, .sp, .msg:not(.unread), .when:not(.late):not(.today):not(.linger):not(.miss):not(.flagged)");
+  const split = !jr;
   const quiet = split ? [...pills, ...info].filter(quietOf) : [];
   const loud = c => !quiet.includes(c);
   const mPills = pills.filter(loud), mInfo = info.filter(loud);

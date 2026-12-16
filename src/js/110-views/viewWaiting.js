@@ -4,14 +4,16 @@
 function viewWaiting() {
   const sub = subNow();
   // One task per row, read top down at reading width (#372).
-  const c = el("div", {class: "wrap" + (sub === "board" ? " wide" : "")});
+  const c = el("div", {class: "wrap" + (sub === "board" ? " wide" : " tlist")});
   /* Bringing a reply in and taking the list out are the page's own actions,
      so they sit by its name (#372). Export is the list as text to copy, with
      the spreadsheet one click on. */
-  c.append(vhead("Waiting for", "What you handed over and are owed back",
+  /* #499 the heading as Next's: Export is a ⤓ as there, and the subtitle
+     says what the page is for only while there is nothing on it to say so. */
+  c.append(vhead("Waiting for", waitingRows().concat(mentionRows()).length ? null : "What you handed over and are owed back",
     el("button", {class: "btn ghost sm", onclick: () => importUpdatePasted()}, "Paste a reply"),
-    el("button", {class: "btn ghost sm", title: "The list as text to copy, or as a spreadsheet",
-      onclick: () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))}, "Export"),
+    el("button", {class: "iconbtn csvbtn", title: "Export: the list as text to copy, or as a spreadsheet", "aria-label": "Export",
+      onclick: () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))}, "\u2913"),
     waitAddRow(), viewSeg("waiting")));
   const due = stakeholdersDue();
   if (due.length) c.append(stakeDueCard(due));
@@ -48,6 +50,8 @@ function viewWaiting() {
   const groupBy = list => {
     const by = new Map();
     for (const a of list) { const k = slugPerson(nameOf(a)); if (!by.has(k)) by.set(k, {name: nameOf(a), items: []}); by.get(k).items.push(a); }
+    // #499 what is yours to raise with them comes after what they owe you.
+    for (const g of by.values()) g.items.sort((x, y) => (x.mention ? 1 : 0) - (y.mention ? 1 : 0));
     return by;
   };
   const by = groupBy(rows);
@@ -145,7 +149,9 @@ function viewWaiting() {
     /* Each group rations its own rows, which is no ration at all with a few
        rows owed by each of a hundred people: whole groups are drawn up to a
        page's worth of rows, and the rest wait behind "show more". */
-    const host = el("div", {});
+    /* #499 Next's container: one card, each person a header inside it with a
+       bare count, which shows them alone as Next's context header does. */
+    const host = el("div", {class: "card wonecard"});
     let drawn = 0;
     const drawTo = rows => {
       let shown = 0;
@@ -153,12 +159,12 @@ function viewWaiting() {
         const g = groups[drawn++];
         shown += g.items.length;
         const quiet = quietLine(g.name);
-        host.insertBefore(el("div", {class: "group wgroup"},
-          g.name === WAIT_NOBODY ? el("span", {class: "avatar nobody", "aria-hidden": "true"}) : avatarNode(g.name, 24),
-          el("span", {class: "plain wname"}, shownName(g.name)),
-          el("span", {class: "plain"}, "(" + g.items.length + ")"),
-          quiet ? el("span", {class: "plain"}, "· " + quiet) : null, askBtn(g.name)), more);
-        host.insertBefore(taskCard(g.items, undefined, {waiting: g.name}), more);
+        host.insertBefore(el("div", {class: "group jgroup wgroup wgin"},
+          el("button", {type: "button", class: "wname", title: "Show only " + shownName(g.name),
+            onclick: () => go("waiting", {waitWho: slugPerson(g.name)})}, shownName(g.name)),
+          el("span", {class: "n"}, String(g.items.length)),
+          quiet ? el("span", {class: "wquiet"}, quiet) : null, askBtn(g.name)), more);
+        for (const a of g.items) host.insertBefore(taskRow(a, {waiting: g.name}), more);
       }
       const left = groups.length - drawn;
       if (!left) { more.remove(); return; }
@@ -170,6 +176,16 @@ function viewWaiting() {
     return host;
   });
   f2.input.classList.add("wsearch");
-  c.append(...[fbar(f2.input, ...chips), peopleChips, f2.host].filter(Boolean));
+  /* #499 search, person, type, size and order fold behind Filter, as on
+     Next; the All / Overdue / Not asked yet reading stays in sight. */
+  const on = (who ? 1 : 0) + (types.cur ? 1 : 0) + (est.cur ? 1 : 0) + (trim(LIST_Q.get("waiting") || "") ? 1 : 0);
+  const fold = el("div", {class: "nfold wfold" + (WAIT_FILTERS_OPEN ? " open" : "")}, fbar(f2.input, ...chips.slice(1)));
+  const fbtn = el("button", {class: "textbtn nfiltbtn" + (on ? " on" : ""), "aria-expanded": String(WAIT_FILTERS_OPEN),
+    title: on ? on + " filters on" : "Search, filter and sort",
+    onclick: () => { WAIT_FILTERS_OPEN = !WAIT_FILTERS_OPEN; render(); }},
+    "Filter" + (on ? " · " + on : "") + (WAIT_FILTERS_OPEN ? " ▴" : " ▾"));
+  c.querySelector(".vhead-r").prepend(fbtn);
+  c.append(...[fbar(seg), fold, peopleChips, f2.host].filter(Boolean));
   return c;
 }
+
