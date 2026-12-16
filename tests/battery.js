@@ -12269,12 +12269,16 @@ var GTD_TEST = (() => {
       ok($("#nav").contains(t), "idle Timer waits quietly in the sidebar");
       ok(!$("#timerFloat .nav-item.timer"), "idle Timer does not float over content");
       eq($("#nav").lastElementChild.querySelector(".lbl")?.textContent, "Settings", "Settings stays last in the sidebar");
-      // Starting it pops it into #timerFloat, bottom right, keeping it usable by Enter.
+      // Starting it pops it into #timerFloat, bottom right, gliding across and keeping focus.
       t.focus();
       t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
       ok(timerLeft() > 0, "Enter starts the Timer");
       const box = t.closest("#timerFloat");
       ok(box, "running Timer floats in #timerFloat");
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches && t.getAnimations) {
+        ok(t.getAnimations().length > 0, "Timer slides smoothly across to the corner");
+        t._glide?.finish();
+      }
       eq(getComputedStyle(box).position, "fixed", "floating Timer is fixed");
       const r = box.getBoundingClientRect();
       ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 40, "in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));

@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.268.1 - 2026-12-16
+
+- Timer: slides smoothly between the sidebar and the bottom right corner when
+  started, stopped or dismissed, so you see where it goes (skipped when
+  reduced motion is on). (#499)
+
 ## 1.268.0 - 2026-12-16
 
 - States and Waiting for: one look in every view. Every screen now uses the
