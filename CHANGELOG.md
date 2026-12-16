@@ -5,6 +5,19 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.270.0 - 2026-12-16
+
+- Waiting for › List: shows only what others owe you, grouped by person with
+  who owes you longest first. Your own to-dos to ask or remind someone move
+  to Next under @agenda (with a one-time hint). Each row shows how long it
+  has waited — amber after a week, red after two — and Ask for an update
+  appears on a person's header only when something of theirs is late. Filter
+  is Late · All, and Paste a reply, Import a reply and Export wait under ⋯.
+  Follow up steps through late items one at a time (Nudge, Got it, Still
+  fine · a week) from the head while any is late and from the weekly review.
+  Talking to narrows the screen to one person with both what they owe you
+  and what you meant to raise with them. (#501)
+
 ## 1.269.0 - 2026-12-16
 
 - Next › List: a row of context pills (All + each active context, with a red

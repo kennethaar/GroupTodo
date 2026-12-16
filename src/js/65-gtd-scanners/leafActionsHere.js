@@ -74,7 +74,7 @@ function leafActionsHere() {
         assignee, mine, owner: journalOwnerOf(path) || null,
         tourStep, checklist: fromList ? fromList.title : null,
         area: journal && !linked ? (nearestAreaAncestor(b) || {}).title || null : null,
-        context: blockContext(b),
+        context: blockContext(b) || (mine && b.state !== "WAIT" && isAgendaAsk(b) ? "agenda" : null),
         missingContext: !authored && needsContext(b, page),
         missingWho: !authored && needsWho(b, page),
         missingVerb: !authored && !startsWithVerb(b.title),

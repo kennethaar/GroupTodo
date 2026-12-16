@@ -4,7 +4,7 @@
 function navWaiting() {
   const at = state.view === "waiting" ? state.waitWho : null;
   const by = new Map();
-  for (const a of waitingRows().concat(mentionRows())) {
+  for (const a of waitingRows()) {
     const name = waitName(a), k = slugPerson(name);
     if (!by.has(k)) by.set(k, {name, n: 0});
     by.get(k).n++;
@@ -16,7 +16,7 @@ function navWaiting() {
     class: "nav-item small nav-sub" + (at === k ? " active" : ""),
     "aria-current": at === k ? "page" : null,
     title: k === none ? "Waiting on nobody named yet" : "What " + name + " owes you",
-    onclick: () => go("waiting", {sub: "list", waitWho: k}),
+    onclick: () => go("waiting", {sub: "list", waitWho: k, waitFollow: false}),
   },
     k === none ? el("span", {class: "ic bw"}, "–") : el("span", {class: "ic"}, avatarNode(name, 18)),
     el("span", {class: "lbl"}, name),

@@ -46,6 +46,7 @@ function boardCard(a, opts = {}) {
         whole && !isLate(a.block) ? words : humanDate(pillWhen(a.block, a.due).day)))(pillSays(a.block, a.due)) : null,
       a.mention ? el("span", {class: "chip who"}, "to ask " + firstNameOf(a.mention)) : null,
       whoInTitle ? null : who,
+      opts.waiting && waitAgeDays(a) != null ? el("span", {class: "t-age wait-age " + waitAgeTone(a)}, waitDaysText(waitAgeDays(a))) : null,
       messagesOf(a.block).length ? el("span", {class: "chip msg"}, "\u25CB " + messagesOf(a.block).length) : null,
       // As on the list: only while Next is sorted by it, since the rows are shared.
       a._showUrgency && (state.view === "next" || state.view === "waiting") ? urgencyChip(a) : null));

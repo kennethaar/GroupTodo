@@ -14,7 +14,7 @@ function maybeServeNotice(info) {
       line(o.users.length ? "Area: " + o.users.map(sp => sp.name).join(", ") : "Not used", true))));
   modal({
     center: true, title: "Started from serve.py",
-    body: el("div", {},
+    body: el("div", {style: "padding:4px 16px"},
       line(options.length
         ? options.length + (options.length === 1 ? " server folder" : " server folders") + " on this computer:"
         : "No server folders yet. Add one under Manage areas. Then phones and other PCs that open this computer's network address use that area too."),

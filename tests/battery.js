@@ -9991,6 +9991,8 @@ var GTD_TEST = (() => {
         ok(maybeServeNotice(info), "not shown on a new start");
         const m = document.querySelector("#modalRoot .modal");
         has(m.textContent, "Started from serve.py");
+        const box = m.querySelector(".body > div");
+        ok(box && parseFloat(getComputedStyle(box).paddingLeft) >= 12, "Started from serve.py modal body has horizontal padding");
         has(m.textContent, "Notes"); has(m.textContent, "C:\\Users\\me\\Notes"); has(m.textContent, "Not used");
         has(m.textContent, "calendar"); has(m.textContent, "grouptodo.log");
         ok([...m.querySelectorAll("button")].some(b => b.textContent === "Manage areas"), "no way to Manage areas");
@@ -10868,50 +10870,49 @@ var GTD_TEST = (() => {
       setEmailOf(whoAmI(), V.space, mail);
     }
   });
-  test("#372 #499 Waiting for › List: Paste a reply in the heading, Export under ⋯, All/Overdue as one choice, one column, Unassigned with a count, and how long each has waited", async () => {
-    const path = scratchProject("wait 372", [["WAIT", "Quote from [[p/Testwait Lund]]"], ["WAIT", "The signed permit 372"]]);
-    const [quote, permit] = getPage(path).blocks;
+  test("#372 #499 #501 Waiting for › List: Paste a reply and Export under ⋯, Late/All as one choice, one column, Unassigned with a count, and age", async () => {
+    const path = scratchProject("wait 372", [["WAIT", "Quote from [[p/Testwait Lund]]"], ["WAIT", "The signed permit 372"], ["WAIT", "Fresh quote 372 [[p/Testwait Fresh]]"]]);
+    const [quote, permit, fresh] = getPage(path).blocks;
     setDue(permit, shiftISO(todayISO(), -3));
     setBlockProp(quote, "Added", shiftISO(todayISO(), -29));
+    setBlockProp(fresh, "Added", shiftISO(todayISO(), -2));
     clearMemo();
     const was = PREF.get("waiting.show", "");
     const c = () => $("#content");
     const segs = () => [...c().querySelectorAll(".fbar .seg button")];
     try {
       PREF.set("waiting.show", "");
-      go("waiting", {sub: "list", waitWho: null});
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false});
       await settle();
       ok(!c().querySelector(".wrap").classList.contains("lwide"), "one row per task, one column");
-      const head = [...c().querySelectorAll(".vhead-r button")].map(b => trim(b.textContent));
-      ok(head.includes("Paste a reply"), "Paste a reply in the heading: " + head);
       ok(!c().querySelector(".vhead .csvbtn"), "no bare export arrow in the heading");
-      ok([...c().querySelectorAll(".vhead .vmore .vmenu button")].some(b => /Export/.test(b.textContent)), "Export sits under ⋯");
+      const moreBtns = [...c().querySelectorAll(".vhead .vmore .vmenu button")].map(b => trim(b.textContent));
+      ok(moreBtns.some(t => /Paste a reply/.test(t)), "Paste a reply sits under ⋯: " + moreBtns);
+      ok(moreBtns.some(t => /Export/.test(t)), "Export sits under ⋯: " + moreBtns);
       ok(![...c().querySelectorAll(".fbar button")].some(b => /^(Import a reply|As text|Paste a reply)$/.test(trim(b.textContent))),
         "the reply and export actions left the filter row");
-      eq(segs().slice(0, 2).map(b => b.firstChild.textContent), ["All", "Overdue"]);
-      eq(segs()[0].getAttribute("aria-pressed"), "true");
+      eq(segs().slice(0, 2).map(b => b.firstChild.textContent), ["Late", "All"]);
+      eq(segs()[1].getAttribute("aria-pressed"), "true");
       const groups = [...c().querySelectorAll(".group")].map(g => trim(g.textContent));
-      // #499 a header as Next's: the name and a bare count, no picture.
       ok(groups.some(g => /^Unassigned\s*\d/.test(g)), "Unassigned, with a count: " + groups);
-      ok(groups.some(g => /^Testwait Lund\s*1(?!\d)/.test(g)), "the person, with a count: " + groups);
+      ok(groups.some(g => /Testwait Lund\s*1(?!\d)/.test(g)), "the person, with a count: " + groups);
       ok(!c().textContent.includes("Nobody named"), "Nobody named went");
       const row = t => [...c().querySelectorAll(".task")].find(r => r.textContent.includes(t));
-      eq(row("Quote from")?.querySelector(".t-age")?.textContent, "29d");
-      segs()[1].click();
+      eq(row("Quote from")?.querySelector(".t-age")?.textContent, "29 days");
+      ok(row("Quote from")?.querySelector(".t-age")?.classList.contains("red"), "29 days is red");
+      segs()[0].click();
       await settle();
-      eq(segs()[1].getAttribute("aria-pressed"), "true");
-      ok(row("The signed permit 372") && !row("Quote from"), "Overdue shows only what is late");
+      eq(segs()[0].getAttribute("aria-pressed"), "true");
+      ok(row("The signed permit 372") && row("Quote from") && !row("Fresh quote 372"), "Late shows past-due and old items, hides 2-day fresh item");
     } finally {
       PREF.set("waiting.show", was);
-      go("waiting", {sub: "list", waitWho: null});
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false});
     }
   });
-  /* #499 Waiting for reads like Next: the same row (a round tick, the title,
-     a quiet line under it with the project), one card with a header per
-     person inside it, the add row saying where, the filters behind Filter with
-     All / Overdue / Not asked yet in sight. What stays its own: people, not
-     contexts, and what you are owed is told from what is yours. */
-  test("#499 Waiting for reads like Next: round ticks, a quiet second line, one card with a header per person", async () => {
+  /* #499 #501 Waiting for reads like Next: round dashed ticks, a quiet second
+     line, one card with a header per person; only what others owe you is shown
+     on the main list, while clicking a name opens Talking to them. */
+  test("#499 #501 Waiting for reads like Next: round ticks, a quiet second line, one card with a header per person", async () => {
     const who = "Testwait Berg";
     createLinkedPages("[[p/" + who + "]]");
     const path = scratchProject("wait 499", [["WAIT", "The signed lease 499"], ["TODO", "Ask about the parking cards 499 [[p/" + who + "]]"]]);
@@ -10922,29 +10923,27 @@ var GTD_TEST = (() => {
     try {
       PREF.set("waiting.show", "");
       WAIT_FILTERS_OPEN = false;
-      go("waiting", {sub: "list", waitWho: null}); await settle();
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false}); await settle();
       const owed = row("The signed lease 499"), mine = row("Ask about the parking cards 499");
-      ok(owed && mine, "both rows are listed under " + who);
+      ok(owed, "owed row is listed under " + who);
+      ok(!mine, "your own Ask to-do is no longer mixed into Waiting for (#501)");
       const tick = r => r.querySelector(".tick"), cs = n => getComputedStyle(n);
       eq(cs(tick(owed)).borderTopStyle, "dashed", "what is owed you is a dashed ring: not yours yet");
-      eq(cs(tick(mine)).borderRadius, "50%", "what is yours has Next's round tick");
       ok(!owed.querySelector(".t-state") || cs(owed.querySelector(".t-state")).display === "none", "no state word in a box");
       ok(cs(owed.querySelector(".t-menu")).display === "none", "no ⋯ on the row, as on Next");
       has(owed.querySelector(".t-body").textContent, pageTitle(path), "the project on the quiet line");
-      has(mine.textContent, "to ask Testwait", "yours says it is to ask them");
-      // One card; the person is a header inside it, which shows them alone.
+      // One card; clicking the person header opens Talking to <who> (both owed and to raise).
       const card = owed.closest(".card");
-      ok(card && card === mine.closest(".card") && c().querySelectorAll(".wrap > .card, .wrap .card").length >= 1, "one card");
+      ok(card && c().querySelectorAll(".wrap > .card, .wrap .card").length >= 1, "one card");
       const header = [...card.querySelectorAll(".wgroup")].find(h => h.textContent.includes(who));
-      ok(header && !header.querySelector(".avatar"), "a header inside the card, with no picture");
-      const rowsUnder = [...card.children].slice([...card.children].indexOf(header) + 1).filter(n => n.classList.contains("task"));
-      ok(rowsUnder.indexOf(owed) < rowsUnder.indexOf(mine), "what they owe you comes before what you are to ask them");
+      ok(header, "a header inside the card");
       header.querySelector(".wname").click(); await settle();
-      eq(state.waitWho, slugPerson(who), "the name shows them alone");
-      go("waiting", {sub: "list", waitWho: null}); await settle();
-      // The add row says where; the reading stays in sight and the rest folds behind Filter.
+      eq(state.waitWho, slugPerson(who), "the name opens Talking to them");
+      ok(row("The signed lease 499") && row("Ask about the parking cards 499"), "Talking to shows both what they owe and what to raise with them");
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false}); await settle();
+      // The add row says where; Late / All stays in sight and search folds behind Filter.
       has(c().querySelector(".addrow .addwhere")?.textContent || "", "Journal");
-      ok(c().querySelector(".fbar .seg") && cs(c().querySelector(".fbar .seg")).display !== "none", "All / Overdue / Not asked yet in sight");
+      ok(c().querySelector(".fbar .seg") && cs(c().querySelector(".fbar .seg")).display !== "none", "Late / All in sight");
       const search = c().querySelector("input.wsearch");
       ok(!search || search.getClientRects().length === 0, "the search waits behind Filter");
       c().querySelector(".vhead .nfiltbtn").click(); await settle();
@@ -10952,7 +10951,7 @@ var GTD_TEST = (() => {
     } finally {
       WAIT_FILTERS_OPEN = false;
       PREF.set("waiting.show", was);
-      go("waiting", {sub: "list", waitWho: null});
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false});
     }
   });
   test("#499 One look in every view: round tick everywhere, quiet word only for Doing/Waiting/stages, Export under ⋯", async () => {
@@ -11145,6 +11144,146 @@ var GTD_TEST = (() => {
       ok(content().querySelector(".cal"), "month grid rendered");
     } finally {
       go("next", {sub: "list", ctxFilter: null});
+    }
+  });
+  test("#501 Waiting for: oldest first, age thresholds (quiet/amber/red), Ask button only when late, and @agenda in Next", async () => {
+    const pOld = "Test501 Oldest", pMid = "Test501 Middle", pNew = "Test501 Fresh", pAskOnly = "Test501 AskOnly";
+    for (const n of [pOld, pMid, pNew, pAskOnly]) createLinkedPages("[[p/" + n + "]]");
+    const path = scratchProject("wait 501", [
+      ["WAIT", "Revised quote 501"],
+      ["WAIT", "Electrical dates 501"],
+      ["WAIT", "Staging login 501"],
+      ["TODO", "Ask [[p/" + pAskOnly + "]] about Q1 budget 501"],
+      ["TODO", "Remind [[p/" + pMid + "]] about keys 501 [[c/phone]]"],
+      ["TODO", "Walk floor with [[p/" + pMid + "]] 501"],
+    ]);
+    const [bOld, bMid, bNew] = getPage(path).blocks;
+    assignBlock(path, bOld, pOld, true);
+    assignBlock(path, bMid, pMid, true);
+    assignBlock(path, bNew, pNew, true);
+    setBlockProp(bOld, "Added", shiftISO(todayISO(), -16));
+    setBlockProp(bMid, "Added", shiftISO(todayISO(), -9));
+    setBlockProp(bNew, "Added", shiftISO(todayISO(), -2));
+    touch(path); clearMemo();
+    const wasShow = PREF.get("waiting.show", ""), wasHint = PREF.get("waiting.agendaHint", "");
+    try {
+      PREF.set("waiting.show", "");
+      PREF.set("waiting.agendaHint", "");
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false}); await settle();
+      const c = content();
+      // Only what others owe you; sidebar count matches All count.
+      ok(!c.textContent.includes("Q1 budget 501"), "your own Ask to-do is not in Waiting for");
+      const allBtn = [...c.querySelectorAll(".fbar .seg button")].find(b => b.firstChild.textContent === "All");
+      eq(allBtn?.querySelector("small")?.textContent, String(navCount("waiting")), "All count agrees with sidebar");
+      // One-time hint explains @agenda move and dismisses cleanly.
+      const hint = c.querySelector(".whint");
+      ok(hint && /@agenda/.test(hint.textContent), "one-time @agenda hint shown when ask to-dos exist");
+      hint.querySelector(".whint-x").click(); await settle();
+      eq(PREF.get("waiting.agendaHint"), "1", "hint dismissal remembered");
+      ok(!content().querySelector(".whint"), "hint gone after dismiss");
+      // Groups sorted oldest first: Oldest (16d) < Middle (9d) < Fresh (2d).
+      const heads = [...content().querySelectorAll(".wgroup")];
+      const names = heads.map(h => trim(h.querySelector(".wname-txt")?.textContent || ""));
+      ok(names.indexOf(pOld) < names.indexOf(pMid) && names.indexOf(pMid) < names.indexOf(pNew),
+        "people sorted oldest first: " + names.join(" | "));
+      // Age chips: red at 16d, amber at 9d, quiet at 2d.
+      const row = t => [...content().querySelectorAll(".task")].find(r => r.textContent.includes(t));
+      ok(row("Revised quote 501")?.querySelector(".t-age.red"), "16d is red");
+      ok(row("Electrical dates 501")?.querySelector(".t-age.amber"), "9d is amber");
+      ok(row("Staging login 501")?.querySelector(".t-age.quiet"), "2d is quiet");
+      // One Ask button per person, only when something of theirs is late.
+      const headOf = n => heads.find(h => trim(h.querySelector(".wname-txt")?.textContent || "") === n);
+      ok(headOf(pOld)?.querySelector(".wask"), "late person has Ask for an update");
+      ok(headOf(pMid)?.querySelector(".wask"), "amber (7d+) person has Ask for an update");
+      ok(!headOf(pNew)?.querySelector(".wask"), "fresh (2d) person has no Ask button");
+      // Next groups your own Ask to-do (without explicit @context) under @agenda without mutating the file.
+      go("next", {sub: "list", ctxFilter: null}); await settle();
+      ok([...content().querySelectorAll(".atchip")].some(b => /@agenda/.test(b.textContent)), "Next has @agenda pill");
+      go("next", {sub: "list", ctxFilter: "agenda"}); await settle();
+      const nt = content().textContent;
+      has(nt, "Q1 budget 501", "Ask + person with no context lands under @agenda");
+      ok(!nt.includes("keys 501"), "explicit @phone context is kept, not overridden by @agenda");
+      ok(!nt.includes("Walk floor with"), "non-ask task mentioning a person is not forced into @agenda");
+      ok(!getPage(path).blocks[3].title.includes("[[c/agenda]]"), "file is not mutated (P7)");
+    } finally {
+      PREF.set("waiting.show", wasShow);
+      PREF.set("waiting.agendaHint", wasHint);
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false});
+    }
+  });
+  test("#501 Follow up deck: oldest late first, Got it, Still fine · a week (follow::), Undo, and Weekly review link", async () => {
+    const who = "Test501 Deck";
+    createLinkedPages("[[p/" + who + "]]");
+    const path = scratchProject("deck 501", [
+      ["WAIT", "Oldest deck item 501"],
+      ["WAIT", "Second deck item 501"],
+      ["WAIT", "Fresh deck item 501"],
+    ]);
+    const [b1, b2, b3] = getPage(path).blocks;
+    for (const b of [b1, b2, b3]) assignBlock(path, b, who, true);
+    setBlockProp(b1, "Added", shiftISO(todayISO(), -90));
+    setBlockProp(b2, "Added", shiftISO(todayISO(), -60));
+    setBlockProp(b3, "Added", shiftISO(todayISO(), -2));
+    touch(path); clearMemo();
+    try {
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false}); await settle();
+      const followBtn = content().querySelector(".vhead .wfollowbtn");
+      ok(followBtn, "Follow up button shows in head while items are late");
+      followBtn.click(); await settle();
+      eq(state.waitFollow, true, "entered Follow up deck");
+      has(content().querySelector(".wdeck-card")?.textContent || "", "Oldest deck item 501", "oldest late item shown first");
+      // Still fine · a week sets follow:: 7 days out and moves item out of Late immediately.
+      const btn = t => [...content().querySelectorAll(".wdeck-acts button")].find(b => b.textContent.includes(t));
+      ok(btn("Nudge") && btn("Got it") && btn("Still fine"), "all three deck actions present");
+      btn("Still fine").click(); await settle();
+      eq(dateIn(blockProp(b1, "follow")), shiftISO(todayISO(), 7), "Still fine sets follow:: +7 days");
+      ok(!isWaitLate({block: b1, age: 18}), "snoozed item is no longer late");
+      has(content().querySelector(".wdeck-card")?.textContent || "", "Second deck item 501", "deck advances to next late item");
+      // Got it marks DONE.
+      btn("Got it").click(); await settle();
+      eq(b2.state, "DONE", "Got it marks the waiting item done");
+      // Weekly review Waiting for step offers Follow up when anything is late.
+      setBlockState(path, b2, "WAIT"); clearMemo();
+      const step = {key: "waiting", title: "Waiting for", doors: ["waiting"], items: []};
+      const rw = reviewWaitList(step);
+      ok([...rw.querySelectorAll("button")].some(b => /Follow up/.test(b.textContent)), "Weekly review Waiting step offers Follow up deck");
+    } finally {
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false});
+    }
+  });
+  test("#501 Talking to: narrows to one person with Owes you + To raise, including agenda-only people", async () => {
+    const pBoth = "Test501 Both", pOnly = "Test501 AgendaOnly";
+    createLinkedPages("[[p/" + pBoth + "]]");
+    createLinkedPages("[[p/" + pOnly + "]]");
+    const path = scratchProject("talk 501", [
+      ["WAIT", "Contract draft 501"],
+      ["TODO", "Ask [[p/" + pBoth + "]] about parking 501"],
+      ["TODO", "Ask [[p/" + pOnly + "]] about schedule 501"],
+    ]);
+    assignBlock(path, getPage(path).blocks[0], pBoth, true);
+    touch(path); clearMemo();
+    try {
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false}); await settle();
+      const talkBtn = content().querySelector(".wtalk-btn");
+      ok(talkBtn, "Talking to picker sits on Waiting for bar");
+      talkBtn.click(); await settle();
+      const pop = content().querySelector(".wtalk-pop");
+      ok(pop, "Talking to popover opens");
+      const pick = n => [...pop.querySelectorAll(".wtalk-item")].find(b => b.textContent.includes(n));
+      ok(pick(pBoth) && pick(pOnly), "lists both people who owe you and agenda-only people");
+      pick(pBoth).click(); await settle();
+      eq(state.waitWho, slugPerson(pBoth));
+      has(content().querySelector(".vhead h1")?.textContent || "", "Talking to " + pBoth);
+      const txt = content().textContent;
+      has(txt, "Contract draft 501");
+      has(txt, "about parking 501");
+      has(txt, "Owes you");
+      has(txt, "To raise with");
+      // Back link returns to full Waiting for.
+      content().querySelector(".vback button").click(); await settle();
+      eq(state.waitWho, null, "back link returns to Waiting for");
+    } finally {
+      go("waiting", {sub: "list", waitWho: null, waitFollow: false});
     }
   });
   test("#372 Ask note: To with Edit, language in the heading, the subject apart, the tracking ID kept out of the message, and your edits go to the task when ticked", async () => {

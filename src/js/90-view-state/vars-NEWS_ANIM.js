@@ -3,6 +3,150 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.270.0#501": `
+    cap | Waiting for: age, Follow up, and Talking to
+    say | Only what others owe you, oldest first, with Follow up and Talking to.
+    # Examples here (Kasper Nygard, Freja Lindholm, Deliver acoustic baffles,
+    # Return tripod mount, Verify microphone cables, Borrow pop-filter clamp,
+    # Podcast booth) are used by no other animation.
+    + hd row
+    s hd | width:100%;max-width:430px;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;flex-wrap:nowrap
+    + ht > hd | Waiting for
+    s ht | font-weight:700;font-size:13.5px
+    + hacts row > hd
+    s hacts | gap:5px;flex-wrap:nowrap;align-items:center
+    + fl btn > hacts | Follow up · 2
+    s fl | padding:2px 9px;color:var(--wait);background:color-mix(in srgb,var(--wait) 14%,transparent);border-color:color-mix(in srgb,var(--wait) 34%,transparent);font-weight:600
+    + hm btn > hacts | ⋯
+    s hm | padding:2px 8px
+    + fb row
+    s fb | width:100%;max-width:430px;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;font-size:11px;flex-wrap:nowrap
+    + fseg row > fb
+    s fseg | gap:3px;flex-wrap:nowrap
+    + flt btn > fseg | Late 2
+    s flt | padding:2px 8px
+    + fall btn sel > fseg | All 3
+    s fall | padding:2px 8px
+    + tk btn > fb | Talking to… ▾
+    s tk | padding:2px 9px;border-radius:99px
+    + cd card
+    s cd | width:100%;max-width:430px;font-size:12px;padding:0;margin-top:5px
+    + kh row > cd
+    s kh | flex-wrap:nowrap;gap:7px;padding:5px 10px 3px;color:var(--fg3)
+    + kn > kh | Kasper Nygard
+    s kn | font-weight:600;color:var(--fg)
+    + kc > kh | 2
+    + ka > kh | Ask Kasper for an update
+    s ka | margin-left:auto;color:var(--accent);font-weight:600;font-size:11.5px
+    + r1 row > cd
+    s r1 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border);align-items:center
+    + r1t > r1
+    s r1t | width:13px;height:13px;border-radius:50%;border:1.6px dashed var(--wait);flex:none
+    + r1w > r1 | Deliver acoustic baffles
+    + r1a > r1 | 16 days
+    s r1a | margin-left:auto;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;color:var(--late);background:color-mix(in srgb,var(--late) 15%,transparent)
+    + r2 row > cd
+    s r2 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border);align-items:center
+    + r2t > r2
+    s r2t | width:13px;height:13px;border-radius:50%;border:1.6px dashed var(--wait);flex:none
+    + r2w > r2 | Return tripod mount
+    + r2a > r2 | 9 days
+    s r2a | margin-left:auto;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)
+    + fh row > cd
+    s fh | flex-wrap:nowrap;gap:7px;padding:5px 10px 3px;color:var(--fg3);border-top:1px solid var(--border)
+    + fn > fh | Freja Lindholm
+    s fn | font-weight:600;color:var(--fg)
+    + fc > fh | 1
+    + r3 row > cd
+    s r3 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border);align-items:center
+    + r3t > r3
+    s r3t | width:13px;height:13px;border-radius:50%;border:1.6px dashed var(--wait);flex:none
+    + r3w > r3 | Verify microphone cables
+    + r3a > r3 | 2 days
+    s r3a | margin-left:auto;font-size:10.5px;padding:1px 7px;border-radius:99px;color:var(--fg3);background:var(--bg3)
+    + dk card gone
+    s dk | width:100%;max-width:400px;font-size:12px;padding:10px 14px;margin-top:6px
+    + dkt row > dk
+    s dkt | justify-content:space-between;flex-wrap:nowrap;color:var(--fg2);font-size:11.5px;margin-bottom:4px
+    + dkw > dkt | Kasper Nygard · Podcast booth
+    + dka > dkt | 16 days
+    s dka | font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;color:var(--late);background:color-mix(in srgb,var(--late) 15%,transparent)
+    + dkh > dk | Deliver acoustic baffles
+    s dkh | font-weight:700;font-size:13.5px;margin-bottom:8px
+    + dkb row > dk
+    s dkb | gap:6px;flex-wrap:nowrap
+    + db1 btn pri > dkb | Nudge Kasper 1
+    + db2 btn > dkb | Got it 2
+    + db3 btn > dkb | Still fine · a week 3
+    + tv card gone
+    s tv | width:100%;max-width:430px;font-size:12px;padding:0;margin-top:5px
+    + th1 row > tv
+    s th1 | gap:7px;padding:5px 10px 3px;font-weight:600
+    + th1t > th1 | Owes you · 2
+    + tr1 row > tv
+    s tr1 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border)
+    + tr1w > tr1 | Deliver acoustic baffles
+    + tr1q quiet > tr1 | check again in a week
+    s tr1q | margin-left:auto
+    + th2 row > tv
+    s th2 | gap:7px;padding:5px 10px 3px;border-top:1px solid var(--border);font-weight:600
+    + th2t > th2 | To raise with Kasper · 1
+    + tr2 row > tv
+    s tr2 | flex-wrap:nowrap;gap:8px;padding:4px 10px;border-top:1px solid var(--border)
+    + tr2w > tr2 | Borrow pop-filter clamp
+    + tr2q quiet > tr2 | @agenda
+    s tr2q | margin-left:auto;color:var(--ctx)
+    w 1000
+    o o r1a+r2a left
+    w 600
+    o o r1a+r2a left | Amber after a week, red after two, oldest first
+    w 3400
+    o o ka left
+    w 600
+    o o ka left | One Ask button per person, only while they are late
+    w 3400
+    o o fl below
+    w 600
+    o o fl below | Follow up steps through late items one at a time
+    w 2800
+    p fl
+    - o
+    c fb +gone
+    c cd +gone
+    c dk -gone
+    w 900
+    o o db3 above
+    w 600
+    o o db3 above | Nudge, Got it, or snooze a week
+    w 2600
+    p db3
+    - o
+    t dkh | Return tripod mount
+    t dka | 9 days
+    s dka | font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)
+    w 1400
+    c dk +gone
+    c fb -gone
+    c cd -gone
+    w 500
+    o o tk left
+    w 600
+    o o tk left | On a call? Talking to narrows to one person
+    w 2600
+    p tk
+    - o
+    c fb +gone
+    c cd +gone
+    c tv -gone
+    t ht | Talking to Kasper Nygard
+    w 900
+    o o th2 below
+    w 600
+    o o th2 below | Shows what they owe and what you meant to raise
+    w 3400
+    - o
+    say | Your own ask to-dos live in Next under @agenda. Paste a reply and Export wait under ⋯.
+    w 4000`,
   "1.269.0#500": `
     cap | Next: context pills, state board, and Agenda
     say | Filter by context in one tap, see work by state, and read dates as an Agenda.
@@ -809,57 +953,4 @@ const NEWS_ANIM = {
     - o
     say | Back in the browser? Press Install or open in Settings to open it again.
     w 4500`,
-  "1.258.1#567": `
-    cap | Play a recording from a time
-    say | A ▶ time on a line plays its recording from there, as in a video.
-    # Examples here (allotment, rain barrel, seed potatoes, compost bin) are
-    # used by no other animation. The stage is 190px: at most 6 lines at once.
-    # Every press comes right after a callout on that same part.
-    + pg col
-    + h h > pg | 🎙 08:14 Allotment · rain barrel · seeds
-    + l1 ln task > pg
-    + l1a > l1 | Empty the rain barrel
-    + l1b link > l1 | ▶ 0:04
-    + l2 ln task > pg
-    + l2a > l2 | Order seed potatoes
-    + l2b link > l2 | ▶ 0:11
-    + l3 ln task > pg
-    + l3a > l3 | Mend the compost bin lid
-    + l3b link > l3 | ▶ 0:19
-    w 1200
-    o o l2b right
-    w 1200
-    o o l2b right | New: where in the recording you said it
-    w 3800
-    p l2b
-    - o
-    s l2b | font-weight:700;text-decoration:underline
-    + bar row > pg
-    s bar | gap:10px;align-items:center;padding:4px 10px;border:1px solid var(--border);border-radius:12px;font-size:12px
-    + bp > bar | ⏸
-    + bl > bar
-    s bl | display:inline-block;width:120px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) 40%,var(--border) 40%)
-    + bt quiet > bar | 0:11 / 0:27
-    + bx btn > bar | ✕
-    w 1200
-    o o bar above | It plays from 0:11, in a player at the bottom
-    w 4200
-    - o
-    o o l3b right | Another time jumps there
-    w 3400
-    p l3b
-    - o
-    s l2b | font-weight:400;text-decoration:none
-    s l3b | font-weight:700;text-decoration:underline
-    t bt | 0:19 / 0:27
-    s bl | display:inline-block;width:120px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) 70%,var(--border) 70%)
-    w 2500
-    o o bx left | ✕ closes the player
-    w 3200
-    p bx
-    - o
-    - bar
-    s l3b | font-weight:400;text-decoration:none
-    say | A recording dropped on a line plays from the start instead of downloading.
-    w 4000`,
 };

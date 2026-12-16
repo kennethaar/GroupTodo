@@ -1,79 +1,110 @@
 /* ============================================================
-   WAITING FOR -- what you handed over and are owed back
+   WAITING FOR -- only what others owe you (#501)
    ============================================================ */
 function viewWaiting() {
+  if (state.waitFollow) return viewWaitDeck();
   const sub = subNow();
-  // One task per row, read top down at reading width (#372).
+  if (sub !== "board" && state.waitWho) return viewWaitingTalk(state.waitWho);
+
+  // One task per row, read top down at reading width (#372, #499, #501).
   const c = el("div", {class: "wrap" + (sub === "board" ? " wide" : " tlist")});
-  /* Bringing a reply in and taking the list out are the page's own actions,
-     so they sit by its name (#372). Export is the list as text to copy, with
-     the spreadsheet one click on. */
-  /* #499 Export sits under ⋯ (as on Next, Projects and Pages), and the subtitle
-     says what the page is for only while there is nothing on it to say so. */
-  c.append(vhead("Waiting for", waitingRows().concat(mentionRows()).length ? null : "What you handed over and are owed back",
-    el("button", {class: "btn ghost sm", onclick: () => importUpdatePasted()}, "Paste a reply"),
-    waitAddRow(), viewSeg("waiting", [["Export\u2026", () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))]])));
-  const due = stakeholdersDue();
-  if (due.length) c.append(stakeDueCard(due));
-  const all = waitingRows().concat(mentionRows());
-  const late = a => isLate(a.block);
-  /* What to show is one choice (#372): everything, what is late, what was
-     never asked, or one stage of a task type such as Ordered. */
+  const all = waitingRows();
+  const lates = all.filter(isWaitLate);
+  const nameOf = waitName;
+  const shownName = n => n === WAIT_NOBODY ? "Unassigned" : n;
+
+  /* #501 Filter: Late · All. Custom stages (if any) fold into Filter ▾ so the
+     top bar stays calm. */
   const stageOf = a => (a.block && stageLabel(a.block)) || "";
   const stages = [...new Set(all.map(stageOf).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-  const shows = [["", "All", () => true], ["late", "Overdue", late], ["asked", "Not asked yet", a => askedDays(a.block) == null],
-    ...stages.map(s => ["stage:" + s, s, a => stageOf(a) === s])];
-  let show = PREF.get("waiting.show", PREF.get("waiting.late", "") === "1" ? "late" : PREF.get("waiting.notAsked", "") === "1" ? "asked" : "");
-  if (!shows.some(s => s[0] === show)) show = "";
+  const stageSel = stages.length ? fselect("Stage", PREF.get("waiting.stage", ""),
+    [["", "All stages"], ...stages.map(s => [s, s])],
+    v => { PREF.set("waiting.stage", v); render(); }) : null;
+  const stageVal = stages.length ? PREF.get("waiting.stage", "") : "";
+
+  const shows = [["late", "Late", isWaitLate], ["", "All", () => true]];
+  let show = PREF.get("waiting.show", "");
+  if (show !== "late") show = "";
   const shown = shows.find(s => s[0] === show)[2];
   const seg = el("div", {class: "seg", role: "group", "aria-label": "Show"},
     ...shows.map(([k, label, keep]) => fchip(label, k === show, () => { PREF.set("waiting.show", k); render(); },
       all.filter(keep).length)));
+
   const types = typeFilter(all, "waiting.type");
   const est = estFilter(all, "waiting.est");
-  // By date by default, the order Waiting for always had.
-  const {sel: sortSel, apply: sortRows, dot: sortDot} = taskSort("waiting", "date");
-  const nameOf = waitName;
-  // The list says nobody's name as Unassigned; the key under it stays as it was.
-  const shownName = n => n === WAIT_NOBODY ? "Unassigned" : n;
-  /* Narrowed to one person from the sidebar: the Person picker names them
-     and takes you back to everyone. The headings name everyone else. */
-  const who = state.waitWho && all.some(a => slugPerson(nameOf(a)) === state.waitWho) ? state.waitWho : null;
+  const {sort, sel: sortSel, apply: sortRows, dot: sortDot} = taskSort("waiting", "age");
   const rows = sortRows(all.filter(shown)
-    .filter(types.keep).filter(est.keep).filter(a => !who || slugPerson(nameOf(a)) === who));
-  const whoNames = new Map(all.map(a => [slugPerson(nameOf(a)), shownName(nameOf(a))]));
-  const whoSel = who ? fselect("Person", who, [["", "Everyone"],
-    ...Array.from(whoNames).sort((x, y) => x[1].localeCompare(y[1]))],
-    v => go("waiting", {waitWho: v || null})) : null;
+    .filter(a => !stageVal || stageOf(a) === stageVal)
+    .filter(types.keep).filter(est.keep));
+
+  /* #501 Paste a reply, Import a reply and Export wait under ⋯. Follow up sits
+     in the heading only while any waiting item is late (P4). */
+  const followBtn = lates.length ? el("button", {type: "button", class: "btn sm wfollowbtn",
+    title: "Step through late items one at a time",
+    onclick: () => { WAIT_DECK.idx = 0; go("waiting", {sub: "list", waitFollow: true, waitWho: null}); }},
+    "Follow up \u00b7 " + lates.length) : null;
+  const moreActs = [
+    ["Paste a reply", () => importUpdatePasted()],
+    ["Import a reply", () => importUpdateFromFile()],
+    null,
+    ["Export\u2026", () => showWaitingFeedback(() => exportTasksCsv(rows, "waiting-for"))],
+  ];
+  c.append(vhead("Waiting for", all.length ? null : "What others owe you",
+    followBtn,
+    sub !== "board" ? waitAddRow() : null,
+    viewSeg("waiting", moreActs)));
+
+  const due = stakeholdersDue();
+  if (due.length) c.append(stakeDueCard(due));
+
+  /* #501 One-time hint explaining that your own to-dos to ask someone moved
+     to Next under @agenda (shown only when you have some, P4 / P24). */
+  const agendaHint = PREF.get("waiting.agendaHint", "") !== "1" && mentionRows().some(a => a.state !== "WAIT")
+    ? el("div", {class: "whint", role: "note"},
+        el("span", {},
+          "Your own to-dos to ask someone now live in Next, under ",
+          el("button", {type: "button", class: "whint-link",
+            onclick: () => go("next", {sub: "list", ctxFilter: nextActions().some(a => a.context === "agenda") ? "agenda" : null})}, "@agenda"),
+          " \u2014 or pick them in Talking to during a call."),
+        el("button", {type: "button", class: "whint-x", "aria-label": "Dismiss",
+          onclick: () => { PREF.set("waiting.agendaHint", "1"); render(); }}, "\u2715"))
+    : null;
+
   const groupBy = list => {
     const by = new Map();
-    for (const a of list) { const k = slugPerson(nameOf(a)); if (!by.has(k)) by.set(k, {name: nameOf(a), items: []}); by.get(k).items.push(a); }
-    // #499 what is yours to raise with them comes after what they owe you.
-    for (const g of by.values()) g.items.sort((x, y) => (x.mention ? 1 : 0) - (y.mention ? 1 : 0));
+    for (const a of list) {
+      const k = slugPerson(nameOf(a));
+      if (!by.has(k)) by.set(k, {name: nameOf(a), items: []});
+      by.get(k).items.push(a);
+    }
+    for (const g of by.values()) {
+      if (sort === "age") {
+        g.items.sort((x, y) => (isWaitLate(y) - isWaitLate(x)) || ((waitAgeDays(y) ?? -1) - (waitAgeDays(x) ?? -1)));
+      }
+      g.hasLate = g.items.some(isWaitLate);
+      g.maxAge = g.items.reduce((m, a) => Math.max(m, waitAgeDays(a) ?? -1), -1);
+    }
     return by;
   };
+  const sortGroups = gs => gs.sort((x, y) => (y.hasLate - x.hasLate) || (y.maxAge - x.maxAge) || shownName(x.name).localeCompare(shownName(y.name)));
   const by = groupBy(rows);
-  const askLine = name => {
-    const owing = (by.get(slugPerson(name)) || {items: []}).items;
-    const asked = owing.map(a => askedDays(a.block)).filter(d => d != null);
-    const told = owing.map(a => informedDays(a.block)).filter(d => d != null);
-    return (isMember(name) ? "in the area" : asked.length ? "asked " + Math.min(...asked) + "d ago" : "never asked") +
-      (told.length ? " · told " + Math.min(...told) + "d ago" : "");
+
+  /* #501 One button per person, and only when something of theirs is late. */
+  const askBtn = g => {
+    if (!g.hasLate || g.name === WAIT_NOBODY) return null;
+    const first = firstNameOf(g.name);
+    const member = isMember(g.name);
+    return el("button", {type: "button", class: "textbtn wask",
+      title: member ? "Open " + first + "\u2019s page" : "Ask " + g.name + " for an update",
+      onclick: e => { e.stopPropagation(); member ? openPersonPage(g.name) : openAskForUpdate(g.name); }},
+      "Ask " + first + " for an update");
   };
-  /* Under a heading that already names them: only when you last asked or
-     told, and nothing when you never have -- Not asked yet finds those. */
-  const quietLine = name => {
-    const owing = (by.get(slugPerson(name)) || {items: []}).items;
-    const asked = owing.map(a => askedDays(a.block)).filter(d => d != null);
-    const told = owing.map(a => informedDays(a.block)).filter(d => d != null);
-    return [asked.length ? "asked " + Math.min(...asked) + "d ago" : "", told.length ? "told " + Math.min(...told) + "d ago" : ""]
-      .filter(Boolean).join(" · ");
-  };
-  const askBtn = name => name === WAIT_NOBODY ? null : personActionBtn(name, isMember(name));
-  const chips = [seg, whoSel, types.sel, est.sel, sortSel, sortDot];
+
+  const chips = [seg, stageSel, types.sel, est.sel, sortSel, sortDot];
 
   if (sub === "board") {
     const byTag = PREF.get("waiting.boardBy", "person") === "tag";
+    if (agendaHint) c.append(agendaHint);
     c.append(fbar(seg, boardBySelect("waiting.boardBy", [["person", "By person"], ["tag", "By tag"]]), ...chips.slice(1)));
     BOARD_ITEMS = new Map();
     const wby = byTag ? "waiting.tag" : "waiting.person";
@@ -86,37 +117,35 @@ function viewWaiting() {
       c.append(el("p", {class: "hint"}, "Drag a card to another column to tag it that instead."));
       return c;
     }
-    /* Only people you are actually waiting on: anything with nobody named
-       first, then most-named first as on the People page, then the rest. */
-    const names = Array.from(new Map([
-      ...(by.has(slugPerson("Nobody named")) ? [[slugPerson("Nobody named"), "Nobody named"]] : []),
-      ...peopleRows().filter(p => !p.me && by.has(slugPerson(p.name))).map(p => [slugPerson(p.name), p.name]),
-      ...Array.from(by.values()).map(g => [slugPerson(g.name), g.name])]).values());
+    const sortedGroups = sortGroups(Array.from(by.values()));
+    const names = sortedGroups.map(g => g.name);
     const board = el("div", {class: "board ctxboard"});
     const nameOfSlug = new Map(names.map(n => [slugPerson(n), n]));
-    const shelf = hiddenColsBar(wby, k => nameOfSlug.get(k) || k);
+    const shelf = hiddenColsBar(wby, k => shownName(nameOfSlug.get(k) || k));
     if (shelf) c.append(shelf);
     for (const name of orderedCols(wby, names.map(slugPerson)).map(k => nameOfSlug.get(k))) {
       if (putAway.has(slugPerson(name))) continue;
-      const items = (by.get(slugPerson(name)) || {items: []}).items;
+      const g = by.get(slugPerson(name)) || {name, items: [], hasLate: false, maxAge: -1};
       const col = boardColumn(
         el("div", {class: "bcol-head"}, name === WAIT_NOBODY ? null : avatarNode(name, 22),
           el("span", {title: shownName(name), style: "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"}, shownName(name)),
-          el("span", {class: "n"}, String(items.length)), colHideBtn(wby, slugPerson(name))),
-        // Something to ask somebody is yours, so it is not handed on by a drag.
-        (kind, x) => kind === "task" && !x.action.mention && name !== "Nobody named" && !samePerson(nameOf(x.action), name),
+          el("span", {class: "n"}, String(g.items.length)), colHideBtn(wby, slugPerson(name))),
+        (kind, x) => kind === "task" && !x.action.mention && name !== WAIT_NOBODY && !samePerson(nameOf(x.action), name),
         x => {
           const a = x.action, prev = a.assignee;
           inSpace(a.space, () => assignBlock(a.path, a.block, name));
           return () => inSpace(a.space, () => assignBlock(a.path, a.block, prev || ""));
         });
       colDraggable(col, wby, slugPerson(name));
-      col.append(el("div", {class: "bcol-sub"}, askLine(name), askBtn(name)));
-      col.append(fillBoardColumn(el("div", {class: "bcol-body", data: {keepScroll: "wait:" + slugPerson(name)}}), items, "wait:" + slugPerson(name), boardCard));
+      const oldSub = g.maxAge > 0 ? "oldest " + waitDaysText(g.maxAge) : "";
+      const btn = askBtn(g);
+      if (oldSub || btn) col.append(el("div", {class: "bcol-sub"}, oldSub ? el("span", {}, oldSub) : null, btn));
+      col.append(fillBoardColumn(el("div", {class: "bcol-body", data: {keepScroll: "wait:" + slugPerson(name)}}),
+        g.items, "wait:" + slugPerson(name), a => boardCard(a, {waiting: true})));
       board.append(col);
     }
     if (!names.length) {
-      c.append(taskCard([], all.length ? "Nobody owes you anything that matches." : "Nobody owes you anything."));
+      c.append(taskCard([], all.length ? "Nothing late \u2014 everyone is on track." : "Nobody owes you anything."));
       return c;
     }
     if (!board.children.length) {
@@ -127,46 +156,41 @@ function viewWaiting() {
     c.append(el("p", {class: "hint"}, "Drag a card to another person to hand it to them instead."));
     return c;
   }
-  /* Grouped by who owes it; the filter keeps the grouping. A person put away
-     on the board is left off the list too, with a chip to bring them back. */
-  const putAway = who ? new Set() : hiddenCols("waiting.person");
-  const groups = Array.from(by.values()).concat(Array.from(putAway).filter(k => !by.has(k))
-    .map(k => ({name: (peopleRows().find(p => slugPerson(p.name) === k) || {name: k}).name, items: []})));
-  // Only once someone is put away: the headings below already name everyone shown.
-  const peopleChips = who || !putAway.size ? null : shownChips("waiting.person", "People shown",
-    groups.sort((x, y) => (x.name === WAIT_NOBODY ? 0 : 1) - (y.name === WAIT_NOBODY ? 0 : 1) || x.name.localeCompare(y.name))
-      .map(g => slugPerson(g.name)),
-    k => shownName((groups.find(g => slugPerson(g.name) === k) || {name: k}).name), k => (by.get(k) || {items: []}).items.length);
+
+  /* Grouped by who owes it, who owes you longest first (#501). */
+  const putAway = hiddenCols("waiting.person");
+  const allGroups = Array.from(by.values()).concat(Array.from(putAway).filter(k => !by.has(k))
+    .map(k => ({name: (peopleRows().find(p => slugPerson(p.name) === k) || {name: k}).name, items: [], hasLate: false, maxAge: -1})));
+  const peopleChips = !putAway.size ? null : shownChips("waiting.person", "People shown",
+    sortGroups(allGroups.slice()).map(g => slugPerson(g.name)),
+    k => shownName((allGroups.find(g => slugPerson(g.name) === k) || {name: k}).name),
+    k => (by.get(k) || {items: []}).items.length);
   const listed = rows.filter(a => !putAway.has(slugPerson(nameOf(a))));
+
   const f2 = textFilter("waiting", "Search tasks, people or projects", listed, a => taskHay(a) + " " + nameOf(a), (hits, q) => {
-    if (!hits.length) return taskCard([], noMatch(q, all.length ? "Nobody owes you anything that matches." : "Nobody owes you anything."));
-    // Nobody named first, as on the board: those are the ones still to sort out.
-    const unnamed = g => g.name === WAIT_NOBODY ? 0 : 1;
-    const groups = Array.from(groupBy(hits).values())
-      .sort((x, y) => unnamed(x) - unnamed(y) || x.name.localeCompare(y.name));
-    /* Each group rations its own rows, which is no ration at all with a few
-       rows owed by each of a hundred people: whole groups are drawn up to a
-       page's worth of rows, and the rest wait behind "show more". */
-    /* #499 Next's container: one card, each person a header inside it with a
-       bare count, which shows them alone as Next's context header does. */
+    if (!hits.length) return taskCard([], noMatch(q,
+      show === "late" && all.length ? "Nothing late \u2014 everyone is on track."
+        : all.length ? "Nobody owes you anything that matches." : "Nobody owes you anything."));
+    const groups = sortGroups(Array.from(groupBy(hits).values()));
     const host = el("div", {class: "card wonecard"});
     let drawn = 0;
-    const drawTo = rows => {
-      let shown = 0;
-      while (drawn < groups.length && (shown < rows || !shown)) {
+    const drawTo = limit => {
+      let count = 0;
+      while (drawn < groups.length && (count < limit || !count)) {
         const g = groups[drawn++];
-        shown += g.items.length;
-        const quiet = quietLine(g.name);
+        count += g.items.length;
         host.insertBefore(el("div", {class: "group jgroup wgroup wgin"},
-          el("button", {type: "button", class: "wname", title: "Show only " + shownName(g.name),
-            onclick: () => go("waiting", {waitWho: slugPerson(g.name)})}, shownName(g.name)),
+          el("button", {type: "button", class: "wname", title: "Talking to " + shownName(g.name),
+            onclick: () => go("waiting", {sub: "list", waitWho: slugPerson(g.name), waitFollow: false})},
+            g.name === WAIT_NOBODY ? null : Object.assign(avatarNode(g.name, 22), {ariaHidden: "true"}),
+            el("span", {class: "wname-txt"}, shownName(g.name))),
           el("span", {class: "n"}, String(g.items.length)),
-          quiet ? el("span", {class: "wquiet"}, quiet) : null, askBtn(g.name)), more);
+          askBtn(g)), more);
         for (const a of g.items) host.insertBefore(taskRow(a, {waiting: g.name}), more);
       }
       const left = groups.length - drawn;
       if (!left) { more.remove(); return; }
-      more.set("Show more · " + left + (left === 1 ? " more person" : " more people"), "Show everyone");
+      more.set("Show more \u00b7 " + left + (left === 1 ? " more person" : " more people"), "Show everyone");
     };
     const more = moreRow(() => drawTo(CFG.rowsPerPage), () => drawTo(Infinity));
     host.append(more);
@@ -174,16 +198,18 @@ function viewWaiting() {
     return host;
   });
   f2.input.classList.add("wsearch");
-  /* #499 search, person, type, size and order fold behind Filter, as on
-     Next; the All / Overdue / Not asked yet reading stays in sight. */
-  const on = (who ? 1 : 0) + (types.cur ? 1 : 0) + (est.cur ? 1 : 0) + (trim(LIST_Q.get("waiting") || "") ? 1 : 0);
+
+  const on = (stageVal ? 1 : 0) + (types.cur ? 1 : 0) + (est.cur ? 1 : 0) + (trim(LIST_Q.get("waiting") || "") ? 1 : 0);
   const fold = el("div", {class: "nfold wfold" + (WAIT_FILTERS_OPEN ? " open" : "")}, fbar(f2.input, ...chips.slice(1)));
   const fbtn = el("button", {class: "textbtn nfiltbtn" + (on ? " on" : ""), "aria-expanded": String(WAIT_FILTERS_OPEN),
     title: on ? on + " filters on" : "Search, filter and sort",
     onclick: () => { WAIT_FILTERS_OPEN = !WAIT_FILTERS_OPEN; render(); }},
-    "Filter" + (on ? " · " + on : "") + (WAIT_FILTERS_OPEN ? " ▴" : " ▾"));
-  c.querySelector(".vhead-r").prepend(fbtn);
-  c.append(...[fbar(seg), fold, peopleChips, f2.host].filter(Boolean));
+    "Filter" + (on ? " \u00b7 " + on : "") + (WAIT_FILTERS_OPEN ? " \u25B4" : " \u25BE"));
+  const vsw = c.querySelector(".vhead-r .vswitch");
+  if (vsw) vsw.before(fbtn); else c.querySelector(".vhead-r").prepend(fbtn);
+
+  const bar = fbar(seg, waitTalkPicker("Talking to\u2026 \u25BE"));
+  bar.classList.add("wfbar");
+  c.append(...[agendaHint, bar, fold, peopleChips, f2.host].filter(Boolean));
   return c;
 }
-

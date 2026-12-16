@@ -63,6 +63,7 @@ css/57-catch-up-516.css
 css/58-add-where-494.css
 css/59-next-wait-alike.css
 css/60-next-500.css
+css/61-waiting-501.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -444,6 +445,7 @@ js/50-block-helpers/dueDate.js
 js/50-block-helpers/effectiveDue.js
 js/50-block-helpers/lateDay.js
 js/50-block-helpers/isLate.js
+js/50-block-helpers/isAgendaAsk.js
 js/50-block-helpers/findBlock.js
 js/50-block-helpers/removeBlockFrom.js
 js/50-block-helpers/hasOpenDescendant.js
@@ -1576,6 +1578,7 @@ js/145-horizons-view/bakeInviteHtml.js
 js/145-horizons-view/openShareSpaceInvite.js
 js/145-horizons-view/newsSince.js
 js/145-horizons-view/vars-ASKED_PROP.js
+js/145-horizons-view/vars-waitAgeDays.js
 js/145-horizons-view/waitingOnFrom.js
 js/145-horizons-view/vars-peopleNamedIn.js
 js/145-horizons-view/peopleOnLine.js
@@ -2175,6 +2178,10 @@ js/110-views/startEngage.js
 js/110-views/engageView.js
 js/110-views/viewNext.js
 js/110-views/vars-WAIT_FILTERS_OPEN.js
+js/110-views/vars-WAIT_DECK.js
+js/110-views/waitTalkPicker.js
+js/110-views/viewWaitingTalk.js
+js/110-views/viewWaitDeck.js
 js/110-views/viewWaiting.js
 js/110-views/vars-STATUS_CHIPS.js
 js/110-views/projectActions.js

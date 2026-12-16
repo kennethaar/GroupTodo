@@ -9,6 +9,10 @@ document.addEventListener("keydown", e => {
       const grid = $(".around");
       if (grid && !grid.classList.contains("picking") && aroundSelect(grid)) return;
     }
+    if (!$("#modalRoot").firstChild && state.view === "waiting" && state.waitFollow) {
+      go("waiting", {sub: "list", waitFollow: false, waitWho: null});
+      return;
+    }
     closeModal();
     return;
   }
@@ -47,6 +51,14 @@ document.addEventListener("keydown", e => {
   }
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
   if ($("#modalRoot").firstChild) return;
+
+  // #501 Follow up deck shortcuts: 1 Nudge, 2 Got it, 3 Still fine · a week, Backspace Undo.
+  if (state.view === "waiting" && state.waitFollow) {
+    if (e.key === "1") { e.preventDefault(); waitDeckAct("nudge"); return; }
+    if (e.key === "2") { e.preventDefault(); waitDeckAct("got"); return; }
+    if (e.key === "3") { e.preventDefault(); waitDeckAct("snooze"); return; }
+    if (e.key === "Backspace" && WAIT_DECK.hist.length) { e.preventDefault(); waitDeckUndo(); return; }
+  }
 
   if (chordBuf) {
     const key = chordBuf + " " + e.key;

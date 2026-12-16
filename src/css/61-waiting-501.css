@@ -1,0 +1,114 @@
+/* #501 Waiting for: age chips (quiet / amber / red), Follow up button & deck,
+   Talking to picker & view, one-time @agenda hint. */
+
+/* Follow up button in Waiting for heading (only while any item is late) */
+.wfollowbtn{
+  background:color-mix(in srgb,var(--wait) 14%,transparent);
+  border:1px solid color-mix(in srgb,var(--wait) 34%,transparent);
+  color:var(--wait);font-weight:600;
+}
+.wfollowbtn:hover{background:color-mix(in srgb,var(--wait) 22%,transparent);color:var(--wait)}
+
+/* One-time @agenda move hint */
+.whint{
+  display:flex;align-items:center;gap:10px;padding:9px 13px;margin:0 0 12px;border-radius:var(--r,9px);
+  background:color-mix(in srgb,var(--accent) 8%,var(--bg2));
+  border:1px solid color-mix(in srgb,var(--accent) 26%,var(--border));
+  font-size:13px;color:var(--fg2);
+}
+.whint-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ctx);cursor:pointer}
+.whint-link:hover{text-decoration:underline}
+.whint-x{margin-left:auto;border:0;background:none;color:var(--fg3);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;line-height:1}
+.whint-x:hover{background:var(--bg3);color:var(--fg)}
+
+/* Filter + Talking to bar */
+.wfbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wtalk{position:relative;margin-left:auto}
+.wtalk-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;
+  border:1px solid var(--border);background:var(--bg2);color:var(--fg2);
+  font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;
+}
+.wtalk-btn:hover{border-color:var(--accent);color:var(--fg)}
+.wtalk-btn.on{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent);color:var(--accent);font-weight:600}
+.wtalk-pop{
+  position:absolute;right:0;top:calc(100% + 6px);width:268px;max-width:calc(100vw - 32px);
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px;z-index:45;
+}
+.wtalk-q{
+  width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:7px;
+  background:var(--bg);color:var(--fg);font:inherit;font-size:13px;margin-bottom:6px;box-sizing:border-box;
+}
+.wtalk-list{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.wtalk-item{
+  display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--fg);
+  padding:6px 8px;border-radius:7px;font:inherit;font-size:13px;cursor:pointer;text-align:left;
+}
+.wtalk-item:hover,.wtalk-item.sel{background:var(--bg3)}
+.wtalk-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wtalk-meta{font-size:11.5px;color:var(--fg3);white-space:nowrap}
+.wtalk-empty{padding:8px;color:var(--fg3);font-size:12.5px}
+.wtalk-note{font-size:11.5px;color:var(--fg3);padding:6px 8px 2px;border-top:1px solid var(--border);margin-top:4px}
+
+/* Person headers inside the one card: avatar + name + count + Ask button when late */
+.wonecard>.wgin .wname{display:inline-flex;align-items:center;gap:8px}
+.wonecard>.wgin .wsec{font-size:13.5px;font-weight:600;color:var(--fg)}
+.wonecard>.wgin .wsec-aside{margin-left:auto}
+.wonecard>.wgin .wask{margin-left:auto;color:var(--accent);font-weight:600;font-size:13px}
+
+/* Right-aligned age pill on Waiting for rows & board cards */
+.tlist .task>.t-age.wait-age,.bcard-meta .t-age.wait-age,.wdeck-top .t-age.wait-age{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;
+  font-size:12px;font-weight:600;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums;
+  margin-left:auto;align-self:flex-start;
+}
+.tlist .task>.t-age.wait-age::before,.bcard-meta .t-age.wait-age::before,.wdeck-top .t-age.wait-age::before{content:none}
+.t-age.wait-age.quiet{color:var(--fg3);background:var(--bg3);font-weight:500}
+.t-age.wait-age.amber{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.t-age.wait-age.red{color:var(--late);background:color-mix(in srgb,var(--late) 15%,transparent)}
+.tlist .t-body .wsnooze{order:3;font-size:12.5px;color:var(--fg3);font-style:italic}
+
+/* Talking to view: mode toggle in + Add row and empty rows */
+.wtalk-modes{display:inline-flex;gap:4px}
+.wtalk-mode{
+  border:1px solid var(--border);background:var(--bg3);color:var(--fg2);
+  padding:2px 8px;border-radius:99px;font:inherit;font-size:12px;cursor:pointer;
+}
+.wtalk-mode.on{
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+  border-color:var(--accent);color:var(--accent);font-weight:600;
+}
+.wtalk-empty-row{padding:12px 14px;color:var(--fg3);font-size:13px;border-top:1px solid var(--border)}
+
+/* Follow up deck */
+.wdeck{display:flex;flex-direction:column;align-items:center;padding:18px 0 10px}
+.wdeck-card{
+  width:100%;max-width:500px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;padding:22px 24px;box-shadow:0 8px 28px rgba(0,0,0,.08);
+}
+.wdeck-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.wdeck-who{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--fg2)}
+.wdeck-title{margin:0 0 8px;font-size:19px;line-height:1.35;font-weight:700}
+.wdeck-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--fg3)}
+.wdeck-q{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12.5px;color:var(--fg3)}
+.wdeck-acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px;width:100%;max-width:500px}
+.wdeck-acts .btn{flex:1 1 135px;justify-content:center;padding:10px 12px;font-size:13.5px}
+.wdeck-acts kbd{
+  font:600 11px/1 system-ui;padding:2px 5px;border-radius:4px;
+  background:rgba(127,127,127,.18);color:inherit;margin-left:4px;
+}
+.wdeck-acts .btn.primary kbd{background:rgba(255,255,255,.22)}
+.wdeck-foot{display:flex;align-items:center;gap:14px;margin-top:14px;font-size:12.5px;color:var(--fg3)}
+.wdeck-done{text-align:center;padding:34px 18px}
+.wdeck-check{font-size:32px;color:var(--done);line-height:1;margin-bottom:6px}
+.wdeck-done h2{margin:4px 0;font-size:18px}
+.wdeck-done p{margin:0 0 14px;color:var(--fg2);font-size:13.5px}
+
+/* Weekly review Follow up strip button */
+.rwait-bar{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+
+/* Touch targets on phones (P16) */
+@media (pointer:coarse){
+  .wtalk-btn,.wfollowbtn,.wtalk-item,.wtalk-mode,.wdeck-acts .btn{min-height:44px}
+}

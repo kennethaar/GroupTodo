@@ -9,8 +9,10 @@ function go(view, opts = {}) {
     state.todayDay = null;
     state.todayWeek = null;
     state.bookEdit = false;
+    state.waitFollow = false;
     if (!("sub" in opts)) state.sub = defaultSub(view);
   }
+  if (view === "waiting" && opts.sub && opts.sub !== "list" && !("waitFollow" in opts)) state.waitFollow = false;
   /* ---------- arriving at the mind map ----------
      If you came from a page, that page is the middle, rather than whatever
      happens to have the most links in the vault. */

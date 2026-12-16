@@ -5,6 +5,7 @@ function reviewWaitList(step) {
   const never = a => askedDays(a.block) == null && !isMember(a.assignee);
   const rows = waitingRows().slice().sort((x, y) => never(y) - never(x) || (y.age ?? -1) - (x.age ?? -1));
   if (!rows.length) return el("p", {class: "plain"}, "Nobody owes you anything.");
+  const lates = rows.filter(isWaitLate);
   const days = n => n + (n === 1 ? " day" : " days");
   const row = a => {
     const asked = askedDays(a.block), who = a.assignee && !samePerson(a.assignee, whoAmI()) ? a.assignee : "";
@@ -23,6 +24,10 @@ function reviewWaitList(step) {
       el("button", {class: "textbtn", type: "button", onclick: () => { more.replaceWith(...rows.slice(SHOW).map(row)); }}, "Show all"));
     list.append(more);
   }
-  return el("div", {}, list, el("p", {class: "rstrip-also"},
+  const followBar = lates.length ? el("div", {class: "rwait-bar"},
+    el("button", {class: "btn primary sm", type: "button",
+      onclick: () => { WAIT_DECK.idx = 0; goReviewDoor(step, "waiting", {waitFollow: true, waitWho: null}); }},
+      "Follow up (" + lates.length + " late)")) : null;
+  return el("div", {}, followBar, list, el("p", {class: "rstrip-also"},
     el("button", {class: "textbtn", type: "button", onclick: () => goReviewDoor(step, "waiting")}, "Open the full Waiting for ›")));
 }

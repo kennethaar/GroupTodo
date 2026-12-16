@@ -21,6 +21,7 @@ const state = {
   org: null,            // the organisation Projects is narrowed to
   ctxFilter: null,      // the context Next is narrowed to
   waitWho: null,        // the person Waiting for is narrowed to, as slugPerson
+  waitFollow: false,    // #501 Follow up deck active inside Waiting for
   horizonArea: null,    // the one area Horizons is showing, or null for the ladder
   helpTopic: null,      // the topic the full help is open at
   planPath: null,       // the project Natural planning is on

@@ -84,8 +84,22 @@ function taskRow(a, opts) {
      said in words, as "to ask Emma" says what is yours. */
   if (waitUnder && !a.mention && a.state !== "WAIT" && waitUnder !== WAIT_NOBODY)
     info.unshift(el("span", {class: "chip theirs"}, firstNameOf(waitUnder) + "\u2019s"));
-  if (waitUnder && a.age > 0)
-    info.push(el("span", {class: "t-age", title: "Waiting " + a.age + (a.age === 1 ? " day" : " days")}, a.age + "d"));
+  /* #501 Waiting for shows age as a right-aligned pill (quiet / amber / red),
+     and quiet asked/snoozed status on line 2. */
+  const waitAgeEl = waitUnder && waitAgeDays(a) != null
+    ? el("span", {class: "t-age wait-age " + waitAgeTone(a),
+        title: "Waiting " + waitDaysText(waitAgeDays(a))}, waitDaysText(waitAgeDays(a)))
+    : null;
+  if (waitUnder && a.block) {
+    const snooze = followUntil(a.block);
+    const asked = askedDays(a.block);
+    if (snooze && snooze > todayISO())
+      info.push(el("span", {class: "wsnooze"}, "check again " + humanDate(snooze)));
+    else if (asked === 0)
+      info.push(el("span", {class: "wsnooze"}, "nudged today"));
+    else if (asked != null && asked > 0)
+      info.push(el("span", {class: "wsnooze"}, "asked " + waitDaysText(asked) + " ago"));
+  }
   /* #494 management by exception: a second line only for what needs you --
      late, due today, unread -- and the project, which tells routine tasks for
      different clients apart (he decided, 2026-12-16). A later date, a start date and who
@@ -102,6 +116,6 @@ function taskRow(a, opts) {
     el("span", {class: "t-info"}, ...mInfo)) : null;
   const hush = quiet.length ? el("span", {class: "t-quiet"}, ...quiet) : null;
   if (jr) row.append(...[chk, lead, title, eyebrow, meta, menu].filter(Boolean));
-  else row.append(el("div", {class: "t-lead"}, chk, menu), el("div", {class: "t-body t-one"}, ...[title, hush, meta].filter(Boolean)));
+  else row.append(el("div", {class: "t-lead"}, chk, menu), el("div", {class: "t-body t-one"}, ...[title, hush, meta].filter(Boolean)), ...(waitAgeEl ? [waitAgeEl] : []));
   return row;
 }
