@@ -64,6 +64,7 @@ css/58-add-where-494.css
 css/59-next-wait-alike.css
 css/60-next-500.css
 css/61-waiting-501.css
+css/62-today-needs-495.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -2118,6 +2119,10 @@ js/110-views/openActionsOf.js
 js/110-views/openActionsByPerson.js
 js/110-views/todaySection.js
 js/110-views/vars-wideOnly.js
+js/110-views/vars-TODAY_UI.js
+js/110-views/needsYou.js
+js/110-views/needsYouBand.js
+js/110-views/todayNextCue.js
 js/110-views/viewToday.js
 js/110-views/vars-JW_MIN_PX.js
 js/110-views/jwShares.js

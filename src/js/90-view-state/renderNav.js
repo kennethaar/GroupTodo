@@ -31,9 +31,14 @@ function renderNav() {
     if (it.when && !here && !it.when()) continue;
     // #503 the review is always in the sidebar, so only it carries the mark.
     const due = it.id === "review" && reviewDue();
-    // The review is marked only when it is due: what needs attention, or a dot.
-    const n = it.look ? null : it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
-    const hot = (it.id === "today" && dueNow().some(a => isLate(a.block))) || due;
+    // #495 Today's sidebar badge never repeats the Needs you band as a second
+    // alarm: a quiet severity dot links to the band while anything needs you.
+    const todayNeeds = it.id === "today" ? needsYou() : null;
+    const n = it.look ? null : it.id === "today" ? null : it.id === "review" ? (due ? navCount("review") || "•" : null) : navCount(it.id);
+    const hot = due;
+    const todayDot = todayNeeds && todayNeeds.any
+      ? el("span", {class: "cnt dot sev-" + todayNeeds.sev, title: "Needs you on Today"})
+      : null;
     /* Next unfolds into its contexts, Waiting for into the people you are
        waiting on, Chores into its rooms, Projects into its areas once any
        active project has one; each remembers whether it was left open. */
@@ -59,7 +64,7 @@ function renderNav() {
         title: open ? fold.shut : fold.show,
         onclick: e => { e.stopPropagation(); PREF.set(fold.pref, open ? "0" : "1"); renderNav(); }},
         svgIcon(open ? ICON_CARET : ICON_CHEVRON_RIGHT)) : null,
-      n ? el("span", {class: "cnt" + (hot ? " hot" : "")}, String(n)) : null));
+      todayDot || (n ? el("span", {class: "cnt" + (hot ? " hot" : "")}, String(n)) : null)));
     if (open) nav.append(...fold.rows());
     /* #450 the review just marked done and Weekly review going: said on it
        while you are on the review, then it slides out (fades, with less motion). */

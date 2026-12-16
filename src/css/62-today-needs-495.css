@@ -1,0 +1,196 @@
+/* ============================================================
+   TODAY OPENS WITH NEEDS YOU (#495, Krug A2)
+   ============================================================ */
+
+/* Sidebar quiet dot for Today: links to the Needs you band instead of repeating
+   a second numeric alarm. */
+.nav-item .cnt.dot{
+  width:8px; height:8px; min-width:8px; padding:0; border-radius:50%;
+  background:var(--late); flex:none;
+}
+.nav-item .cnt.dot.sev-amber{background:var(--warn)}
+.nav-item .cnt.dot.sev-soft{background:var(--accent)}
+
+/* Needs you band: neutral outer border, severity only on left rail + quiet header */
+.needsyou{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-left:4px solid var(--late);
+  border-radius:var(--radius);
+  overflow:hidden;
+  margin-bottom:14px;
+}
+.needsyou.sev-amber{border-left-color:var(--warn)}
+.needsyou.sev-soft{border-left-color:var(--accent)}
+.ny-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:9px 14px;
+  background:var(--late-soft);
+  border-bottom:1px solid var(--border);
+}
+.needsyou.sev-amber .ny-head{background:var(--wait-soft)}
+.needsyou.sev-soft .ny-head{background:var(--accent-soft)}
+.ny-head b{font-size:13.5px; color:var(--late); letter-spacing:.01em}
+.needsyou.sev-amber .ny-head b{color:color-mix(in srgb, var(--warn) 72%, var(--fg))}
+.needsyou.sev-soft .ny-head b{color:var(--accent)}
+
+/* Desktop exception rows */
+.ny-row{
+  display:flex; align-items:center; gap:12px;
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  transition:opacity .2s, transform .2s;
+}
+.ny-row:last-child{border-bottom:0}
+.ny-row.leaving{opacity:0; transform:translateX(12px)}
+.ny-dot{width:8px; height:8px; border-radius:50%; flex:none; background:var(--late)}
+.ny-dot.amber{background:var(--warn)}
+.ny-dot.soft{background:var(--accent)}
+.ny-text{flex:1; min-width:0}
+.ny-title{font-size:14.5px; color:var(--fg); font-weight:500; line-height:1.35}
+.ny-sub{font-size:12.5px; color:var(--fg3); margin-top:2px; line-height:1.35; word-break:break-word}
+.ny-act{flex:none; white-space:nowrap}
+
+/* Phone compact full-width tappable row (P16) */
+.ny-tap{
+  display:flex; align-items:center; gap:10px; width:100%; min-height:48px;
+  padding:10px 14px; border:0; border-bottom:1px solid var(--border);
+  background:var(--bg2); text-align:left; cursor:pointer;
+  transition:opacity .2s, transform .2s;
+}
+.ny-tap:last-child{border-bottom:0}
+.ny-tap:hover{background:color-mix(in srgb, var(--fg) 3%, var(--bg2))}
+.ny-tap .ny-dot{align-self:flex-start; margin-top:6px}
+.ny-tap .ny-text{display:flex; flex-direction:column}
+.ny-verb{flex:none; font-size:13px; font-weight:600; color:var(--accent); white-space:nowrap}
+
+/* Inline late tasks inside Needs you */
+.ny-late-list{border-bottom:1px solid var(--border)}
+.ny-late-list:last-child{border-bottom:0}
+.ny-late-list .task{
+  display:flex; align-items:flex-start; gap:10px;
+  padding:9px 14px; border-bottom:1px solid var(--border);
+  transition:opacity .2s, transform .2s;
+}
+.ny-late-list .task:last-child{border-bottom:0}
+.ny-late-list .task.leaving{opacity:0; transform:translateX(12px)}
+.ny-move{flex:none; margin-left:auto; align-self:center; white-space:nowrap}
+.ny-move-phone{margin-top:8px; display:flex; gap:8px}
+.ny-seeall{
+  display:flex; align-items:center; justify-content:space-between; width:100%;
+  padding:9px 14px; border:0; border-top:1px solid var(--border);
+  background:color-mix(in srgb, var(--fg) 3%, var(--bg2));
+  color:var(--accent); font-size:13px; font-weight:600; text-align:left; cursor:pointer;
+}
+.ny-seeall:hover{background:var(--accent-soft)}
+
+/* Also fold for routine nudges (A2) */
+.ny-also{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; min-height:44px; padding:9px 14px;
+  border:0; border-top:1px solid var(--border);
+  background:color-mix(in srgb, var(--fg) 2.5%, var(--bg2));
+  color:var(--fg2); font-size:13px; text-align:left; cursor:pointer;
+}
+.ny-also:hover{background:var(--bg3); color:var(--fg)}
+.ny-also b{color:var(--fg); font-weight:600}
+
+/* Quiet next-event & birthday cue */
+.nextcue{
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px;
+  padding:8px 13px; border-radius:10px;
+  background:var(--bg2); border:1px solid var(--border);
+  font-size:13.5px; color:var(--fg2); margin-bottom:14px;
+}
+.nextcue .nc-item{
+  display:inline-flex; align-items:baseline; gap:6px; min-width:0;
+  color:inherit; text-align:left; cursor:pointer; padding:2px 0;
+}
+.nextcue .nc-item:hover b{color:var(--accent)}
+.nextcue .nc-item b{color:var(--fg); font-weight:600}
+.nextcue .nc-k{font-size:12px; color:var(--fg3); text-transform:uppercase; letter-spacing:.04em}
+.nextcue .nc-time{color:var(--accent); font-weight:600; white-space:nowrap}
+.nextcue .nc-sub{color:var(--fg3); font-size:12.5px}
+
+/* Section headings on Today */
+.jview .sec-h{
+  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  margin:16px 0 7px; padding:0 2px;
+}
+.jview .sec-h.first{margin-top:0}
+.jview .sec-h h2{
+  font-size:12.5px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--fg3); margin:0; font-weight:700;
+}
+.jview .sec-h .sub{font-size:12.5px; color:var(--fg3)}
+
+/* Today's Tasks card */
+.today-tasks{margin-bottom:14px}
+.today-tasks > .card{overflow:hidden}
+.today-tasks .addrow{
+  border:0; border-bottom:1px solid var(--border); border-radius:0;
+  margin:0; box-shadow:none;
+}
+.today-tasks .addrow:last-child{border-bottom:0}
+.today-empty{padding:11px 14px; color:var(--fg3); font-size:14px}
+.today-tasks .jrow .t-menu,
+.needsyou .jrow .t-menu{color:var(--fg3); opacity:1}
+
+/* Quiet bottom folds (Coming up, Trackers, Context) */
+.today-folds{margin-top:14px; display:flex; flex-direction:column; gap:10px}
+.fold-row{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; padding:10px 14px;
+  border:1px solid var(--border); border-radius:10px;
+  background:var(--bg2); color:var(--fg2); font-size:14px; text-align:left; cursor:pointer;
+}
+.fold-row:hover{background:color-mix(in srgb, var(--fg) 3%, var(--bg2))}
+.fold-row b{color:var(--fg); font-weight:600}
+.fold-row .ny-verb{font-size:12.5px}
+.today-coming-list{margin-top:-2px}
+.today-trk-wrap .sec-h{margin-top:4px}
+
+/* View menu items */
+.todayhead .viewmenu{display:inline-block}
+.todayhead .vmenu .vmsep{border-top:1px solid var(--border); margin:4px 0}
+.todayhead .vmenu button{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:100%; text-align:left; padding:7px 10px; border-radius:7px;
+}
+
+/* Phone adjustments (P16: full-width wrapping words, 44px touch targets, no overflow) */
+@media (max-width:640px){
+  .todayhead .viewmenu{display:inline-block}
+  .todayhead .viewmenu > summary{min-height:44px; display:inline-flex; align-items:center; padding:0 8px}
+  .todayhead .vmenu button{min-height:44px}
+  .nextcue{flex-direction:column; align-items:flex-start; gap:4px}
+  .ny-also,.ny-seeall,.fold-row{min-height:48px}
+  .ny-move{min-height:44px; padding:8px 13px}
+  /* Keep visible tick 22px, expand touch hit target to 44x44 via ::before */
+  .today-tasks .tick,.needsyou .tick{position:relative}
+  .today-tasks .tick::before,.needsyou .tick::before{content:""; position:absolute; inset:-11px}
+  /* Wrap titles cleanly over full width; chips & project sit below (P16) */
+  .today-tasks .task.jrow,.needsyou .task.jrow{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    column-gap:10px; row-gap:4px; align-items:start; padding:10px 12px;
+  }
+  .today-tasks .jrow > .t-chk,.needsyou .jrow > .t-chk{grid-column:1; grid-row:1 / span 3; padding-top:2px}
+  .today-tasks .jrow > .t-title,.needsyou .jrow > .t-title{
+    grid-column:2; grid-row:1; white-space:normal; overflow:visible;
+    text-overflow:clip; overflow-wrap:anywhere; min-width:0;
+  }
+  .today-tasks .jrow > .t-eyebrow,.needsyou .jrow > .t-eyebrow{grid-column:2; grid-row:2; justify-self:start; margin:0; max-width:100%}
+  .today-tasks .jrow > .chip.ctx,.needsyou .jrow > .chip.ctx{grid-column:2; grid-row:2; justify-self:start}
+  .today-tasks .jrow > .t-meta,.needsyou .jrow > .t-meta{
+    grid-column:2 / 4; grid-row:3; margin:0; flex-wrap:wrap; min-width:0;
+  }
+  .today-tasks .jrow > .t-meta > .t-pills,.today-tasks .jrow .t-info,
+  .needsyou .jrow > .t-meta > .t-pills,.needsyou .jrow .t-info{flex-wrap:wrap; justify-content:flex-start; margin-left:0}
+  .today-tasks .jrow > .t-menu,.needsyou .jrow > .t-menu{grid-column:3; grid-row:1; margin:0}
+  .needsyou .jrow > .ny-move-phone{grid-column:2 / 4; grid-row:4; margin-top:4px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ny-row,.ny-tap,.ny-late-list .task{transition:opacity .12s linear}
+  .ny-row.leaving,.ny-tap.leaving,.ny-late-list .task.leaving{transform:none}
+}

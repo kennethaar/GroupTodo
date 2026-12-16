@@ -6,18 +6,19 @@ function viewToday() {
   const nm = who ? firstNameOf(who) + "'s" : "Your";
   const acts = who ? openActionsOf(who) : myOpen();
   /* Late first, then today's, then what started on an earlier day and is not
-     due yet: on the list until it is done or moved, and never late (#569). */
+     due yet: on the list until it is done or moved, and never late (#569).
+     On your own Today (#495), late tasks live in Needs you instead of being
+     duplicated inside Today's Tasks card. */
   const missed = a => { const d = lateDay(a.block); return d && d <= today ? d : null; };
   const startedBefore = a => a.due < today && !missed(a);
   const keyOf = a => (startedBefore(a) ? "1" : "0") + (missed(a) || a.due);
   const now = acts.filter(dayCome).sort((x, y) => keyOf(x).localeCompare(keyOf(y)));
-  const lateN = now.filter(a => isLate(a.block)).length;
+  const todayActs = who ? now : now.filter(a => !isLate(a.block));
   const week = acts.filter(a => a.due && !dayCome(a) && a.due > today && a.due <= shiftISO(today, 7))
     .sort((x, y) => x.due.localeCompare(y.due));
   const spaces = who ? [Spaces.active] : visibleSpaces().filter(n => LOADED.has(n));
   /* The journals can show another day; what is due stays about today. */
   const day = state.todayDay && state.todayDay !== today ? state.todayDay : today;
-  // The date is in the picker; the weekday, which the picker does not say, goes beside the title.
   const dayName = iso => capitalise(parseISO(iso).toLocaleDateString(appLocale(), {weekday: "long"}));
   const jTitle = sp => nm + " " + sp + " journal";
   const TODAY_TRAIL = {root: "Journal", rootGo: ["today", {jz: null}]};
@@ -27,11 +28,7 @@ function viewToday() {
     if (!who && day === today) pourTodaysRoutines(path);
     return getPage(path) ? path : null;
   });
-  /* The day's values, trackers among them, sit above what is due. A tracker
-     still written as a line on my page is moved up to them first. */
-  /* Trackers belong to one area. Only the areas whose day has some are
-     shown, and "+ tracker" is offered once, for the area new ones go to: the
-     one that already has trackers, else the area you are in. */
+
   const daySpaces = who ? [] : spaces.filter(sp => dayPath(sp));
   let trackers = 0;
   const trkIn = new Map();
@@ -53,9 +50,7 @@ function viewToday() {
     node.addEventListener("focusin", activate, true);
     return node;
   };
-  /* With journals side by side, the trackers and what is due stand in the
-     same columns, as wide as the journal under them: each area's own above
-     its journal, and each area adds its own trackers. */
+
   const byArea = !who && spaces.length > 1;
   const areaCols = cell => journalWidths(el("div", {class: "jgrid"}, ...spaces.map(sp => el("section", {class: "jcard trkcol"},
     el("header", {class: "jhead"}, spaceBadge(sp)), cell(sp)))), spaces);
@@ -64,97 +59,65 @@ function viewToday() {
   const inArea = (list, sp) => byArea ? list.filter(a => a.space === sp) : list;
   const tasksBy = (acts, empty, rowOpts = JROW) => byArea
     ? areaCols(sp => taskCard(inArea(acts, sp), empty, rowOpts)) : taskCard(acts, empty, rowOpts);
-  /* What was due and is done today, under what is still open: the count you
-     are working down, and the row to open them again (#160). */
-  const doneNow = who ? [] : doneToday().filter(a => a.due && a.due <= today);
-  const dueCard = (open, done, empty) => {
-    const from = open.findIndex(startedBefore);
-    const card = pagedCard(open, (a, i) => {
-      if (i !== from) return taskRow(a, DUEROW);
-      const both = document.createDocumentFragment();
-      both.append(el("h3", {class: "startedhead"}, "Started earlier"), taskRow(a, DUEROW));
-      return both;
-    }, empty);
-    if (!done.length) return card;
-    const shown = PREF.get("today.done", "") === "1";
-    card.append(el("button", {class: "donetoday", "aria-expanded": String(shown),
-      onclick: () => { PREF.set("today.done", shown ? "" : "1"); render(); }},
-      el("span", {class: "pbar"}, el("i", {style: "width:" + Math.round(100 * done.length / (open.length + done.length)) + "%"})),
-      svgIcon(shown ? ICON_CARET : ICON_CHEVRON_RIGHT), " " + done.length + " done today"));
-    if (shown) card.append(...done.map(a => taskRow(a, DUEROW)));
-    return card;
-  };
-  const dueBy = empty => byArea
-    ? areaCols(sp => dueCard(inArea(now, sp), inArea(doneNow, sp), empty))
-    : dueCard(now, doneNow, empty);
 
-  /* Hide done (#332): one switch for all my journals, in the heading, on
-     every day, so it is always where it was. The count is what it hides. */
   const hideDone = !who && doneHidden(journalPath(day), "page");
   const closedAll = daySpaces.reduce((n, sp) => n + inSpace(sp, () => closedLineCount(getPage(dayPath(sp)).blocks)), 0);
-  // Offered once there is something done to hide, and kept while it hides (#395, P4).
-  const hideSwitch = () => who || !(closedAll || hideDone) ? null : switchBtn("Hide done", hideDone,
-    () => setDoneHidden(journalPath(day), "page", !hideDone), closedAll || null);
-  /* #395 a list unfolds in place, and one with nothing in it is not offered.
-     Trackers wait until the day has one, or until asked for from View. */
-  const want = PREF.get("today.tab", "due");
-
+  const doneNow = who ? [] : doneToday().filter(a => a.due && a.due <= today);
+  const want = PREF.get("today.tab", "");
   const trkOn = trackers > 0 || want === "facts";
-  const sections = [
-    !trkOn ? null :
-    byArea ? {id: "facts", title: "Trackers", count: trackers,
-     body: () => el("div", {}, areaCols(sp => inSpace(sp, () => {
-       const path = dayPath(sp);
-       if (!path) return trkNode(sp, null, [emptyCard("Nothing tracked on " + dayName(day) + " yet. ",
-         el("button", {class: "textbtn", onclick: () => { inSpace(sp, () => ensureJournal(day)); render(); }}, "Track this day"))]);
-       return trkNode(sp, path, [dayTrackersBlock(path, {move: sp})]);
-     })), sheetsToday(day))} :
-    /* A day with no page yet still gets its trackers: yesterday's sleep is
-       often filled in today, and that day's page is made for it on the spot. */
-    !who && !factSpaces.length ? {id: "facts", title: "Trackers", count: 0,
-     body: () => emptyCard("Nothing tracked on " + dayName(day) + " yet. ",
-       el("button", {class: "textbtn", onclick: () => { inSpace(Spaces.active, () => ensureJournal(day)); render(); }}, "Track this day"))} : null,
-    trkOn && !byArea && factSpaces.length ? {id: "facts", title: "Trackers", count: trackers,
-     body: () => el("div", {class: "card"}, ...factSpaces.map(sp => inSpace(sp, () => {
-       const path = dayPath(sp);
-       return trkNode(sp, path, [factSpaces.length > 1 ? spaceBadge(sp) : null, dayTrackersBlock(path, {add: sp === trkHome})]);
-     })), sheetsToday(day))} : null,
-    now.length || doneNow.length ? {id: "due", title: "Today & Late", short: "Today", late: lateN > 0, count: now.length,
-     done: doneNow.length, lateN,
-     body: () => dueBy("Nothing due. Nothing late.")} : null,
-    week.length ? {id: "week", title: "Next 7 Days", count: week.length,
-     body: () => tasksBy(week, "Nothing in the next seven days.")} : null,
-    // The week this day is in: its page and its seven days, in place (#395).
-    who ? null : {id: "thisweek", title: weekOf(day) === weekOf(today) ? "This week" : "That week",
-     body: () => el("div", {}, weekSection(weekOf(day)),
-       el("button", {class: "textbtn wkopen", onclick: () => go("today", {sub: "week", todayDay: null,
-         todayWeek: weekOf(day) === weekOf(today) ? null : weekOf(day)})}, "Open the whole week ›"))},
-    /* Where you said you are: the oldest few open there, drawn fresh each
-       time, so one ticked off makes room for the next. */
-    !who && state.context ? (() => {
-      const here = oldestTodosForContext(state.context);
-      return {id: "ctx", title: "@" + state.context, count: here.length,
-        body: () => tasksBy(here, "Nothing open in @" + state.context + ".")};
-    })() : null,
-    ...spaces.map(sp => {
-      const lines = inSpace(sp, () => {
-        const pg = getPage(who ? journalPath(day, who) : journalPath(day));
-        return pg ? flattenBlocks(pg.blocks).filter(b => trim(b.title)).length : 0;
+
+  const makeAddRow = () => addTaskRow({
+    placeholder: "Add a task",
+    hideWhere: day === today,
+    label: day !== today ? "Today" : undefined,
+  });
+
+  const dueCard = (open, done, withAdd) => {
+    const card = el("div", {class: "card"});
+    if (withAdd) card.append(makeAddRow());
+    if (!open.length) {
+      if (!done.length || hideDone) card.append(el("div", {class: "today-empty"}, "Nothing else due today."));
+    } else {
+      const from = open.findIndex(startedBefore);
+      open.forEach((a, i) => {
+        if (i === from) card.append(el("h3", {class: "startedhead"}, "Started earlier"));
+        card.append(taskRow(a, DUEROW));
       });
-      const path = who ? null : dayPath(sp);
-      return {id: "j:" + sp, title: jTitle(sp), space: sp, folded: lines + (lines === 1 ? " line" : " lines"),
-        // The area's badge stands beside it, so the title does not say the area again (#160).
-        label: (who ? firstNameOf(who) + "'s journal" : "Journal"),
-        edit: path ? () => editAllText({space: sp, path, id: null}) : null,
-        hint: who ? "you can read it, fold it and focus on a line" : "click a line to write, drag a bullet to move it",
-        body: () => journalColumn(sp, day, who, Object.assign({title: jTitle(sp), parentGo: ["today", {jz: "j:" + sp}],
-          newText: "New line", hideDone: !!path && hideDone}, TODAY_TRAIL))};
-    }),
-  ].filter(Boolean);
+    }
+    if (done.length && !hideDone) {
+      const shown = PREF.get("today.done", "") === "1";
+      card.append(el("button", {class: "donetoday", type: "button", "aria-expanded": String(shown),
+        onclick: () => { PREF.set("today.done", shown ? "" : "1"); render(); }},
+        el("span", {class: "pbar"}, el("i", {style: "width:" + Math.round(100 * done.length / (open.length + done.length)) + "%"})),
+        svgIcon(shown ? ICON_CARET : ICON_CHEVRON_RIGHT), " " + done.length + " done today"));
+      if (shown) card.append(...done.map(a => taskRow(a, DUEROW)));
+    }
+    return card;
+  };
+
+  const journalCols = spaces.map(sp => {
+    const lines = inSpace(sp, () => {
+      const pg = getPage(who ? journalPath(day, who) : journalPath(day));
+      return pg ? flattenBlocks(pg.blocks).filter(b => trim(b.title)).length : 0;
+    });
+    const path = who ? null : dayPath(sp);
+    return {
+      id: "j:" + sp, title: jTitle(sp), space: sp,
+      folded: lines + (lines === 1 ? " line" : " lines"),
+      label: who ? firstNameOf(who) + "'s journal" : "Journal",
+      edit: path ? () => editAllText({space: sp, path, id: null}) : null,
+      body: () => journalColumn(sp, day, who, Object.assign({
+        title: jTitle(sp), parentGo: ["today", {jz: "j:" + sp}],
+        newText: "New line", hideDone: !!path && hideDone,
+      }, TODAY_TRAIL)),
+    };
+  });
 
   /* Focus on one section: the trail back to Today is all that stays above it. */
-  const z = state.jz && sections.find(s => s.id === state.jz);
+  const z = state.jz && journalCols.find(s => s.id === state.jz);
   if (z) {
+    const hideSwitch = () => who || !(closedAll || hideDone) ? null : switchBtn("Hide done", hideDone,
+      () => setDoneHidden(journalPath(day), "page", !hideDone), closedAll || null);
     return el("div", {class: "wrap"},
       el("div", {class: "crumbz"},
         el("button", {class: "textbtn", onclick: () => go("today", {jz: null})}, "⤶ Journal"),
@@ -164,8 +127,6 @@ function viewToday() {
   }
 
   const c = el("div", {class: "wrap jview" + (spaces.length > 1 ? " jwide" : "")});
-  /* Somebody else's day page is only worth offering if there is one: a member
-     who has never written a day here, or nobody but you, and the picker goes. */
   const writers = new Set(acrossSpaces(() => allJournals().map(journalOwnerOf)).filter(Boolean));
   const people = acrossNames(() => members().map(m => m.name))
     .filter(n => !samePerson(n, me) && !isMe(n) && (writers.has(slugPerson(n)) || samePerson(n, who)));
@@ -177,40 +138,47 @@ function viewToday() {
       e.currentTarget.closest(".daybox")?.classList.add("picking");
     },
     onkeydown: e => { if (e.key === "Escape") e.currentTarget.closest(".daybox")?.classList.remove("picking"); }});
-  /* On a phone the box is too narrow to show its date, so the day is said in
-     words over it, and a tap on the words opens the same box. */
-  const rel = ["Today", "Yesterday", "Tomorrow"].includes(humanDate(day)) ? humanDate(day) : "";
+
+  const rel = ["Yesterday", "Tomorrow"].includes(humanDate(day)) ? humanDate(day) : "";
   const pd = parseISO(day);
   const dayWords = el("span", {class: "daylabel", "aria-hidden": "true"},
     dateFormat(pd.getFullYear() === new Date().getFullYear()).format(pd),
     rel ? el("span", {class: "rel"}, " · " + rel) : null);
-  /* The page is the journal; it is only Today while it shows today (#140).
-     Another day changes nothing beside the date box, so the box stays where
-     it was: the way back hangs under it, and past or ahead goes under the
-     weekday (#139). */
-  /* #395 a wide screen titles the page with the day itself; a phone keeps the
-     page's name, with the day in words in the box beside it. */
   const longDay = capitalise(pd.toLocaleDateString(appLocale(), {weekday: "long", month: "short", day: "numeric",
     year: pd.getFullYear() === new Date().getFullYear() ? undefined : "numeric"}));
-  /* View holds what is changed now and then, so it does not stand beside the
-     day: somebody else's page, and trackers before the first. Focus stands
-     top right, History by the saved line, Help under the Timer (#323). */
+
+  /* #495 Clean View ▾ menu: Today display toggles, Calendar settings, Open week view. */
   const closeMenu = e => e.currentTarget.closest("details")?.removeAttribute("open");
+  const hideMenuBtn = !who && (closedAll || hideDone) ? (() => {
+    const b = switchBtn("Hide done", hideDone, () => setDoneHidden(journalPath(day), "page", !hideDone), closedAll || null);
+    b.classList.add("textbtn");
+    return b;
+  })() : null;
   const viewItems = [
-    !who && !trkOn ? el("button", {class: "textbtn", onclick: () => { PREF.set("today.tab", "facts"); render(); }}, "Track this day") : null,
+    hideMenuBtn,
+    !who ? el("button", {type: "button", class: "textbtn",
+      onclick: () => { PREF.set("today.tab", trkOn && !trackers ? "" : "facts"); render(); }},
+      trkOn && !trackers ? "Hide trackers" : "Track this day") : null,
+    !who ? el("button", {type: "button", class: "textbtn",
+      onclick: () => openCalendars()}, "Calendar settings") : null,
+    !who ? el("div", {class: "vmsep"}) : null,
+    !who ? el("button", {type: "button", class: "textbtn",
+      onclick: () => go("today", {sub: "week", todayDay: null,
+        todayWeek: weekOf(day) === weekOf(today) ? null : weekOf(day)})}, "Open week view") : null,
+    !who && daySpaces.length ? el("button", {type: "button", class: "textbtn presentbtn",
+      onclick: () => { const sp = daySpaces.includes(V.space) ? V.space : daySpaces[0]; inSpace(sp, () => presentStart(dayPath(sp), {win: true})); }}, "Present") : null,
     people.length ? fselect("Whose day page", who, [["", "Your page"], ...people.map(n => [n, firstNameOf(n) + "'s page"])],
       v => go("today", {todayWho: v || null})) : null,
   ].filter(Boolean);
   viewItems.forEach(b => b.tagName === "BUTTON" && b.addEventListener("click", closeMenu));
-  const viewMenu = viewItems.length ? el("details", {class: "viewmenu wideonly",
+  const viewMenu = el("details", {class: "viewmenu",
     onkeydown: e => { if (e.key === "Escape" && e.currentTarget.open) { e.currentTarget.removeAttribute("open"); e.currentTarget.querySelector("summary").focus(); } },
     onfocusout: e => { if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) e.currentTarget.removeAttribute("open"); }},
     el("summary", {class: "textbtn"}, "View", svgIcon(ICON_CARET)),
-    el("div", {class: "vmenu"}, ...viewItems)) : null;
-  const head = vhead([el("span", {class: "tlong"}, longDay), el("span", {class: "tshort"}, "Journal")], null,
+    el("div", {class: "vmenu"}, ...viewItems));
+
+  const head = vhead([el("span", {class: "tlong"}, longDay), el("span", {class: "tshort"}, day === today ? "Today" : "Journal")], null,
     el("div", {class: "dayhold"},
-      /* Calendar settings shows only while the calendar is open, and goes when
-         focus leaves for anything but itself (#291). */
       el("div", {class: "daynav daybox", onfocusout: e => {
         if (!e.relatedTarget?.classList?.contains("dayimport")) e.currentTarget.classList.remove("picking");
       }},
@@ -222,77 +190,44 @@ function viewToday() {
         who ? null : el("button", {class: "dayarrow dayimport", title: "Your calendars, meeting reminders and how to add one",
           onclick: () => openCalendars()}, svgIcon(ICON_DATE), " Calendar settings")),
       day !== today ? el("button", {class: "textbtn backtoday", onclick: () => toDay(null)}, "Back to today") : null),
-    wideOnly(hideSwitch()),
     viewMenu);
   head.classList.add("todayhead");
-  // The arrows and Back to today stand by the day they move (#395).
   head.querySelector("h1").after(head.querySelector(".dayhold"));
-  /* On a phone the day is the screen, as Next's list is: the heading is one
-     row, and Day or Week, the trackers, what is due and History fold behind
-     the ⋯ at its end. Late work marks the ⋯, so it is never out of sight. */
-  const phoneBar = el("div", {class: "jfoldbar"},
-    who ? null : todayIcon("Trackers", "Trackers", () => {
-      PREF.set("today.tab", want === "facts" ? "" : "facts"); render(); }, want === "facts"),
-    hideSwitch(),
-    todayIcon("History", "Everything that happened, newest first", () => openHistory()),
-    people.length && !who ? todayIcon("People", "Somebody else's day page", () => chipMenu("Whose day page", null,
-      people.slice(0, 9).map((n, i) => [String(i + 1), firstNameOf(n) + "'s page", null, () => go("today", {todayWho: n})]))) : null);
-  head.querySelector(".vhead-r").append(el("button", {class: "textbtn jmorebtn" + (lateN ? " late" : ""),
-    "aria-expanded": String(JOURNAL_MORE_OPEN), "aria-label": "Day or week, trackers, what is due, history" + (lateN ? ": " + lateN + " late" : ""),
-    title: lateN ? lateN + " late" : "Day or week, trackers, what is due, history",
-    onclick: () => { JOURNAL_MORE_OPEN = !JOURNAL_MORE_OPEN; render(); }}, "⋯"));
-  /* ▶ Present ▾ the day of the area you are in, beside Focus as on a page
-     (#431); Focus stands last, in the top right corner (#323). */
-  if (!who && daySpaces.includes(V.space)) head.querySelector(".vhead-r").append(wideOnly(presentButton(dayPath(V.space))));
   if (!who) head.querySelector(".vhead-r").append(wideOnly(focusButton("day")));
   if (day !== today) {
     head.classList.add("offday");
     head.querySelector("h1").after(el("span", {class: "sub"}, el("span", {class: "when"}, day < today ? "In the past" : "Ahead")));
   }
   c.append(head);
-  // #494 "+ Add a task" first, above what is due: it lands on today's page.
-  if (!who) c.append(addTaskRow(day !== today ? {label: "Today"} : {}));
-  if (!who) { maybeSyncCalendars(); const cal = calendarProblem(); if (cal) c.append(cal); }
-  if (!who) { const news = newsBox(); if (news) c.append(news); }
-  if (!who) { const cd = countdownStrip(); if (cd) c.append(cd); }
-  if (!who) { const bdays = birthdayBox(); if (bdays) c.append(bdays); }
-  if (!who) { const morning = morningBox(); if (morning) c.append(morning); }
-  /* What is due and the trackers are tabs: one open at a time, and pressing
-     the open one again folds it away. */
-  /* The @context tab with nothing in it says no more than the @context chip
-     at the top, so it goes until there is something there. */
-  const tabs = sections.filter(s => !s.space && !(s.id === "ctx" && !s.count));
-  /* Open beside done, so the tab shows the way down the list, not only what
-     is left of it, and late is the one word in colour. The other lists say
-     what they hold in words; an empty one says no 0 (#160). */
-  const tabCount = s => s.id === "due"
-    ? s.count + s.done ? el("span", {class: "tratio"},
-        el("span", {class: "pbar", title: s.done + " of " + (s.count + s.done) + " done"},
-          el("i", {style: "width:" + Math.round(100 * s.done / (s.count + s.done)) + "%"})),
-        // A phone says it as done of all, so the tab stays one line.
-        el("span", {class: "tlong"}, s.count + " open · " + s.done + " done"),
-        el("span", {class: "tshort"}, s.done + "/" + (s.count + s.done)),
-        s.lateN ? el("span", {class: "tlate"}, " · " + s.lateN + " late") : null) : null
-    : !s.count ? null
-    : s.id === "facts" ? el("span", {class: "tcount"}, String(s.count))
-    : el("span", {class: "tratio"}, s.count + " open");
-  const openTab = tabs.find(s => s.id === want);
-  const fold = el("div", {class: "jfold" + (JOURNAL_MORE_OPEN ? " open" : "")}, phoneBar);
-  c.append(fold);
-  // #395 quiet links whose ▸ and ▾ say they unfold here, not go somewhere.
-  fold.append(el("div", {class: "ttabs"}, ...tabs.map(s => el("button", {
-    class: "ttab ttab-" + s.id + (s === openTab ? " on" : "") + (s.late ? " late" : ""),
-    "aria-expanded": String(s === openTab), title: s === openTab ? "Fold away" : "Show",
-    onclick: () => { PREF.set("today.tab", s === openTab ? "" : s.id); render(); },
-  }, el("span", {class: "tchev", "aria-hidden": "true"}, s === openTab ? "▾" : "▸"),
-    s.short ? [el("span", {class: "tlong"}, s.title), el("span", {class: "tshort"}, s.short)] : s.title, tabCount(s)))));
-  if (openTab) fold.append(el("div", {class: "tpanel"}, openTab.body()));
-  /* Side by side on a wide screen, one under the other otherwise. */
-  const cols = sections.filter(s => s.space);
-  const solo = cols.length === 1 && !who;
+
+  /* 1. Needs you band (#495, A2): exceptions first, gone on a calm day. */
+  let band = null, cue = null;
+  if (!who) {
+    maybeSyncCalendars();
+    band = needsYouBand(needsYou());
+    if (band) c.append(band);
+    cue = todayNextCue();
+    if (cue) c.append(cue);
+  }
+
+  /* 2. Today's Tasks: + Add a task on top, due today + Started earlier, done fold. */
+  const taskSec = el("section", {class: "today-tasks", "aria-label": "Tasks"},
+    el("div", {class: "sec-h" + (!band && !cue ? " first" : "")},
+      el("h2", {}, "Tasks"),
+      todayActs.length ? el("span", {class: "sub"}, todayActs.length + " open") : null));
+  if (byArea) {
+    if (!who) taskSec.append(makeAddRow());
+    taskSec.append(areaCols(sp => dueCard(inArea(todayActs, sp), inArea(doneNow, sp), false)));
+  } else {
+    taskSec.append(dueCard(todayActs, doneNow, !who));
+  }
+  c.append(taskSec);
+
+  /* 3. Notes: the day's own journal lines, kept in capture order (P14). */
+  c.append(el("div", {class: "sec-h today-notes-h"}, el("h2", {}, "Notes")));
+  const solo = journalCols.length === 1 && !who;
   const focusBadge = s => {
     const b = spaceBadge(s.space);
-    // Alone on a phone the title goes, so the area's name is the way in to focus.
     if (!b || !solo) return b;
     const focus = () => go("today", {jz: s.id});
     b.tabIndex = 0;
@@ -302,7 +237,10 @@ function viewToday() {
     b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); focus(); } });
     return b;
   };
-  c.append(journalWidths(el("div", {class: "jgrid"}, ...cols.map(s => el("section", {class: "jcard" + (solo ? " solo" : "") + (s.space === FOCUS_COL.space ? " focuscol" : ""), "data-space": s.space},
+  c.append(journalWidths(el("div", {class: "jgrid"}, ...journalCols.map(s => el("section", {
+    class: "jcard" + (solo ? " solo" : "") + (s.space === FOCUS_COL.space ? " focuscol" : ""),
+    "data-space": s.space,
+  },
     el("header", {class: "jhead"}, focusBadge(s),
       el("button", {class: "jtitle", title: "Focus on " + s.title, onclick: () => go("today", {jz: s.id})}, s.label),
       el("div", {style: "flex:1"}),
@@ -311,8 +249,50 @@ function viewToday() {
       s.edit ? el("button", {class: "jedit upkeep", title: "Pin this day page to the right: it stays open while you move about",
         "aria-label": "Pin to the right", onclick: () => pinToSide(s.space, dayPath(s.space))}, svgIcon(ICON_PIN)) : null),
     s.body(),
-    // The lines elsewhere that name this day, as any page shows what links to it.
     who ? null : inSpace(s.space, () => dayProjectsSection(journalPath(day))),
-    who ? null : inSpace(s.space, () => backlinksSection(journalPath(day)))))), cols.map(s => s.space)));
+    who ? null : inSpace(s.space, () => backlinksSection(journalPath(day)))))), journalCols.map(s => s.space)));
+
+  /* 4. Quiet bottom folds: Coming up (next 7 days), Trackers (when used), active @context. */
+  const folds = el("div", {class: "today-folds"});
+  if (week.length) {
+    folds.append(el("button", {
+      type: "button", class: "fold-row today-coming",
+      "aria-expanded": String(TODAY_UI.comingOpen),
+      onclick: () => { TODAY_UI.comingOpen = !TODAY_UI.comingOpen; render(); },
+    },
+      el("span", {}, el("b", {}, "Coming up"), " · " + week.length + " in the next 7 days"),
+      el("span", {class: "ny-verb"}, TODAY_UI.comingOpen ? "Hide ▴" : "Show ▾")));
+    if (TODAY_UI.comingOpen) {
+      folds.append(el("div", {class: "today-coming-list"}, tasksBy(week, "Nothing in the next seven days.")));
+    }
+  }
+  if (trkOn) {
+    const trkBody = byArea
+      ? el("div", {}, areaCols(sp => inSpace(sp, () => {
+          const path = dayPath(sp);
+          if (!path) return trkNode(sp, null, [emptyCard("Nothing tracked on " + dayName(day) + " yet. ",
+            el("button", {class: "textbtn", onclick: () => { inSpace(sp, () => ensureJournal(day)); render(); }}, "Track this day"))]);
+          return trkNode(sp, path, [dayTrackersBlock(path, {move: sp})]);
+        })), sheetsToday(day))
+      : !who && !factSpaces.length
+        ? emptyCard("Nothing tracked on " + dayName(day) + " yet. ",
+            el("button", {class: "textbtn", onclick: () => { inSpace(Spaces.active, () => ensureJournal(day)); render(); }}, "Track this day"))
+        : el("div", {class: "card"}, ...factSpaces.map(sp => inSpace(sp, () => {
+            const path = dayPath(sp);
+            return trkNode(sp, path, [factSpaces.length > 1 ? spaceBadge(sp) : null, dayTrackersBlock(path, {add: sp === trkHome})]);
+          })), sheetsToday(day));
+    folds.append(el("section", {class: "today-trk-wrap"},
+      el("div", {class: "sec-h"}, el("h2", {}, "Trackers"), trackers ? el("span", {class: "sub"}, String(trackers)) : null),
+      trkBody));
+  }
+  if (!who && state.context) {
+    const here = oldestTodosForContext(state.context);
+    if (here.length) {
+      folds.append(el("section", {class: "today-ctx-wrap"},
+        el("div", {class: "sec-h"}, el("h2", {}, "@" + state.context), el("span", {class: "sub"}, here.length + " open")),
+        tasksBy(here, "Nothing open in @" + state.context + ".")));
+    }
+  }
+  if (folds.children.length) c.append(folds);
   return c;
 }

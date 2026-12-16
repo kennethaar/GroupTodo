@@ -7,7 +7,7 @@
 function addTaskRow(to = {}) {
   const where = to.label || (to.context ? "@" + to.context : to.path ? pageTitle(to.path) : to.who || "Journal");
   const input = el("input", {type: "text", autocomplete: "off", spellcheck: "true",
-    placeholder: to.who ? (ADD_MINE.name === to.who && ADD_MINE.mine ? "Add a task for you, about " : "Add a task for ") + firstNameOf(to.who) : "Add a task", "aria-label": "Add a task to " + where});
+    placeholder: to.placeholder || (to.who ? (ADD_MINE.name === to.who && ADD_MINE.mine ? "Add a task for you, about " : "Add a task for ") + firstNameOf(to.who) : "Add a task"), "aria-label": "Add a task to " + where});
   attachSuggest(input, {dates: true});
   capturePaste(input, to);
   input.addEventListener("keydown", e => {
@@ -38,7 +38,7 @@ function addTaskRow(to = {}) {
   });
   return el("label", {class: "addrow"}, el("span", {class: "addplus", "aria-hidden": "true"}, "+"), input,
     // The page's own title already says where a task on it lands.
-    to.who ? whoSwitch(to.who) : to.path ? null : el("span", {class: "addwhere", title: "Where the task lands"}, where));
+    to.who ? whoSwitch(to.who) : (to.path || to.hideWhere) ? null : el("span", {class: "addwhere", title: "Where the task lands"}, where));
 }
 /* Ingrid does · I do: who a task added on a person's page is for. Kept while
    you add on that page; a new person starts on theirs. */

@@ -5,6 +5,20 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.271.0 - 2026-12-16
+
+- Journal: opens with Needs you, and only when something does. Calendar sync
+  problems, late tasks (expandable inline with Move to today, capped at 5
+  with See all in Next) and overdue waiting-fors come first; projects to
+  check, a due weekly review and unread replies fold into one Also row while
+  anything urgent is up, and show straight away when only soft nudges remain.
+  Gone on a calm day. Below sit one quiet line for what is up next, your
+  Tasks card (+ Add a task, today's tasks, Started earlier and done today),
+  Notes for your day's lines, and Coming up folded to one line. View holds
+  Hide done, Track this day, Calendar settings, Open week view and Present.
+  The sidebar shows a quiet dot on Today that scrolls to Needs you instead
+  of a second alarm. (#495)
+
 ## 1.270.0 - 2026-12-16
 
 - Waiting for › List: shows only what others owe you, grouped by person with

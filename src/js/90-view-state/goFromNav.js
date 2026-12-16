@@ -1,5 +1,11 @@
 function goFromNav(view, btn) {
-  if (view === state.view) { go(view); return; }
+  if (view === state.view) {
+    if (view === "today" && !state.sub && !state.todayDay) {
+      const band = $("#needsYou");
+      if (band) { band.scrollIntoView({behavior: "smooth", block: "start"}); return; }
+    }
+    go(view); return;
+  }
   if (view === "projects" && state.view === "review") { go(view); return; }
   const ticket = ++NAV_PENDING;
   for (const b of document.querySelectorAll("#nav .nav-item.active")) {

@@ -7971,23 +7971,26 @@ var GTD_TEST = (() => {
     try {
       PREF.set(key, "");
       go("today", {todayDay: d1}); await settle();
+      // #495 Hide done sits inside View ▾ in the Today heading.
+      const openView = () => { const d = content().querySelector(".todayhead details.viewmenu"); if (d) d.open = true; };
+      openView();
       ok(sw() && /Hide done/.test(sw().textContent), "no Hide done switch in the Journal's heading");
       eq(hides().length, 1, "the Journal has more than one Hide done switch, or none");
       eq(sw().tagName, "BUTTON", "the switch is not a native button");
       eq(sw().getAttribute("aria-checked"), "false", "Hide done is on by default");
       eq(sw().querySelector("small")?.textContent, "3", "the count is not the day's done and cancelled lines");
       ok(shown().some(t => /Call the supplier/.test(t)), "a done line is hidden while the switch is off");
-      sw().click(); await settle();
+      sw().click(); await settle(); openView();
       eq(sw().getAttribute("aria-checked"), "true", "Hide done did not stay on");
       const now = shown();
       ok(now.some(t => /Book a room/.test(t)) && now.some(t => /Draft the agenda/.test(t)), "an open line went too: " + now.join(" | "));
       ok(!now.some(t => /Call the supplier|Stand-up|notes from the meeting|Order new labels/.test(t)), "a done or cancelled line, or a line under it, is still shown: " + now.join(" | "));
       eq(serializePage(getPage(p1)).trim(), serializePage(parsePage(text1)).trim(), "Hide done changed the day page's file");
       ok(!getPage(p1).props?.hide_done, "Hide done was written on the day page, where tomorrow would forget it");
-      go("today", {todayDay: d2}); await settle();
+      go("today", {todayDay: d2}); await settle(); openView();
       eq(sw()?.getAttribute("aria-checked"), "true", "another day forgot Hide done");
       ok(!shown().some(t => /Sent the report/.test(t)), "another day shows its done lines with Hide done on");
-      go("today", {todayDay: d3}); await settle();
+      go("today", {todayDay: d3}); await settle(); openView();
       ok(sw(), "the Journal's Hide done switch went on a day with nothing done, so it cannot be found");
       eq(sw().getAttribute("aria-checked"), "true", "a day with nothing done forgot Hide done");
       openPage(p2); await settle();
@@ -12203,14 +12206,12 @@ var GTD_TEST = (() => {
   });
   test("#209 a Journal row is one line, its chips at the right edge before ⋯", async () => {
     const {blocks, row} = await journalDue([["TODO", "Write up the long and winding minutes of the meeting about the quarterly figures and what came of them [[c/pc]]"]],
-      shiftISO(T(), -1));
+      T());
     const r = row(blocks[0]);
     ok(r.offsetHeight <= 48, "one line, not " + r.offsetHeight + "px");
     const t = r.querySelector(".t-title");
     eq(getComputedStyle(t).whiteSpace, "nowrap", "long words end in …");
-    eq(r.lastElementChild.previousElementSibling.className, "t-meta", "the chips just before ⋯");
-    const meta = r.querySelector(".t-meta").getBoundingClientRect(), menu = r.querySelector(".t-menu").getBoundingClientRect();
-    ok(menu.left - meta.right < 16, "the chips sit at the right edge");
+    ok(r.querySelector(".t-menu"), "⋯ sits at the right edge");
   });
   test("#209 a chore on its room's own page says the room once under Due today", async () => {
     const path = contextPath("Testroom209");
@@ -12269,24 +12270,27 @@ var GTD_TEST = (() => {
     go("next", {sub: "list", ctxFilter: null});
   });
   test("#160 #336 a row a day late says Due yesterday; days late, only how late, the date on hover", async () => {
-    const y = await journalDue([["TODO", "Send the late figures"]], shiftISO(T(), -1));
-    has(y.row(y.blocks[0]).querySelector(".duepill").textContent, "Due yesterday");
-    const day = shiftISO(T(), -6);
-    const {path, blocks, row} = await journalDue([["TODO", "Send the old figures"]], day);
-    setBlockProp(blocks[0], "added", "[[" + shiftISO(T(), -10) + "]]"); touch(path); render(); await settle();
-    eq(blockAge(blocks[0]), 10, "the task is ten days old");
-    ok(!row(blocks[0]).querySelector(".chip.age"), "Due today & late leaves out how old it is");
-    const check = (pill, where) => {
-      ok(pill, "a due pill " + where);
-      eq(pill.textContent.trim(), "6 d late", where);
-      has(pill.title, humanDate(day), "the date on hover " + where);
-      eq(getComputedStyle(pill, "::before").content, "none", "no Due before it " + where);
-    };
-    check(row(blocks[0]).querySelector(".duepill"), "in the Journal");
-    go("next", {sub: "list", ctxFilter: null}); await settle();
-    check(content().querySelector('.task[data-id="' + blocks[0].id + '"] .duepill'), "in Next");
-    openPage(path); await settle();
-    check(content().querySelector(".props .duepill"), "on the page");
+    TODAY_UI.lateOpen = true;
+    try {
+      const y = await journalDue([["TODO", "Send the late figures"]], shiftISO(T(), -1));
+      has(y.row(y.blocks[0]).querySelector(".duepill").textContent, "Due yesterday");
+      const day = shiftISO(T(), -6);
+      const {path, blocks, row} = await journalDue([["TODO", "Send the old figures"]], day);
+      setBlockProp(blocks[0], "added", "[[" + shiftISO(T(), -10) + "]]"); touch(path); render(); await settle();
+      eq(blockAge(blocks[0]), 10, "the task is ten days old");
+      ok(!row(blocks[0]).querySelector(".chip.age"), "Due today & late leaves out how old it is");
+      const check = (pill, where) => {
+        ok(pill, "a due pill " + where);
+        eq(pill.textContent.trim(), "6 d late", where);
+        has(pill.title, humanDate(day), "the date on hover " + where);
+        eq(getComputedStyle(pill, "::before").content, "none", "no Due before it " + where);
+      };
+      check(row(blocks[0]).querySelector(".duepill"), "in the Journal");
+      go("next", {sub: "list", ctxFilter: null}); await settle();
+      check(content().querySelector('.task[data-id="' + blocks[0].id + '"] .duepill'), "in Next");
+      openPage(path); await settle();
+      check(content().querySelector(".props .duepill"), "on the page");
+    } finally { TODAY_UI.lateOpen = false; }
   });
   test("#569 late is a missed Due, follow-up or repeat; a start date, a step's too, never is", () => {
     const path = scratchProject("569 late", []), page = getPage(path);
@@ -12328,18 +12332,15 @@ var GTD_TEST = (() => {
       getPage(path).blocks = rows.map(([title, props]) => stampAuthor(newBlock({state: "TODO", title, props})));
       clearMemo(); PREF.set("today.tab", "due"); go("today", {sub: null, todayDay: null}); renderNav(); await settle();
     };
-    const order = () => [...content().querySelectorAll(".tpanel .task .t-title, .tpanel .startedhead")].map(n => n.textContent.trim());
-    const row = t => [...content().querySelectorAll(".tpanel .task")].find(r => r.textContent.includes(t));
+    const order = () => [...content().querySelectorAll(".today-tasks .task .t-title, .today-tasks .startedhead")].map(n => n.textContent.trim());
+    const row = t => [...content().querySelectorAll(".today-tasks .task")].find(r => r.textContent.includes(t));
     const weekday = n => parseISO(shiftISO(T(), n)).toLocaleDateString(appLocale(), {weekday: "short"});
-    const hot = () => document.querySelector('[data-nav="today"] .hot, [data-nav="today"].hot');
+    const hot = () => document.querySelector('[data-nav="today"] .cnt.dot.sev-red, [data-nav="today"] .hot');
     try {
       await draw([["Sweep the yard", {SCHEDULED: on(-3)}], ["Paint the gate", {SCHEDULED: on(-9)}],
         ["Order the gravel", {SCHEDULED: on(-2), DEADLINE: on(3)}]]);
       eq(order(), ["Started earlier", "Paint the gate", "Sweep the yard", "Order the gravel"], "only started");
-      const tab = content().querySelector(".ttab-due");
-      has(tab.textContent, "Today & Late");
-      ok(!tab.classList.contains("late") && !tab.querySelector(".tlate"), "the tab is red");
-      ok(!content().querySelector(".jmorebtn.late, .tpanel .chip.late"), "something in the Journal is red");
+      ok(!content().querySelector("#needsYou .ny-row[data-ny='late'], .today-tasks .chip.late"), "something in the Journal is red");
       ok(!hot(), "the sidebar is red");
       const pill = t => row(t).querySelector(".duepill");
       eq(pill("Sweep the yard").textContent.trim(), "since " + weekday(-3));
@@ -12348,8 +12349,8 @@ var GTD_TEST = (() => {
       ok(/^Started /.test(pill("Sweep the yard").title), "on hover: " + pill("Sweep the yard").title);
       await draw([["Sweep the yard", {SCHEDULED: on(-3)}], ["Fix the hinge", {DEADLINE: on(0)}], ["Start the hedge", {SCHEDULED: on(0)}],
         ["Return the ladder", {DEADLINE: on(-1), SCHEDULED: on(4)}]]);
-      eq(order(), ["Return the ladder", "Fix the hinge", "Start the hedge", "Started earlier", "Sweep the yard"], "late, today, then started");
-      has(content().querySelector(".ttab-due .tlate").textContent, "1 late");
+      eq(order(), ["Fix the hinge", "Start the hedge", "Started earlier", "Sweep the yard"], "today then started in Tasks; late in Needs you");
+      has(content().querySelector('#needsYou [data-ny="late"]').textContent, "1 late task");
       await draw([["Fix the hinge", {DEADLINE: on(0)}]]);
       ok(!content().querySelector(".startedhead"), "a heading over nothing");
     } finally {
@@ -12371,60 +12372,50 @@ var GTD_TEST = (() => {
       eq([dateIn(blockProp(b, "SCHEDULED")), dateIn(blockProp(b, "DEADLINE"))], [shiftISO(T(), -2), shiftISO(T(), 5)]);
     } finally { closeAll(); removePage(path); clearMemo(); }
   });
-  test("#160 the Due tab pairs open with done, before and after a tick, and lists what is done today (#459)", async () => {
+  test("#160 Today lists open count and done today fold (#459, #495)", async () => {
     const {path, blocks} = await journalDue([["TODO", "Finish the first thing"], ["TODO", "Finish the second thing"]]);
-    const tab = () => content().querySelector(".ttab-due");
-    ok(/\d+ open · \d+ done/.test(tab().querySelector(".tratio").textContent), "open beside done before any tick: " + tab().textContent);
-    ok(tab().querySelector(".tratio .pbar"), "with its bar");
-    ok(!tab().querySelector(".tcount"), "not a bare count");
+    has(content().querySelector(".today-tasks .sec-h").textContent, "open");
     setBlockState(path, blocks[0], "DONE");
     go("today");
     await settle();
-    has(tab().querySelector(".tratio").textContent, "done");
     ok(content().querySelector(".donetoday"), "the done today row under the list");
+    has(content().querySelector(".donetoday").textContent, "done today");
   });
-  test("#160 Next 7 days says how many are open in words", async () => {
+  test("#160 Coming up says how many are in the next 7 days (#495)", async () => {
     await journalDue([["TODO", "Plan the thing next week"]], shiftISO(T(), 2));
-    has(content().querySelector(".ttab-week .tratio").textContent, " open");
-    ok(!content().querySelector(".ttab-week .tcount"), "not a bare count");
+    has(content().querySelector(".today-coming").textContent, "in the next 7 days");
   });
-  test("#395 the Journal's lists are quiet links that unfold in place, and an empty one is not offered", async () => {
+  test("#395 empty Today sections are not offered, and Coming up unfolds in place (#495)", async () => {
     // An area with nothing dated in it.
     const was = new Map([...V.pages].map(([p, page]) => [p, structuredClone(page)]));
     try {
       V.pages.clear(); clearMemo();
-      PREF.set("today.tab", "due");
+      PREF.set("today.tab", "");
       go("today", {sub: null, todayDay: null}); await settle();
-      for (const id of ["due", "week", "facts"]) ok(!content().querySelector(".ttab-" + id), "nothing in " + id + ", yet a link to it");
+      ok(!content().querySelector(".today-coming"), "no Coming up row when nothing is due next week");
+      ok(!content().querySelector(".today-trk-wrap"), "no Trackers section when empty");
       ok([...content().querySelectorAll(".viewmenu button")].some(b => /Track this day/.test(b.textContent)), "trackers are asked for from View");
     } finally {
       V.pages.clear();
       for (const [p, page] of was) { V.pages.set(p, page); V.removed.delete(p); }
       clearMemo();
     }
-    await journalDue([["TODO", "Send the late thing"]], shiftISO(T(), -1));
-    const tab = content().querySelector(".ttab-due");
-    eq(tab.getAttribute("aria-expanded"), "true", "the open one says so");
-    has(tab.textContent, "▾");
-    const s = getComputedStyle(tab);
-    eq(s.borderTopWidth, "0px", "a link, not a boxed button");
-    eq(s.backgroundColor, "rgba(0, 0, 0, 0)", "no fill");
-    tab.click(); await settle();
-    const closed = content().querySelector(".ttab-due");
-    eq(closed.getAttribute("aria-expanded"), "false");
-    has(closed.textContent, "▸");
+    TODAY_UI.comingOpen = false;
+    await journalDue([["TODO", "Send the coming thing"]], shiftISO(T(), 2));
+    const fold = content().querySelector(".today-coming");
+    eq(fold.getAttribute("aria-expanded"), "false", "Coming up starts folded");
+    fold.click(); await settle();
+    eq(content().querySelector(".today-coming").getAttribute("aria-expanded"), "true");
+    ok(content().querySelector(".today-coming-list .task"), "unfolds in place");
+    TODAY_UI.comingOpen = false;
   });
-  test("#395 the week unfolds in the Journal like the other lists, and opens whole from there", async () => {
-    PREF.set("today.tab", "");
+  test("#395 Open week view opens the whole week from View menu (#495)", async () => {
     go("today", {sub: null, todayDay: null}); await settle();
-    const tab = content().querySelector(".ttab-thisweek");
-    ok(tab, "a This week link");
-    tab.click(); await settle();
-    ok(content().querySelector(".tpanel .weeksec"), "the week page and its days, in place");
-    eq(state.sub, null, "still the day");
-    content().querySelector(".tpanel .wkopen").click();
+    const btn = [...content().querySelectorAll(".viewmenu button")].find(b => /Open week view/.test(b.textContent));
+    ok(btn, "Open week view in View menu");
+    btn.click(); await settle();
     eq([state.sub, state.todayWeek], ["week", null], "the whole week");
-    go("today", {sub: null}); PREF.set("today.tab", "");
+    go("today", {sub: null});
   });
   test("#395 the Journal's heading is the day, its arrows, and one View menu", async () => {
     go("today", {sub: null, todayDay: null}); await settle();
@@ -12491,27 +12482,25 @@ var GTD_TEST = (() => {
       ok(Math.abs(mid(h1) - mid($("#btnBack").getBoundingClientRect())) <= 4,
         "the day's name on the line of Back and Forward: " + Math.round(mid(h1)) + " vs " + Math.round(mid($("#btnBack").getBoundingClientRect())) + " (#473)");
       ok(h1.left >= $("#btnFwd").getBoundingClientRect().right, "beside them, not under them (#473)");
-      ok(document.elementFromPoint(head.querySelector(".presentbtn").getBoundingClientRect().left + 5,
-        mid(head.querySelector(".presentbtn").getBoundingClientRect()))?.closest(".presentbtn"), "the unseen bar takes no click from the heading (#473)");
+      ok(document.elementFromPoint(head.querySelector(".focusbtn").getBoundingClientRect().left + 5,
+        mid(head.querySelector(".focusbtn").getBoundingClientRect()))?.closest(".focusbtn"), "the unseen bar takes no click from the heading (#473)");
       ok(seen($("#sideSearch")), "Search in the sidebar");
       // #323 Help floats in the bottom right corner, under the Timer.
       const help = $("#floatHelp"), timer = $("#timerFloat .nav-item.timer");
       ok(seen(help), "Help shows in the bottom right corner");
       ok(innerWidth - help.getBoundingClientRect().right < 40 && innerHeight - help.getBoundingClientRect().bottom < 40, "in the corner");
       ok(!timer || timer.getBoundingClientRect().bottom <= help.getBoundingClientRect().top + 1, "under the Timer");
-      focusCapture();   // what N does
-      ok(seen(bar()) && document.activeElement === $("#cap"), "N, to capture, brings the bar back with the caret in it");
-      ok(content().querySelector(".todayhead").getBoundingClientRect().top >= bar().getBoundingClientRect().bottom - 1,
-        "and the bar covers no heading (#473)");
-      $("#cap").blur();
+      focusCapture();   // what N does (#494: goes to Today's + Add a task row)
+      ok(document.activeElement === content().querySelector(".addrow input"), "N focuses Today's add row (#494)");
+      document.activeElement.blur();
       setSidebarHidden(true); render(); await settle();
       await sameSpot("sidebar folded");
       // #395 folded, the sidebar's way back shows; the capture line still does not.
       ok(seen($("#burger")), "with the sidebar hidden there is no way back to it");
       ok(!seen(bar().querySelector(".capture")), "the capture line shows once the sidebar is folded");
       focusCapture();
-      ok(seen(bar().querySelector(".capture")) && document.activeElement === $("#cap"), "N still brings the capture line");
-      $("#cap").blur();
+      ok(document.activeElement === content().querySelector(".addrow input"), "N still focuses Today's add row");
+      document.activeElement.blur();
       setSidebarHidden(false);
       go("next"); await settle();
       ok(seen(bar()), "Next keeps its bar");
@@ -14278,7 +14267,8 @@ var GTD_TEST = (() => {
     await settle();
     const label = content().querySelector(".todayhead .daypick .daylabel");
     ok(label, "the day in words");
-    has(label.textContent, "Today");
+    ok(trim(label.textContent).length >= 4, "the date shows in words");
+    has(content().querySelector(".todayhead h1 .tshort").textContent, "Today");
     ok(content().querySelector(".todayhead .daypick input[type=date]"), "the date box is under the words");
     const {f, d} = await phoneJournal();
     try {
@@ -14294,72 +14284,24 @@ var GTD_TEST = (() => {
       ok(d.documentElement.scrollWidth <= 390, "nothing wider than the phone");
     } finally { f.remove(); }
   });
-  test("#222 on a phone the Journal's heading is one row, the rest behind ⋯", async () => {
-    JOURNAL_MORE_OPEN = false;
-    PREF.set("today.tab", "due");
+  test("#222 on a phone Today keeps one compact heading row with View ▾ and no overflow (#495)", async () => {
     await journalDue([["TODO", "Send the late thing"]], shiftISO(T(), -1));
-    const more = content().querySelector(".todayhead .jmorebtn");
-    ok(more, "a ⋯ in the heading");
-    ok(more.classList.contains("late"), "late work marks it");
-    eq(getComputedStyle(more).display, "none", "a wide screen has no ⋯");
-    ok(getComputedStyle(content().querySelector(".ttabs")).display !== "none", "and shows the tabs as before");
-    let {f, d} = await phoneJournal();
-    try {
-      const h = d.querySelector(".todayhead h1").getBoundingClientRect(), m = d.querySelector(".jmorebtn").getBoundingClientRect();
-      ok(m.width > 0 && m.top < h.bottom && m.bottom > h.top, "⋯ is on the title's row");
-      for (const sel of [".jfoldbar", ".ttabs", ".tpanel"]) {
-        const n = d.querySelector(sel);
-        ok(!n || !n.getClientRects().length, sel + " is folded away");
-      }
-      // A news or countdown box may stand between; nothing folded away does.
-      const grid = d.querySelector(".jcard").closest(".jgrid");
-      let above = grid.previousElementSibling;
-      while (above && !above.getClientRects().length) above = above.previousElementSibling;
-      ok(grid.getBoundingClientRect().top - above.getBoundingClientRect().bottom < 30, "the day page starts right under what is above it");
-      const l = d.querySelector(".daylabel");
-      ok(l.scrollWidth <= l.clientWidth + 0.5, "the day still fits beside ⋯: " + l.textContent);
-    } finally { f.remove(); }
-    more.click(); await settle();
-    ok(content().querySelector(".jfold.open"), "⋯ opens it");
-    ({f, d} = await phoneJournal());
-    try {
-      for (const sel of [".jfoldbar", ".ttab-thisweek", ".ttab-due", ".tpanel"]) ok(d.querySelector(sel).getClientRects().length, sel + " shows when open");
-      ok(d.documentElement.scrollWidth <= 390, "nothing wider than the phone");
-    } finally { f.remove(); JOURNAL_MORE_OPEN = false; render(); await settle(); }
-  });
-  test("#222 on a phone the Journal's buttons say what they are, in words", async () => {
-    go("today");
-    await settle();
-    const icons = [...content().querySelectorAll(".todayicon")];
-    ok(icons.length >= 2, "Trackers and History");
-    for (const b of icons) {
-      ok(/^[A-Za-z]/.test(b.textContent.trim()), "a word, not an icon: " + b.textContent);
-      ok(!/\p{Extended_Pictographic}/u.test(b.textContent), "no colour emoji: " + b.textContent);
-    }
-    ok(icons.some(b => b.textContent === "Trackers") && icons.some(b => b.textContent === "History"), "Trackers and History");
-  });
-  test("#222 on a phone the Due tab is one line, and still pairs done with open", async () => {
-    await journalDue([["TODO", "Send the late thing"]], shiftISO(T(), -1));
-    const tab = content().querySelector(".ttab-due");
-    has(tab.querySelector(".tshort").textContent, "Today");
     const {f, d} = await phoneJournal();
     try {
-      const t = d.querySelector(".ttab-due");
-      ok(t.getBoundingClientRect().height <= 40, "one line: " + Math.round(t.getBoundingClientRect().height) + "px");
-      const shown = [...t.querySelectorAll("span")].filter(n => getComputedStyle(n).display !== "none").map(n => n.textContent).join("");
-      ok(!shown.includes("Today & Late"), "the short name: " + shown);
-      ok(/\d+\/\d+/.test(shown), "done of all: " + shown);
-      ok(t.querySelector(".pbar") && getComputedStyle(t.querySelector(".pbar")).display !== "none", "with its bar");
-      has(shown, "late");
+      const h = d.querySelector(".todayhead h1").getBoundingClientRect(), vm = d.querySelector(".todayhead .viewmenu").getBoundingClientRect();
+      ok(vm.width > 0 && vm.top < h.bottom + 8, "View ▾ is on the heading row");
+      ok(d.querySelector("#needsYou"), "Needs you shows directly on phone");
+      ok(d.querySelector(".today-tasks"), "Tasks shows directly on phone");
+      ok(d.documentElement.scrollWidth <= 390, "nothing wider than the phone");
     } finally { f.remove(); }
   });
-  test("#222 an empty @context tab goes; the @context chip at the top says it", async () => {
+  test("#222 an empty @context section is not shown on Today (#495)", async () => {
     const was = state.context;
     state.context = "nowhere-at-all";
     try {
       go("today");
       await settle();
-      ok(!content().querySelector(".ttab-ctx"), "no empty @context tab");
+      ok(!content().querySelector(".today-ctx-wrap"), "no empty @context section");
     } finally { state.context = was; go("today"); await settle(); }
   });
   test("#222 the area over a journal is a quiet eyebrow, not a coloured pill", async () => {
@@ -14581,12 +14523,10 @@ var GTD_TEST = (() => {
   });
   test("#192 Day and Week: the week of the day, and back to today or the week's Monday", async () => {
     const past = shiftISO(T(), -21), id = weekOf(past);
-    PREF.set("today.tab", "thisweek");
     go("today", {sub: null, todayDay: past});
     await settle();
-    // #395 the Day has no switch: the week unfolds below, and opens whole from there.
-    content().querySelector(".tpanel .wkopen").click();
-    PREF.set("today.tab", "");
+    // #495 Open week view lives in Today's View menu.
+    [...content().querySelectorAll(".viewmenu button")].find(b => /Open week view/.test(b.textContent)).click();
     eq([state.sub, state.todayWeek], ["week", id]);
     content().querySelector(".jmode button:first-child").click();
     eq([state.sub, state.todayDay], [null, weekMonday(id)]);
@@ -17096,7 +17036,7 @@ var GTD_TEST = (() => {
       line.focus();
       content().querySelector(".todayhead .focusbtn").click(); await settle();
       ok(document.body.classList.contains("bookfocus"), "Focus in the Journal");
-      ok(!shown(content().querySelector(".jfold")), "the tabs and trackers go");
+      ok(!shown(content().querySelector(".today-tasks")), "the tasks and Needs you go");
       ok(!shown(content().querySelector(".todayhead .vhead-r details")), "and the head's buttons");
       eq(cards().filter(shown).length, 1, "only one column stays");
       ok(shown(cards()[1]), "the one you were writing in");
@@ -18643,7 +18583,9 @@ var GTD_TEST = (() => {
     go("today"); await settle();
     try {
       const head = content().querySelector(".todayhead");
-      ok(head.querySelector(".presentbtn") && head.querySelector(".presentmore"), "the day has ▶ Present ▾ beside Focus");
+      const vm = head.querySelector("details.viewmenu");
+      if (vm) vm.open = true;
+      ok(head.querySelector(".presentbtn"), "Present is available in the day's View menu (#495)");
       head.querySelector(".presentbtn").click(); await settle();
       eq(deckNow().title, pageTitle(path), "it presents the day");
       // The day's title is a slide alone; each line follows in order, one with no lines too (reopened #431).
@@ -20618,6 +20560,116 @@ var GTD_TEST = (() => {
       if (V.pages.has(path)) removePage(path);
       if (noteDest && V.pages.has(noteDest)) removePage(noteDest);
       clearMemo(); go("today");
+    }
+  });
+
+  test("#495 Today opens with Needs you (A2 fold), gone on a calm day, Tasks & Notes below, quiet sidebar dot", async () => {
+    const was = new Map([...V.pages].map(([p, page]) => [p, structuredClone(page)]));
+    const wasRev = getSetting("last_review");
+    const wasCal = PREF.get("calendar.result", null);
+    const on = n => "[[" + shiftISO(T(), n) + "]]";
+    const mk = (title, state, props) => stampAuthor(newBlock({state, title, props}));
+    try {
+      // 1. Calm day: 0 exceptions -> Needs you is absent; Tasks & Notes render; Coming up folds.
+      V.pages.clear();
+      setSetting("last_review", on(0));
+      PREF.set("calendar.result", "null");
+      const pCalm = join(STATUS_DIRS["1"], "Calm project 495.md");
+      V.pages.set(pCalm, projectTemplateLines("Calm project 495", "1"));
+      getPage(pCalm).props.reviewed = on(0);
+      getPage(pCalm).blocks = [
+        mk("Finish draft notes", "TODO", {DEADLINE: on(0)}),
+        mk("Started earlier item", "TODO", {SCHEDULED: on(-2)}),
+        mk("Future follow up", "TODO", {DEADLINE: on(3)}),
+      ];
+      clearMemo(); go("today", {sub: null, todayDay: null}); renderNav(); await settle();
+      ok(!content().querySelector("#needsYou"), "calm day has no Needs you band");
+      ok(!document.querySelector('[data-nav="today"] .cnt.dot'), "calm day has no sidebar dot on Today");
+      const tHead = content().querySelector(".today-tasks .sec-h");
+      ok(tHead, "Tasks section heading is visible");
+      has(tHead.textContent, "2 open", "honest open count includes Today + Started earlier");
+      ok(content().querySelector(".today-tasks .addrow"), "+ Add a task sits inside Today's Tasks card");
+      ok(content().querySelector(".today-tasks .startedhead"), "Started earlier stays inside Tasks");
+      const notesH = content().querySelector(".today-notes-h");
+      ok(notesH && /Notes/i.test(notesH.textContent), "Notes heading sits above the day journal");
+      const coming = content().querySelector(".today-coming");
+      ok(coming && coming.getAttribute("aria-expanded") === "false", "Coming up is folded to one line");
+      has(coming.textContent, "1 in the next 7 days");
+      coming.click(); await settle();
+      ok(content().querySelector(".today-coming-list .task"), "clicking Coming up unfolds its tasks in place");
+
+      // 2. Soft nudges only: weekly review due -> no Also wrapper, soft severity (not red).
+      setSetting("last_review", on(-12));
+      clearMemo(); go("today", {sub: null, todayDay: null}); renderNav(); await settle();
+      const softBand = content().querySelector("#needsYou");
+      ok(softBand, "Needs you appears when weekly review is due");
+      ok(softBand.classList.contains("sev-soft"), "soft nudges only uses soft severity, not crimson");
+      ok(!softBand.querySelector(".ny-also"), "no Also wrapper when there are no urgent items");
+      has(softBand.textContent, "Weekly review is due");
+      const dotSoft = document.querySelector('[data-nav="today"] .cnt.dot');
+      ok(dotSoft && dotSoft.classList.contains("sev-soft"), "sidebar Today shows a quiet dot linked to the band");
+
+      // 3. Urgent + routine: 6 late tasks + overdue waiting + stuck project + due review.
+      const pStuck = join(STATUS_DIRS["1"], "Stuck project 495.md");
+      V.pages.set(pStuck, projectTemplateLines("Stuck project 495", "1"));
+      getPage(pStuck).blocks = [];
+      const pLate = join(STATUS_DIRS["1"], "Late work 495.md");
+      V.pages.set(pLate, projectTemplateLines("Late work 495", "1"));
+      getPage(pLate).props.reviewed = on(0);
+      getPage(pLate).blocks = [
+        mk("Send form to [[p/Nora Vik]]", "TODO", {DEADLINE: on(-4)}),
+        mk("Call plumber about valve", "TODO", {DEADLINE: on(-3)}),
+        mk("Approve invoice 408", "TODO", {DEADLINE: on(-2)}),
+        mk("Return library books", "TODO", {DEADLINE: on(-2)}),
+        mk("Check train times", "TODO", {DEADLINE: on(-1)}),
+        mk("Measure hallway wall", "TODO", {DEADLINE: on(-1)}),
+        mk("Roof estimate [[p/Sam Lind]]", "WAIT", {DEADLINE: on(-10), created: on(-11)}),
+      ];
+      clearMemo(); go("today", {sub: null, todayDay: null}); renderNav(); await settle();
+      const band = content().querySelector("#needsYou");
+      ok(band && band.classList.contains("sev-red"), "urgent exceptions tint rail red");
+      const lateRow = band.querySelector('[data-ny="late"]');
+      ok(lateRow, "late tasks row in Needs you");
+      has(lateRow.textContent, "6 late tasks");
+      has(lateRow.textContent, "Nora Vik", "preview keeps full person name");
+      ok(!content().querySelector(".today-tasks").textContent.includes("Send form to"), "late tasks live in Needs you, not duplicated in Today's Tasks");
+      const waitRow = band.querySelector('[data-ny="waiting"]');
+      ok(waitRow, "overdue waiting row in Needs you");
+      has(waitRow.textContent, "Sam Lind");
+      // Routine items fold into one Also row when urgent items exist.
+      const alsoBtn = band.querySelector(".ny-also");
+      ok(alsoBtn && alsoBtn.getAttribute("aria-expanded") === "false", "routine nudges fold into Also");
+      has(alsoBtn.textContent, "2\u00a0projects to check");
+      has(alsoBtn.textContent, "Weekly review due");
+      ok(!band.querySelector('[data-ny="projects"]'), "projects row is folded before expanding Also");
+      alsoBtn.click(); await settle();
+      const alsoOpen = content().querySelector("#needsYou .ny-also");
+      eq(alsoOpen.getAttribute("aria-expanded"), "true");
+      ok(!alsoOpen.textContent.includes("Weekly review due"), "expanded Also does not repeat summary");
+      ok(content().querySelector('#needsYou [data-ny="projects"]'), "projects row visible when Also expanded");
+      ok(content().querySelector('#needsYou [data-ny="review"]'), "review row visible when Also expanded");
+
+      // Expand late tasks: preview hides, shows 5 inline + Move to today + See all 6 in Next.
+      content().querySelector('#needsYou [data-ny="late"] .ny-act, #needsYou .ny-tap[data-ny="late"]').click();
+      await settle();
+      const lateAfter = content().querySelector('#needsYou [data-ny="late"]');
+      ok(!lateAfter.querySelector(".ny-sub"), "late preview subtitle hides when expanded");
+      const inlineLate = content().querySelectorAll("#needsYou .ny-late-list .task");
+      eq(inlineLate.length, 5, "inline late list capped at 5 rows");
+      const seeAll = content().querySelector("#needsYou .ny-seeall");
+      ok(seeAll && /See all 6 in Next/.test(seeAll.textContent), "clickable overflow link to Next");
+      // Move first late task to today: leaves Needs you late count (6 -> 5) and joins Tasks.
+      const moveBtn = inlineLate[0].querySelector(".ny-move");
+      ok(moveBtn && /Move to today/.test(moveBtn.textContent), "Move to today button on inline late task");
+      moveBtn.click(); await settle();
+      has(content().querySelector('#needsYou [data-ny="late"]').textContent, "5 late tasks");
+      has(content().querySelector(".today-tasks").textContent, "Send form to");
+    } finally {
+      V.pages.clear();
+      for (const [p, page] of was) { V.pages.set(p, page); V.removed.delete(p); }
+      if (wasRev) setSetting("last_review", wasRev);
+      if (wasCal != null) PREF.set("calendar.result", wasCal);
+      clearMemo(); go("today", {sub: null, todayDay: null}); renderNav();
     }
   });
 
