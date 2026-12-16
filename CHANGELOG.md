@@ -5,6 +5,19 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.272.0 - 2026-12-16
+
+- People › List: puts who owes you first (oldest first, with aging pills: amber
+  after a week, red after two, and Ask for update only when someone outside the
+  area is late), followed by In open work (non-overlapping counts of items to
+  raise and open tasks) and Everyone else folded into one clickable line at the
+  bottom. Sharing status stays on the person's page (Not in this area) instead
+  of repeating on every list row. Board, Cards, Import contacts, Export
+  contacts (.vcf), Paste a reply and Import a reply wait under ⋯. Organisations
+  stays its own view with the same three zones and Other organisations folded
+  below. Each person's page now also has Export vCard (.vcf) under its ⋯ menu.
+  (#509)
+
 ## 1.271.0 - 2026-12-16
 
 - Journal: opens with Needs you, and only when something does. Calendar sync

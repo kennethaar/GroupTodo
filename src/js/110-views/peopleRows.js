@@ -1,5 +1,5 @@
 /* ============================================================
-   PEOPLE -- who is carrying what
+   PEOPLE -- who owes you first (#509)
    ============================================================ */
 function peopleRows() {
   return memo("peopleRows", () => {
@@ -25,20 +25,37 @@ function peopleRows() {
       return [];
     });
     for (const a of leafActions()) if (a.assignee) add(a.assignee, a.space);
-    const owing = new Map();
+
+    const owedMap = new Map();
     for (const a of waitingRows()) for (const who of waitsOn(a)) {
       const k = slugPerson(who);
-      owing.set(k, (owing.get(k) || 0) + 1);
+      if (!owedMap.has(k)) owedMap.set(k, []);
+      owedMap.get(k).push(a);
     }
+
+    const ment = personMentions();
     for (const r of rows.values()) {
+      const k = slugPerson(r.name);
       r.open = openActionsOf(r.name);
       r.late = r.open.filter(a => isLate(a.block)).length;
-      r.owes = r.me ? 0 : owing.get(slugPerson(r.name)) || 0;
+      const owed = r.me ? [] : (owedMap.get(k) || []).slice().sort((x, y) => (waitAgeDays(y) || 0) - (waitAgeDays(x) || 0));
+      r.owed = owed;
+      r.owes = owed.length;
+      r.oldest = owed.length ? Math.max(0, ...owed.map(a => waitAgeDays(a) || 0)) : 0;
+      r.waitLate = owed.some(isWaitLate);
+      r.topOwed = owed.length ? plainTitle(owed[0].title || owed[0].block?.title || "") : "";
+      r.toRaise = r.me ? 0 : askingAbout(r.name).filter(a => a.state !== "WAIT" && !r.open.some(o => o.block === a.block)).length;
       r.seen = r.me ? "here now" : (r.member ? (lastSeenOf(r.name) ? "last seen " + lastSeenOf(r.name) : "not seen yet") : "outside the area");
+      r.mentions = ment.get(k) || 0;
     }
-    const ment = personMentions();
-    for (const r of rows.values()) r.mentions = ment.get(slugPerson(r.name)) || 0;
-    // You first, then whoever the open work names most, then everyone it does not.
-    return Array.from(rows.values()).sort((a, b) => (b.me - a.me) || (b.mentions - a.mentions) || a.name.localeCompare(b.name));
+
+    // #509 Default sort: who owes you longest first, then open work, then A-Z.
+    return Array.from(rows.values()).sort((a, b) =>
+      ((b.owes > 0) - (a.owes > 0))
+      || (b.oldest - a.oldest)
+      || (b.waitLate - a.waitLate)
+      || (b.owes - a.owes)
+      || ((b.open.length + b.toRaise) - (a.open.length + a.toRaise))
+      || a.name.localeCompare(b.name));
   });
 }

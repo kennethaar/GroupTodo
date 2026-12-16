@@ -65,6 +65,7 @@ css/59-next-wait-alike.css
 css/60-next-500.css
 css/61-waiting-501.css
 css/62-today-needs-495.css
+css/63-people-509.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -2220,6 +2221,7 @@ js/110-views/choiceGroup.js
 js/110-views/openProjectFilters.js
 js/110-views/openProjectSort.js
 js/110-views/viewProjects.js
+js/110-views/vars-PEOPLE_UI.js
 js/110-views/peopleRows.js
 js/110-views/personMentions.js
 js/110-views/openPersonPage.js

@@ -20673,6 +20673,100 @@ var GTD_TEST = (() => {
     }
   });
 
+  test("#509 People & Organisations stay separate with B1 zones (owes you first, folded directory), and person page ⋯ exports vCard (.vcf)", async () => {
+    const was = new Map([...V.pages].map(([p, page]) => [p, structuredClone(page)]));
+    const on = n => "[[" + shiftISO(T(), n) + "]]";
+    const mk = (title, state, props) => stampAuthor(newBlock({state, title, props}));
+    try {
+      V.pages.clear();
+      // Organisations
+      const oNord = join(DIRS.orgs, "Nordvik Shipping.md");
+      const oIdle = join(DIRS.orgs, "Idle Club.md");
+      putPage(oNord, {props: {what: "Logistics partner"}, blocks: []});
+      putPage(oIdle, {props: {}, blocks: []});
+      // People
+      const pSam = personPath("Sam Lind");
+      const pErik = personPath("Erik Sol");
+      const pAstrid = personPath("Astrid Moe");
+      const pQuiet = personPath("Henrik Lund");
+      putPage(pSam, {props: {org: "[[o/Nordvik Shipping]]", email: "sam@nordvik.example"}, blocks: []});
+      putPage(pErik, {props: {org: "[[o/Nordvik Shipping]]"}, blocks: []});
+      putPage(pAstrid, {props: {}, blocks: []});
+      putPage(pQuiet, {props: {}, blocks: []});
+      // Project with waiting-fors (16d red late on Sam, 3d quiet on Erik) and 1 open task on Astrid
+      const proj = join(STATUS_DIRS["1"], "Harbour 509.md");
+      V.pages.set(proj, projectTemplateLines("Harbour 509", "1"));
+      getPage(proj).props.org = "[[o/Nordvik Shipping]]";
+      getPage(proj).blocks = [
+        mk("Roof estimate [[p/Sam Lind]]", "WAIT", {Added: on(-16), DEADLINE: on(-10)}),
+        mk("Test account access [[p/Erik Sol]]", "WAIT", {Added: on(-3), DEADLINE: on(4)}),
+        mk("Review checklist [[p/Astrid Moe]]", "TODO", {DEADLINE: on(2)}),
+      ];
+      clearMemo(); renderNav();
+      // 1. People and Organisations stay separate in sidebar.
+      ok(document.querySelector('[data-nav="people"]'), "People stays in sidebar");
+      ok(document.querySelector('[data-nav="orgs"]'), "Organisations stays separate in sidebar");
+
+      // 2. People view: OWES YOU (oldest first), IN OPEN WORK, folded Everyone else, tools in ⋯.
+      go("people", {sub: "list"}); await settle();
+      const owesSec = content().querySelector('[data-p509="owes"]');
+      ok(owesSec, "OWES YOU section renders");
+      has(owesSec.textContent, "oldest first");
+      const owedNames = [...owesSec.querySelectorAll(".prow .pname")].map(n => n.textContent.trim());
+      eq(owedNames, ["Sam Lind", "Erik Sol"], "sorted by oldest owed first");
+      const samRow = owesSec.querySelectorAll(".prow")[0];
+      has(samRow.textContent, "Owes you 1");
+      has(samRow.textContent, "16d");
+      ok(samRow.querySelector(".age-pill.red"), "14d+ owed gets red aging pill");
+      has(samRow.textContent, "Roof estimate");
+      ok(!samRow.textContent.includes("Oldest:"), "no clunky Oldest: prefix");
+      ok(!samRow.textContent.includes("Outside the area"), "sharing status stays off list row");
+      ok(samRow.querySelector(".pact button") && /Ask for update/.test(samRow.querySelector(".pact button").textContent), "late non-member gets Ask for update");
+      const erikRow = owesSec.querySelectorAll(".prow")[1];
+      ok(!erikRow.querySelector(".pact button"), "non-late owed person has no Ask button");
+
+      const activeSec = content().querySelector('[data-p509="active"]');
+      ok(activeSec, "IN OPEN WORK section renders");
+      has(activeSec.textContent, "Astrid Moe");
+      has(activeSec.textContent, "1 to raise");
+      ok(!activeSec.textContent.includes("other"), "never says 'other' when there are no extra open items");
+
+      const fold = content().querySelector(".p509-fold");
+      ok(fold && fold.getAttribute("aria-expanded") === "false", "inactive people fold into Everyone else");
+      has(fold.textContent, "Everyone else");
+      ok(!content().textContent.includes("Henrik Lund"), "inactive person hidden while folded");
+      fold.click(); await settle();
+      has(content().textContent, "Henrik Lund", "clicking Everyone else reveals inactive people");
+
+      // ⋯ menu holds contacts & reply actions.
+      const moreWords = [...content().querySelectorAll(".vmore .vmenu button")].map(b => b.textContent).join(" | ");
+      has(moreWords, "Import contacts");
+      has(moreWords, "Export contacts (.vcf)");
+      has(moreWords, "Paste a reply");
+
+      // 3. Organisations stays its own view with matching B1 zones.
+      go("orgs", {sub: "list"}); await settle();
+      ok(content().querySelector('[data-p509="owes"]'), "Organisations shows OWES YOU");
+      has(content().querySelector('[data-p509="owes"]').textContent, "Nordvik Shipping");
+      has(content().querySelector('[data-p509="owes"]').textContent, "Owes you 2");
+      const orgFold = content().querySelector(".p509-fold");
+      ok(orgFold && /Other organisations/.test(orgFold.textContent), "empty organisations fold into Other organisations");
+
+      // 4. Person's page: Export vCard (.vcf) sits under ⋯ (meatballs) menu!
+      openPage(pSam); await settle();
+      has(content().querySelector(".personhead .sub").textContent, "Not in this area");
+      openPageMenu(pSam); await settle();
+      const vcfBtn = [...document.querySelectorAll("#modalRoot .pm-row")].find(b => /Export vCard/.test(b.textContent));
+      ok(vcfBtn, "person page ⋯ meatballs menu holds Export vCard (.vcf)");
+      closeModal();
+    } finally {
+      closeModal();
+      V.pages.clear();
+      for (const [p, page] of was) { V.pages.set(p, page); V.removed.delete(p); }
+      clearMemo(); go("today"); renderNav();
+    }
+  });
+
   /* ============================================================
      The runner
      ============================================================ */

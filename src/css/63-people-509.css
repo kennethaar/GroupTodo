@@ -1,0 +1,96 @@
+/* ============================================================
+   PEOPLE & ORGANISATIONS (#509, Krug B1)
+   ============================================================ */
+
+.p509-sec{margin-bottom:14px}
+:root .wrap.lwide .p509-sec .card,
+:root .wrap.lwide .p509-fold + .card{columns:1 !important; column-rule:0}
+.p509-sec .sec-h{
+  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  margin:14px 0 7px; padding:0 2px;
+}
+.p509-sec .sec-h.first{margin-top:2px}
+.p509-sec .sec-h h2{
+  font-size:12.5px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--fg3); margin:0; font-weight:700;
+}
+.p509-sec .sec-h .sub{font-size:12.5px; color:var(--fg3)}
+
+/* Person & Org rows: native clickable main button + sibling trailing action */
+.prow.task{
+  display:flex; align-items:center; gap:10px;
+  padding:0 14px 0 0; border-bottom:1px solid var(--border);
+  cursor:default;
+}
+.prow.task:last-child{border-bottom:0}
+.prow.task:hover{background:color-mix(in srgb, var(--fg) 3%, var(--bg2))}
+.prow-main{
+  flex:1; min-width:0; display:flex; align-items:center; gap:12px;
+  padding:10px 4px 10px 14px; border:0; background:none;
+  text-align:left; cursor:pointer;
+}
+.prow-main .pbody{flex:1; min-width:0; display:flex; flex-direction:column}
+.prow-main .pname-line{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+.prow-main .pname{font-weight:600; color:var(--fg); font-size:14.5px; line-height:1.35}
+.prow.quiet-row .pname{font-weight:500; color:var(--fg2)}
+.prow-main .porg{font-size:13px; color:var(--fg3)}
+.prow-main .psub{font-size:12.5px; color:var(--fg3); margin-top:2px; line-height:1.35; word-break:break-word}
+.prow-main .pmeta{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  justify-content:flex-end; flex:none;
+}
+.prow .pact{flex:none}
+.prow .pact.owed-slot{min-width:116px; display:flex; justify-content:flex-end}
+.prow .pact .textbtn{
+  min-height:44px; min-width:44px; padding:0 12px;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.prow .odot{
+  background:var(--wait-soft);
+  color:color-mix(in srgb, var(--warn) 72%, var(--fg));
+  border:1px solid color-mix(in srgb, var(--warn) 30%, var(--border));
+  font-weight:700;
+}
+
+/* Aging pills: AA contrast across Paper, Linen, Ink and Night */
+.age-pill{
+  font-size:12.5px; font-weight:600; padding:2px 9px; border-radius:99px;
+  white-space:nowrap; line-height:1.4;
+}
+.age-pill.red{
+  background:var(--late-soft);
+  color:color-mix(in srgb, var(--late) 85%, var(--fg));
+  border:1px solid color-mix(in srgb, var(--late) 30%, var(--border));
+}
+.age-pill.amber{
+  background:var(--wait-soft);
+  color:color-mix(in srgb, var(--warn) 72%, var(--fg));
+  border:1px solid color-mix(in srgb, var(--warn) 30%, var(--border));
+}
+.age-pill.quiet{background:var(--bg3); color:var(--fg2)}
+.prow .open-txt{font-size:12.5px; color:var(--fg3); white-space:nowrap}
+
+/* Folded directory & Show more button */
+.p509-fold{margin-bottom:10px}
+.p509-more{
+  display:flex; align-items:center; justify-content:center; width:100%;
+  padding:11px 14px; border:0; border-top:1px solid var(--border);
+  background:color-mix(in srgb, var(--fg) 2.5%, var(--bg2));
+  color:var(--accent); font-size:13.5px; font-weight:600; cursor:pointer;
+}
+.p509-more:hover{background:var(--accent-soft)}
+.p509-empty{padding:20px 16px; text-align:center; color:var(--fg3); font-size:14px}
+
+/* Phone (390px): full-width wrapping words, chips below, consistent tool row (P16) */
+@media (max-width:640px){
+  .prow.task{flex-direction:column; align-items:stretch; padding:0; gap:0}
+  .prow-main{flex-wrap:wrap; align-items:flex-start; padding:12px 14px; gap:8px 10px}
+  .prow.task:has(.pact:not(.empty-slot)) .prow-main{padding-bottom:6px}
+  .prow-main .pbody{flex:1 1 calc(100% - 46px)}
+  .prow-main .pmeta{width:100%; justify-content:flex-start; gap:6px 8px; margin-top:2px}
+  .prow .pact,.prow .pact.owed-slot{padding:0 14px 10px; display:flex; justify-content:flex-start; min-width:0}
+  .prow .pact.empty-slot{display:none}
+  .prow .pact .btn{min-height:44px; padding:8px 14px}
+  .prow .pact .textbtn{background:var(--bg3); border-radius:8px; padding:0 14px; justify-content:center}
+  .p509-fold,.p509-more{min-height:48px}
+}

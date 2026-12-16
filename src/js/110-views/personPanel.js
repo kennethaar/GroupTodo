@@ -16,7 +16,7 @@ function personPanel(name, path) {
     el("div", {style: "min-width:0;flex:1"},
       el("div", {class: "sub"}, mine ? "This is you." : isMember(name) ? "In this area" + (seen ? " · last seen " + seen : "")
         : home ? "Household: takes turns at the chores and gets the points. Tick theirs off for them."
-        : "Not using this area, so everything with their name on it is something you are waiting for."),
+        : "Not in this area"),
       mine ? null : el("div", {class: "acts"},
         isMember(name) ? null : el("button", {class: "btn sm ghost householdbtn", "aria-pressed": String(home),
           title: "Somebody at home who does not use GroupToDo. They take turns at the chores and get the points.",

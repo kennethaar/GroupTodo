@@ -1,5 +1,5 @@
 /* Consolidated Share menu from the page header (#566): Copy link, Copy file
-   path, Copy for AI, Export / share page (and Share contact on people). */
+   path, Copy for AI, Export / share page. Person vCard export lives under ⋯. */
 function openShareMenu(path, space = V.space) {
   const meta = inSpace(space, () => ({
     kind: pageKind(path), title: pageTitle(path),
@@ -25,10 +25,6 @@ function openShareMenu(path, space = V.space) {
   if (!meta.journal) {
     list.append(row('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
       "Export / share page", () => openExportPage(path)));
-  }
-  if (meta.kind === "person") {
-    list.append(row('<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
-      "Share contact", () => shareContact(path)));
   }
   modal({title: "Share \u201C" + meta.title + "\u201D", body: list, center: true});
 }
