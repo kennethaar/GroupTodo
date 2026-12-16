@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.272.2 - 2026-12-17
+
+- Settings: picking a part in the index stops with that part at the top, lit
+  up, also the last part and also when the page is drawn again on the way.
+  Before, the page could run on to the bottom and leave the part out of sight.
+  Help and About GroupToDo now come last, after Integrations and Advanced:
+  they are not settings.
+
 ## 1.272.1 - 2026-12-16
 
 - Projects: when a project's last action is ticked off, the question that

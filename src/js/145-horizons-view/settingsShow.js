@@ -14,11 +14,24 @@ function settingsShow(part) {
   while (box && box !== document.body && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight))
     box = box.parentElement;
   if (!box || box === document.body) box = document.scrollingElement;
-  const edge = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
   const margin = parseFloat(getComputedStyle(sec).scrollMarginTop) || 0;
+  /* Where the part is now. Asked again at every step, because a redraw (a
+     sync does one) makes a new part, and a part that fills in late moves the
+     rest: aiming once is how the page ran past the part picked (#397). */
+  const target = () => {
+    const now = $("#set-" + part);
+    if (!now) return box.scrollTop;
+    const edge = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
+    /* A part near the end could never reach the top, so the page stopped at
+       the bottom with the part somewhere below the middle. Room is made under
+       the last part, just enough. */
+    const body = now.parentElement, want = box.scrollTop + now.getBoundingClientRect().top - edge - margin;
+    const short = want - (box.scrollHeight - box.clientHeight);
+    if (short > 0 && body) body.style.paddingBottom = (parseFloat(body.style.paddingBottom) || 0) + short + "px";
+    return Math.max(0, Math.min(box.scrollHeight - box.clientHeight, want));
+  };
   const from = box.scrollTop;
-  const to = Math.max(0, Math.min(box.scrollHeight - box.clientHeight,
-    from + sec.getBoundingClientRect().top - edge - margin));
+  let to = target();
   const me = settingsShow.at = (settingsShow.at || 0) + 1;
   const light = () => {
     const now = $("#set-" + part);      // found again: a redraw meanwhile makes a new one
@@ -45,6 +58,7 @@ function settingsShow(part) {
   const step = () => {
     if (me !== settingsShow.at || state.view !== "checklists") return;
     const t = Math.min(1, (performance.now() - began) / ms);
+    to = target();
     box.scrollTo({top: from + (to - from) * ease(t), behavior: "instant"});
     if (t < 1) next(); else light();
   };

@@ -8944,20 +8944,27 @@ var GTD_TEST = (() => {
         eq(content().querySelector(".sgroup h3").textContent, "Vault & sync", "#314 Settings opens at a part titled Vault & sync");
         // One index, in the order people look for things; each name leads to its part.
         const index = () => [...content().querySelectorAll(".setindex button")];
-        const want = ["Vault & sync", "You", "Styles", "Sidebar", "Writing", "Preferences", "Area", "Help", "GroupToDo",
-          "Integrations", "Advanced"];
+        // #506 Help and About GroupToDo are not settings: they come last.
+        const want = ["Vault & sync", "You", "Styles", "Sidebar", "Writing", "Preferences", "Area",
+          "Integrations", "Advanced", "Help", "GroupToDo"];
         eq(index().map(b => b.textContent).filter(t => want.includes(t)), want, "the index");
         for (const b of index()) ok(content().querySelector("#" + b.dataset.to), "no part for " + b.textContent);
         ok([...content().querySelectorAll(".srow")].every(r => r.querySelector(".slabel")), "every row has a label");
         for (const label of ["Folder", "Working hours", "Language", "Timezone"])
           ok([...content().querySelectorAll(".srow .slabel")].some(l => l.textContent === label), label + " is not on Settings");
         // The index scrolls to its part, so the jump is seen; the part lights up once the page has come to rest.
-        const jump = async label => {
+        /* #397 the page stops with the part picked at the top, even the last part,
+           and even when the page is drawn again on the way (a sync does that). */
+        const jump = async (label, redraw) => {
           const id = index().find(b => b.textContent === label).dataset.to, part = () => $("#" + id);
           index().find(b => b.textContent === label).click();
+          const again = redraw ? setInterval(() => render(), 120) : 0;
           ok(!part().classList.contains("setflash"), label + " lights up before the page has got there");
           for (let t = 0; t < 80 && !part().classList.contains("setflash"); t++) await new Promise(res => setTimeout(res, 50));
+          clearInterval(again);
           ok(part().classList.contains("setflash"), label + " is not lit up once there");
+          const fromTop = Math.round(part().getBoundingClientRect().top - content().getBoundingClientRect().top);
+          ok(fromTop >= 0 && fromTop < 40, "#397 " + label + " did not stop at the top: " + fromTop);
           ok(!content().querySelector(".setflash:not(#" + id + ")"), "another part is lit up beside " + label);
           const top = Math.round(part().getBoundingClientRect().top);
           ok(top >= 0 && top < innerHeight / 2, label + " lit before the page got there: " + top);
@@ -8973,7 +8980,8 @@ var GTD_TEST = (() => {
         ok(moves.length >= 6, "hardly a glide: " + moves.length + " steps");
         ok(moves[0] < most / 3, "it does not ease in: " + moves.map(Math.round).join(","));
         ok(moves[moves.length - 1] < most / 3, "it does not ease out: " + moves.map(Math.round).join(","));
-        await jump("Help");          // back up the page, to one in the middle
+        await jump("Sidebar", true); // back up the page, to one in the middle, drawn again on the way
+        await jump("Help");          // the last but one
         // Things you use are not setup: routines and lists left Settings for Routines.
         ok(!/The weekly review|Project templates/.test(content().textContent), "routines are still on Settings");
         renderNav();
