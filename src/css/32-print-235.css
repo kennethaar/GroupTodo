@@ -67,3 +67,10 @@
   .rel-board{grid-template-columns:repeat(3,280px)!important}
 }
 .ps-total{margin-top:8pt;padding-top:4pt;border-top:.75pt solid #000;font-size:10pt;font-weight:600}
+/* A project's last action closed: four full-width answers, the first one
+   accent, and Open the project as a quiet link under them. */
+.toast.lastaction .lastacts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.toast.lastaction .lastacts .btn{justify-content:flex-start;width:100%;box-sizing:border-box}
+.toast.lastaction .lastopen{align-self:flex-start;min-height:44px;padding:0 2px;background:none;border:0;
+  color:var(--accent);font-size:12.5px;cursor:pointer}
+.toast.lastaction .lastopen:hover,.toast.lastaction .lastopen:focus-visible{text-decoration:underline}

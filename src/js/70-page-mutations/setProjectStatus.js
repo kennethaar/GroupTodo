@@ -45,7 +45,12 @@ function setProjectStatus(path, code, {ask = true, undo = false} = {}) {
     if (!undo) page.props.reviewed = todayStamp();
     touch(live);
     if (code === "3" && ask && !undo && !trim(page.props.waiting_for || "")) askWaitingFor(V.space, live);
-    notify(moved ? "Moved to " + STATUS_TEXT[code] : "Status: " + STATUS_TEXT[code]);
+    /* Completed has its Undo in the Done toast; the other shelves get theirs here. */
+    const was = statusDirOf(path), space = V.space;
+    const back = code !== "0" && !undo && moved && was ? {label: "Undo", run: () => inSpace(space, () => {
+      if (V.pages.has(live) && statusDirOf(live) === code) setProjectStatus(live, was, {ask: false, undo: true});
+    })} : null;
+    notify(moved ? "Moved to " + STATUS_LABEL[code] : "Status: " + STATUS_LABEL[code], "info", back);
   }
   if (moved && state.view === "page" && state.pagePath === path) state.pagePath = newPath;
   render();

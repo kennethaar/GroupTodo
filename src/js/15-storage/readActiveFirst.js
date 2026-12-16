@@ -6,7 +6,8 @@
 async function readActiveFirst(record, edited, got, onDay) {
   let t = performance.now();
   let paths = [];
-  try { paths = (await record.backend.namesIn(DIRS.active)).filter(p => !got.has(p) && !record.pages.has(p)); }
+  try { paths = (await record.backend.namesIn(DIRS.active)).filter(p => !got.has(p) && !record.pages.has(p)
+    && !isGuidePath(p) && !syncCopyOf(p) && !isNpmDraftPath(p)); }   // the folder's guide and Syncthing's copies are no projects
   catch (_) { return; }
   if (!paths.length) { record.activeIn = true; return; }   // enough for the widgets (#474)
   for (const p of paths) {

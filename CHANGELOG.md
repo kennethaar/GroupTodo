@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.272.1 - 2026-12-16
+
+- Projects: when a project's last action is ticked off, the question that
+  follows says "‹Project›: no next action" and offers four plain buttons: Add a
+  next action, Done, Not now (Someday/Maybe) and Let it go (Cancelled), with
+  Open the project under them. It stays until answered or closed, shows no
+  shelf numbers or key letters, and a move to Someday/Maybe or Cancelled can be
+  undone. A folder's guide file, or a sync app's conflict copy of it, no longer
+  shows up as an empty project. (#574)
+
 ## 1.272.0 - 2026-12-16
 
 - People › List: puts who owes you first (oldest first, with aging pills: amber

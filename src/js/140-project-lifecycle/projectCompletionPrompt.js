@@ -1,21 +1,46 @@
+/* The last open action of a project was just closed. A project with no next
+   action drops out of sight, so this asks what happens to it -- in a toast
+   that stays until answered or closed, not a dialog: it often comes while
+   working down a list (the weekly review's Waiting for), and the project
+   still says "No next action" in Projects if it is closed unanswered.
+   Buttons only on screen; each also has its first letter as a key, for
+   whoever is in the toast (in the tooltip, never as a badge). A tick made
+   with a key puts the focus there; a click or tap leaves it where it was. */
 function projectCompletionPrompt(path) {
-  const body = el("div", {},
-    el("div", {class: "field"}, el("label", {}, "That was the last open todo"),
-      el("div", {style: "color:var(--fg2);font-size:13.5px"},
-        "A project with no next action is invisible work. What is the next step?")),
-    pickRow("n", "Add a new next action", "keep it active", () => { closeModal(); openAddNextAction(path); }),
-    pickRow("o", "Open the project page", "see the whole thing first", () => { closeModal(); openPage(path); }),
-    pickRow("d", "Move to 0, completed", "it is done", () => { closeModal(); setProjectStatus(path, "0"); }),
-    pickRow("s", "Move to 2, someday/maybe", "not now", () => { closeModal(); setProjectStatus(path, "2"); }),
-    pickRow("c", "Move to -, cancelled", "never", () => { closeModal(); setProjectStatus(path, "-"); }));
-  nudgeToast({
-    center: true, title: "No todos left in " + pageTitle(path), hint: "n / o / d / s / c",
-    body,
-    onKey: e => {
-      const map = {n: () => openAddNextAction(path), o: () => openPage(path), d: () => setProjectStatus(path, "0"),
-                   s: () => setProjectStatus(path, "2"), c: () => setProjectStatus(path, "-")};
-      if (map[e.key]) { closeModal(); map[e.key](); return true; }
-      return false;
-    },
+  // Ticked with a key: the answer is a key away too, so the first button takes the focus.
+  const byKey = /^key/.test((window.event && window.event.type) || "");
+  const space = V.space, name = pageTitle(path);
+  for (const old of document.querySelectorAll(".toast.lastaction"))
+    if (old.dataset.path === path) old.remove();
+  let t = null;
+  const go = fn => () => {
+    if (t) t.remove();
+    inSpace(space, () => {
+      if (!V.pages.has(path)) { notify(name + " has moved since, so it was left as it is.", "warn"); return; }
+      fn();
+    });
+  };
+  const choices = [
+    ["a", "Add a next action", "primary", go(() => openAddNextAction(path))],
+    ["d", "Done: move to " + STATUS_LABEL["0"], "ghost", go(() => setProjectStatus(path, "0"))],
+    ["n", "Not now: move to " + STATUS_LABEL["2"], "ghost", go(() => setProjectStatus(path, "2"))],
+    ["l", "Let it go: move to " + STATUS_LABEL["-"], "ghost", go(() => setProjectStatus(path, "-"))],
+  ];
+  const btn = ([key, label, kind, run]) => el("button", {class: "btn " + kind, onclick: run,
+    title: label + " (" + key.toUpperCase() + ")", "aria-keyshortcuts": key.toUpperCase()}, label);
+  const open = ["o", "Open the project", "", go(() => openPage(path))];
+  const body = el("div", {class: "lastacts"},
+    ...choices.map(btn),
+    el("button", {class: "lastopen", onclick: open[3], title: "Open the project (O)", "aria-keyshortcuts": "O"}, "Open the project ›"));
+  nudgeToast({title: name + ": no next action", body, stay: true, kind: "lastaction"});
+  t = body.closest(".toast");
+  if (!t) return;
+  t.dataset.path = path;
+  if (byKey) t.querySelector(".btn.primary").focus();
+  t.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); t.remove(); return; }
+    const hit = [...choices, open].find(c => c[0] === e.key.toLowerCase());
+    if (hit) { e.preventDefault(); e.stopPropagation(); hit[3](); }
   });
 }

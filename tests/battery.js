@@ -20766,6 +20766,55 @@ var GTD_TEST = (() => {
       clearMemo(); go("today"); renderNav();
     }
   });
+  test("#574 a project's last action closed: a toast that stays with four plain buttons, Undo after a shelf move; a folder's guide or a conflict copy is no project", async () => {
+    // The guide pages/1 holds, and Syncthing's copy of it, are never read in as active projects.
+    const tree = {pages: {"GTD.md": "title:: GTD\n", "1": {
+      "Kayak trip.md": "title:: Kayak trip\n\n- TODO Book the shuttle\n",
+      "_1_for Active projects.md": "- the guide\n",
+      "_1_for Active projects.sync-conflict-20261214-134844-ABCDEFG.md": "- the guide, a copy\n"}}};
+    const rec = newRecord("Guide1st", Backends.fs(fakeDir("Guide1st", tree, [])));
+    rec.stubs = new Set();
+    await readActiveFirst(rec, new Set(), new Map(), null);
+    eq([...rec.pages.keys()].join(","), join(DIRS.active, "Kayak trip.md"), "only the project is read in first");
+
+    const path = scratchProject("Kayak trip", [["TODO", "Book the shuttle"]]);
+    let moved = path;
+    try {
+      document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      const timers = [], st = window.setTimeout;
+      window.setTimeout = (f, ms, ...a) => { timers.push(ms); return st(f, ms, ...a); };
+      // Ticked with a key (as from a list): the first button takes the focus.
+      const by = document.createElement("button"); document.body.append(by);
+      by.addEventListener("keydown", () => setBlockState(path, getPage(path).blocks[0], "DONE"), {once: true});
+      try { by.dispatchEvent(new KeyboardEvent("keydown", {key: "x", bubbles: true})); } finally { window.setTimeout = st; by.remove(); }
+      await settle();
+      ok(!timers.includes(15000), "no 15 s timer takes it away");
+      const t = document.querySelector("#toasts .toast.lastaction");
+      ok(t, "the toast is there");
+      eq(t.querySelector("strong").textContent, pageTitle(path) + ": no next action");
+      eq([...t.querySelectorAll(".lastacts .btn")].map(b => b.textContent).join(" | "),
+        "Add a next action | Done: move to Completed | Not now: move to Someday/Maybe | Let it go: move to Cancelled");
+      ok(t.querySelector(".btn.primary").textContent === "Add a next action", "the usual answer stands out");
+      eq(t.querySelector(".lastopen").textContent, "Open the project ›");
+      ok(!/\b[a-z] \/ [a-z]\b|\d, |invisible|todo/i.test(t.textContent), "no key list, shelf numbers or jargon: " + t.textContent);
+      ok(!t.querySelector(".k, kbd"), "no key badges");
+      ok(t.querySelector(".x"), "it can be closed");
+      eq(document.activeElement, t.querySelector(".btn.primary"), "a key tick puts the focus on Add a next action");
+      ok(t.querySelector(".lastopen").getBoundingClientRect().height >= 44, "Open the project is a 44px target");
+      eq(t.querySelector(".btn.primary").getAttribute("aria-keyshortcuts"), "A", "the keys are there for keyboard users");
+      // Not now moves it to Someday/Maybe, says so in words, and can be undone.
+      [...t.querySelectorAll(".lastacts .btn")][2].click(); await settle();
+      ok(!t.isConnected, "answered, the toast goes");
+      moved = join(DIRS.someday, baseName(path) + ".md");
+      ok(V.pages.has(moved), "on the Someday/Maybe shelf");
+      const said = [...document.querySelectorAll("#toasts .toast")].find(x => /Moved to/.test(x.textContent));
+      has(said.textContent, "Moved to Someday/Maybe");
+      ok(!/2 = /.test(said.textContent), "no shelf code");
+      said.querySelector("button.act").click(); await settle();
+      ok(V.pages.has(path) && !V.pages.has(moved), "Undo put it back among the active");
+      moved = path;
+    } finally { removePage(moved); document.querySelectorAll("#toasts .toast").forEach(t => t.remove()); clearMemo(); }
+  });
 
   /* ============================================================
      The runner
