@@ -5,6 +5,18 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.274.0 - 2026-12-17
+
+- Horizons (#507): the page now starts with the areas you keep, then goals,
+  vision and purpose. Each horizon shows its plain name, with its height in
+  small grey type, where it used to say "Horizon 3". Projects and next
+  actions are gone from this page; they have views of their own. Horizons
+  you have not written yet share one line at the bottom, "Not written yet:
+  Purpose & principles". Click one to write it without leaving the page. Add
+  a responsibility is now a row on top of the list, vision and purpose each
+  have one Edit button, and a responsibility shows how many projects it has
+  only when it has any.
+
 ## 1.273.0 - 2026-12-17
 
 - Weekly review › Finish: the starfield after Mark the review done is now a

@@ -5067,6 +5067,45 @@ var GTD_TEST = (() => {
       PREF.set("sub.contexts", "cards"); go("contexts"); clearMemo();
     }
   });
+  test("#507 Horizons: bottom up, plain names, no projects or next actions, the empty ones in one line", async () => {
+    const was = {vision: getHorizon("vision"), purpose: getHorizon("purpose")};
+    const goalsWere = new Set(goalList());
+    const area = createArea("Test507 Upkeep");
+    const goal = createGoal("Test507 Calmer weeks");
+    const heads = () => [...content().querySelectorAll(".section>h3")].map(h => h.firstChild.textContent);
+    try {
+      setHorizon("vision", ["Test507 a quieter harbour"]);
+      setHorizon("purpose", []);
+      for (const [where, arg] of [["all areas", null], ["one area", Spaces.active]]) {
+        go("horizons", {horizonArea: arg}); await settle();
+        const h = heads(), at = re => h.findIndex(x => re.test(x));
+        ok(at(/^(Areas|Responsibilities)/) >= 0 && at(/^Goals/) > at(/^(Areas|Responsibilities)/) && at(/^Vision/) > at(/^Goals/),
+          where + ": not bottom up: " + h.join(" | "));
+        ok(!/Horizon \d/.test(content().textContent), where + ": a Horizon N code is still shown");
+        ok(!h.some(x => /^(Projects|Next actions)$/.test(x)) && !/Your next actions|Open next actions/.test(content().textContent),
+          where + ": projects or next actions are still on the page");
+        const foot = content().querySelector(".hznotyet");
+        ok(foot && /Not written yet:/.test(foot.textContent) && foot.textContent.includes(horizonMeta("purpose").name),
+          where + ": the empty purpose is not in the Not written yet line");
+        ok(!h.some(x => x === horizonMeta("purpose").name), where + ": the empty purpose still has a box of its own");
+        // The link opens the writing box right here, not another page.
+        [...foot.querySelectorAll("button")].find(b => b.textContent === horizonMeta("purpose").name).click();
+        await settle();
+        ok(document.querySelector("#modalRoot textarea"), where + ": Not written yet did not open the writing box");
+        eq(state.view + " " + (state.horizonArea || ""), "horizons " + (arg || ""), where + ": the link left the page");
+        closeModal();
+      }
+      // One area: responsibilities are added from a row on top of their list, not a heading button.
+      const sec = [...content().querySelectorAll(".section")].find(s => /^Responsibilities/.test(s.querySelector("h3")?.firstChild.textContent || ""));
+      ok(sec && sec.querySelector(".card > .addrow")?.textContent.includes("Add a responsibility"), "no Add a responsibility row on top");
+      ok(!/\+ responsibility/.test(sec.querySelector("h3").textContent), "the heading still has + responsibility");
+    } finally {
+      closeModal();
+      setHorizon("vision", was.vision); setHorizon("purpose", was.purpose);
+      for (const g of goalList()) if (!goalsWere.has(g)) removePage(g);
+      removePage(area); clearMemo(); go("today");
+    }
+  });
   test("#349 Horizons: a responsibility dragged onto another area moves there, its projects offered ticked", async () => {
     const other = "Test349 Other", here = V.space;
     const until = async cond => { for (let i = 0; i < 200 && !cond(); i++) await new Promise(r => setTimeout(r, 10)); };

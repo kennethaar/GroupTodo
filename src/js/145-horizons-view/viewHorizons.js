@@ -22,28 +22,25 @@ function viewHorizons(){
         el("button", {class: "btn primary", onclick: () => openHorizonsWizard(0)}, "Run the setup wizard"))));
   }
 
+  /* #507 bottom up: what you keep up first, then goals, vision and purpose.
+     Projects and next actions are views of their own, so they are not here.
+     A horizon not written yet folds into one line instead of an empty box. */
+  const parts = [], notYet = [];
+  const put = node => parts.push(node);
   for (const row of activeHorizons()) {
     const h = horizonMeta(row.key);
+    if (!["purpose", "vision", "goals", "areas"].includes(h.key)) continue;
+    if ((h.key === "purpose" || h.key === "vision") && !getHorizon(h.key).length) { notYet.push([h.name, () => editHorizonText(h.key, h)]); continue; }
+    if (h.key === "goals" && !goals.length) { notYet.push([h.name, () => newGoalPrompt()]); continue; }
     if (h.key === "purpose" || h.key === "vision") {
-      const has = getHorizon(h.key).length;
-      c.append(horizonRow(h, textHorizonCard(h.key, h),
-        el("span", {},
-          has
-            ? el("button", {class: "btn sm ghost", style: "margin-right:6px",
-                onclick: () => openPage(horizonPath(h.key))}, "open")
-            : null,
-          el("button", {class: "btn sm ghost", onclick: () => editHorizonText(h.key, h)},
-            /* An inherited horizon is not yours to define - you are writing
-               down something that already exists somewhere else. */
-            has ? "edit" : h.inherited ? "record" : "define"))));
+      put(horizonRow(h, textHorizonCard(h.key, h),
+        el("button", {class: "btn sm ghost", onclick: () => editHorizonText(h.key, h)}, "Edit")));
     } else if (h.key === "goals") {
       const card = el("div", {class: "card"});
-      if (!goals.length) card.append(el("div", {class: "empty"}, h.ask));
       for (const g of goals) {
         const name = baseName(g);
         const live = projectsForGoal(name).filter(p => ["1", "3"].includes(statusDirOf(p)));
         card.append(el("div", {class: "prow"},
-          el("span", {class: "st st-1"}, "3"),
           el("button", {class: "nm", style: "text-align:left", onclick: () => openPage(g)}, pageTitle(g)),
           el("button", {class: "chip b", onclick: () => openAreaPickerFor(g)},
             areaOfGoal(g) ? areaOfGoal(g) : "no responsibility"),
@@ -52,7 +49,7 @@ function viewHorizons(){
                           "no project")));
       }
       card.prepend(addBtnRow("Add a goal", () => newGoalPrompt()));
-      c.append(horizonRow(h, card));
+      put(horizonRow(h, card));
     } else if (h.key === "areas") {
       const card = el("div", {class: "card"});
       if (!areas.length) card.append(el("div", {class: "empty"}, h.ask));
@@ -61,9 +58,8 @@ function viewHorizons(){
         const projects = projectsInArea(name);
         const open = projects.reduce((n, p) => n + openTodoCount(p), 0);
         card.append(el("div", {class: "prow"},
-          el("span", {class: "st st-2"}, "2"),
           el("button", {class: "nm", style: "text-align:left", onclick: () => openPage(a)}, name),
-          el("span", {class: "sub"}, projects.length + " projects"),
+          projects.length ? el("span", {class: "sub"}, projects.length + (projects.length === 1 ? " project" : " projects")) : null,
           open ? el("span", {class: "chip"}, open + " open") : null,
           el("button", {class: "btn sm ghost", onclick: () => newProjectPrompt(np => { setAreaOfProject(np, name); openPage(np); })},
             "+ project")));
@@ -71,36 +67,17 @@ function viewHorizons(){
       const orphans = unassignedProjects();
       if (orphans.length) {
         card.append(el("div", {class: "dash-item", style: "color:var(--warn)"},
-          el("span", {}, orphans.length + " project(s) under no responsibility"),
-          el("span", {class: "fix", onclick: () => openAreaPicker(orphans[0])}, "assign")));
+          el("span", {}, orphans.length === 1 ? "1 project has no responsibility" : orphans.length + " projects have no responsibility"),
+          el("span", {class: "fix", onclick: () => openAreaPicker(orphans[0])}, "Assign")));
       }
-      c.append(horizonRow(Object.assign({}, h, {name: "Responsibilities in " + V.space}), card,
-        el("button", {class: "btn sm ghost", onclick: () => newAreaPrompt()}, "+ responsibility")));
-    } else if (h.key === "projects") {
-      const card = el("div", {class: "card"});
-      for (const code of STATUS_ORDER) {
-        card.append(el("button", {class: "prow", onclick: () => go("projects", {statusCode: code})},
-          el("span", {class: "st st-" + code}, code),
-          el("span", {class: "nm"}, STATUS_LABEL[code]),
-          el("span", {class: "sub"}, projectsIn(code).length + "")));
-      }
-      const noOutcome = projectsWithoutOutcome();
-      if (noOutcome.length) {
-        card.append(el("div", {class: "dash-item", style: "color:var(--warn)"},
-          el("span", {}, noOutcome.length + " project(s) with no stated outcome"),
-          el("span", {class: "fix", onclick: () => openOutcomePrompt(noOutcome[0])}, "define")));
-      }
-      c.append(horizonRow(h, card));
-    } else {
-      const open = openOf(leafActions());
-      const card = el("div", {class: "card"},
-        el("button", {class: "prow", onclick: () => go("next")},
-          el("span", {class: "st st-1"}, svgIcon(ICON_CHEVRON_RIGHT)),
-          el("span", {class: "nm"}, "Open next actions"),
-          el("span", {class: "sub"}, open.length + "")));
-      c.append(horizonRow(h, card));
+      card.prepend(addBtnRow("Add a responsibility", () => newAreaPrompt()));
+      put(horizonRow(Object.assign({}, h, {name: "Responsibilities in " + V.space}), card));
     }
   }
+
+  parts.reverse(); notYet.reverse();
+  c.append(...parts);
+  if (notYet.length) c.append(horizonsNotYet(notYet));
 
   // What this area's journal is for, once it says (#185).
   const aims = intentions();

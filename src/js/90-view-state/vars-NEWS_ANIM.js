@@ -3,6 +3,110 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.274.0#507": `
+    cap | Horizons, bottom up
+    say | The areas you keep come first, then goals, vision and purpose.
+    # Examples here (market garden, vegetable beds, orchard, berry bushes,
+    # raised beds, three families, leave the garden better) are used by no
+    # other animation (no animal farming: he is vegan). The
+    # stage is 190px. Every press comes right after a callout on that same
+    # part; each part is lit before its words. Headings match horizonRow (plain
+    # name, then the altitude in small grey), the foot matches horizonsNotYet;
+    # the writing box is editHorizonText's dialog (question, Cancel, Save).
+    + pg col
+    s pg | width:430px;font-size:11.5px;gap:2px
+    + h1 quiet row > pg
+    s h1 | gap:6px
+    + h1n > h1 | AREAS
+    + h1a > h1 | 20,000 ft
+    s h1a | font-family:var(--mono);font-size:10px
+    + a1 card > pg
+    s a1 | padding:2px 8px
+    + a1r row > a1
+    s a1r | gap:5px;flex-wrap:nowrap
+    + a1n > a1r | Market garden
+    s a1n | font-weight:600
+    + a1c btn > a1r | Vegetable beds
+    + a1d btn > a1r | Orchard
+    + a1e btn > a1r | Berry bushes
+    s a1c | font-size:10.5px
+    s a1d | font-size:10.5px
+    s a1e | font-size:10.5px
+    + h2 quiet row > pg
+    s h2 | gap:6px
+    + h2n > h2 | GOALS & OBJECTIVES
+    + h2a > h2 | 30,000 ft
+    s h2a | font-family:var(--mono);font-size:10px
+    + g1 card > pg | Six new raised beds by May
+    s g1 | padding:2px 8px
+    + h3 quiet row > pg
+    s h3 | gap:6px
+    + h3n > h3 | VISION
+    + h3a > h3 | 40,000 ft
+    s h3a | font-family:var(--mono);font-size:10px
+    + v1 card > pg | Three families eat from what we grow.
+    s v1 | padding:2px 8px
+    + ny row quiet > pg
+    s ny | gap:4px;margin-top:2px
+    + nyt > ny | Not written yet:
+    + nyl > ny | Purpose & principles
+    s nyl | color:var(--accent)
+    + md card col abs gone
+    s md | top:14px;left:6px;width:250px;padding:6px 10px;gap:4px;box-shadow:var(--shadow);z-index:2;font-size:11.5px
+    + mdh > md | Purpose & principles
+    s mdh | font-weight:600
+    + mdq > md | Why does this life or this work exist?
+    s mdq | font-size:10.5px;color:var(--fg2)
+    + mdt card > md
+    s mdt | min-height:30px;padding:3px 6px
+    + mdf row > md
+    s mdf | justify-content:flex-end;gap:5px
+    + mdc btn > mdf | Cancel
+    + mdb btn sel > mdf | Save
+    s mdb | background:var(--fg);color:var(--bg)
+    w 1200
+    o o a1 right | New: the areas you keep come first
+    w 3200
+    o o h2+h3 right | Then your goals, and higher up, your vision
+    w 3200
+    o o h2a right | How high each one is, in small grey
+    w 3000
+    o o ny right | What you have not written yet is listed here
+    w 3200
+    o o nyl right | Click it to write it
+    w 2200
+    p nyl
+    - o
+    c md -gone
+    w 600
+    o o md right | Its own box opens and asks why
+    w 3000
+    - o
+    ty mdt | Leave the garden better than we got it
+    w 900
+    o o mdb right | Save
+    w 1600
+    p mdb
+    - o
+    c md +gone
+    c ny +gone
+    + h4 quiet row > pg
+    s h4 | gap:6px
+    + h4n > h4 | PURPOSE & PRINCIPLES
+    + h4a > h4 | 50,000 ft
+    s h4a | font-family:var(--mono);font-size:10px
+    + u1 row card > pg
+    s u1 | padding:2px 8px;justify-content:space-between;flex-wrap:nowrap
+    + u1t > u1 | Leave the garden better than we got it
+    + u1e btn > u1 | Edit
+    s u1e | font-size:10.5px
+    w 600
+    o o h4+u1 right | Now it shows with the others, highest up
+    w 3000
+    - o
+    w 600
+    say | Projects and next actions are no longer here. They have views of their own.
+    w 5000`,
   "1.270.0#501": `
     cap | Waiting for: age, Follow up, and Talking to
     say | Only what others owe you, oldest first, with Follow up and Talking to.

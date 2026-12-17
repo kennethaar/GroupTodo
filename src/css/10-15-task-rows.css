@@ -9,6 +9,9 @@
 .section>h3 .n{background:var(--bg3);border-radius:20px;padding:0 7px;font-size:11px;color:var(--fg2)}
 /* What a list is for, said once beside its name in plain words. */
 .section>h3 .h3aside{font-weight:400;letter-spacing:0;text-transform:none}
+/* #507 a horizon's altitude is a quiet subtitle; the ones not written yet, one line. */
+.section>h3 .hzalt{font:400 11px var(--mono);color:var(--fg3);letter-spacing:0;text-transform:none}
+.hznotyet{color:var(--fg3);font-size:13px}
 
 /* Quiet sections: background material. They are here when you go looking for
    them, and they stay out of the way of the thing you are meant to act on. */

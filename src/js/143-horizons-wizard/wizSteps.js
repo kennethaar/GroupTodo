@@ -26,7 +26,7 @@ function wizSteps() {
     const m = horizonMeta(key);
     steps.push({
       key,
-      title: m.h + " · " + m.name,
+      title: m.name,
       inherited: !!m.inherited,
       render: () => el("div", {class: "field"},
         el("label", {}, m.wiz.label),
