@@ -322,6 +322,7 @@ node grouptodo-cli.mjs help
 
 * **Safe to undo:** the old file goes to `.history/` before every change, `restore` brings it back, and `--dry-run` only says what would change.
 * **For an assistant:** put a `grouptodo` command on the path that starts the file, and link `skills/grouptodo-cli` into the assistant's skills folder: `~/.claude/skills` (Claude Code), `~/.gemini/skills` (Gemini CLI), `~/.gemini/config/skills` (Antigravity) or `~/.hermes/skills` (Hermes).
+* **The Weekly review:** `review` shows the current step and what it asks about, and `help` lists the commands that answer it. Steps you tick off here are ticked off in the app too.
 * **What it reads goes to the model.** Name your areas, and the pages and lines an assistant must not see, in `~/.config/grouptodo/cli.json`. The top of `grouptodo-cli.mjs` shows how.
 
 ### Privacy & GTD Nudges

@@ -142,6 +142,53 @@ export function cliTest(name) {
     good("restore", "1/Bird table");
     ok(read("pages/1/Bird table.md") === was, "restored as it was");
 
+    // The Weekly review, from the first step to the last, one command at a time.
+    const day = iso => new Date(Date.now() - iso * 86400e3).toLocaleDateString("sv-SE");
+    const past = "journals/Kari Lund/" + day(3) + ".md";
+    writeFileSync(file(past), `title:: ${day(3)}\n\n- Fix the gate hinge\n- The gate is painted green\n- Learn to sail one day\n- Swordfish loose\n  id:: vn-1\n`);
+    const at = words => json("review").steps.find(s => s.title.includes(words)).number;
+    const rows = n => json("review", String(n), "--limit", "50").step.groups.flatMap(g => g.rows);
+    const quiet = JSON.stringify(snapshot());
+    const all = json("review").steps.map(s => good("review", String(s.number), "--limit", "50")).join("\n");
+    ok(JSON.stringify(snapshot()) === quiet, "looking at the review wrote to the vault");
+    hasNot(all, "Swordfish", "the review never shows a private line");
+    ok(json("review").step.number === 1, "it starts at the first step");
+    const line = w => rows(at("Clarify")).find(r => r.line.includes(w));
+    good("clarify", line("hinge").id, "todo");
+    good("clarify", line("sail").id, "someday");
+    good("clarify", line("painted").id, "note");
+    has(read(past), "- TODO Fix the gate hinge", "a Journal line becomes a to do");
+    has(read(past), "- The gate is painted green", "a note stays");
+    ok(existsSync(file("pages/2/Learn to sail one day.md")), "someday makes a project there");
+    ok(!rows(at("Clarify")).length, "an answered line is not asked about again");
+    good("dump", "Buy a lamp");
+    ok(line("Buy a lamp"), "Clarify asks about today's mind dump in the same review");
+    const projects = () => rows(at("Review projects")).map(r => r.ref);
+    ok(projects().includes("1/Garden house"), "an active project is asked about");
+    good("reviewed", "1/Garden house");
+    ok(!projects().includes("1/Garden house"), "and not twice in a week");
+    has(read("pages/1/Garden house.md"), "reviewed:: [[" + day(0) + "]]", "stamped as the app does");
+    good("hold", "1/Garden house", "open");
+    has(read("pages/1/Garden house.md"), "hold:: open", "on hold with no date");
+    good("hold", "1/Garden house", "none");
+    hasNot(read("pages/1/Garden house.md"), "hold::", "off hold");
+    const gate = rows(at("next actions")).find(r => r.title.includes("hinge"));
+    good("reviewed", gate.id);
+    ok(!rows(at("next actions")).some(r => r.id === gate.id), "a next action looked at is not asked again");
+    good("review-tick", "1");
+    ok(json("review").step.number === 2 && json("review").doneSteps === 1, "a tick moves the review on, and is kept in the Journal");
+    good("review-tick", "1", "off");
+    ok(json("review").step.number === 1, "and can be taken back");
+    good("review-tick", "1"); good("review-done");
+    ok(json("review").doneSteps === 0 && json("review").last === day(0), "a finished review starts over");
+    ok(run("review", "99").code === 1, "no such step is an error");
+    // The old five-line list every vault began with is read as the built-in one, here as in the app.
+    const steps = json("review").total;
+    mkdirSync(file("pages/8"), {recursive: true});
+    writeFileSync(file("pages/8/Weekly review.md"), "title:: Weekly review\ncadence:: weekly\n\n- Empty the inbox\n- Review every project for a next action\n- Chase anything waiting on someone else\n- Scan the calendar two weeks out\n- Reread someday/maybe\n");
+    ok(json("review").total === steps && steps > 5, "the old starter list stands in for the review");
+    has(good("about", "weekly review"), "get clear, get current, get creative", "the app's own help answers how it works");
+
     // Nothing outside the vault, whatever the name.
     ok(run("new", "../../escaped").code === 1 || !existsSync(join(dir, "escaped.md")), "a name cannot leave the vault");
     ok(!readdirSync(dir).some(n => n.includes("escaped")), "nothing was written beside the vault");

@@ -16037,6 +16037,11 @@ var GTD_TEST = (() => {
       eq(content().querySelector(".btn.primary.rgo").textContent, "Continue at step 2 ›", "the review starts over");
       setReviewTick(all[1].key, true);
       eq(reviewTicks().size, 3, "a tick after the read-back lost the others");
+      // Ticked from the command line, or on another device: only the Journal knows.
+      const other = "tracker-" + reviewStepSlug(all[3].text) + "_c";
+      getPage(day).blocks.find(b => plainTitle(b.title || "").toLowerCase() === "weekly review").children.find(b => parseTracker(b.title)?.key === other).title = other + ":: x";
+      clearMemo();
+      ok(reviewTicks().has(all[3].key), "a step ticked elsewhere shows as not done here");
       setSetting("last_review", todayISO());
       PREF.set("review.ticks", ""); clearMemo();
       eq(reviewTicks().size, 0, "the ticks of a review already marked done came back");

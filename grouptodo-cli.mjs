@@ -49,6 +49,9 @@ Read
   links REF                     pages that link to this one
   check                         broken links, pages nobody links to, projects with no next action
   history REF                   earlier versions of a page
+  review [STEP]                 the Weekly review: where you are, and what the step asks about.
+                                STEP is its number; without one, the first step not done
+  about WORDS                   how GroupToDo works, from the app's own help
 
 Write
   add "TEXT"                    a task on today's page, read as the app reads it:
@@ -63,6 +66,14 @@ Write
   move REF 1|2|3|0|-            a project's status
   delete REF                    kept in .history, see restore
   restore REF [NUMBER]          an earlier version, the newest unless a number from history
+
+Weekly review
+  reviewed REF|ID               looked at and still on: a project, or a next action
+  clarify ID note|todo|wait|someday|done     what a loose Journal line is
+  dump "TEXT"                   one thing off your mind, under today's Mind dump
+  hold REF DATE|open|none       a project out of sight until a day, or with no date
+  review-tick STEP [off]        a step done
+  review-done                   the whole review done; the next one starts from the top
 
 Options
   --area NAME   --vault DIR   --json   --limit N
@@ -132,7 +143,11 @@ function loadApp(said) {
     leafActions, projectsIn, stuckActiveProjects, healthScan, backlinksTo, isStencilPath, inContext, plainTitle, projectOfBlock,
     renamePage, setProjectStatus, setBlockState, setDue, createProjectPage, pageTemplateFor, putPage, removePage, touch,
     ensureJournal, parseWhen, applyWhen, readMarks, linkKnownNames, contextOf, contextList, mergeLookalikeContext, createLinkedPages,
-    stampAuthor, assignBlock, ensureDefaultTemplates, todayISO, dueDate, clearMemo})`, ctx);
+    stampAuthor, assignBlock, ensureDefaultTemplates, todayISO, dueDate, clearMemo,
+    reviewSteps, reviewTicks, setReviewTick, REVIEW_LIST_PATH, REVIEW_STEPS, reviewProjectDeck, reviewSomedayDeck, projectActions, projectHold,
+    HOLD_OPEN, setProjectHold, outcomeOf, runTemplateRules, todayStamp, dateIn, dateDiffDays, shiftISO, setSetting, getSetting, reviewNextAfter,
+    waitingRows, waitAgeDays, askedDays, isWaitLate, unfinishedPast, actDeck, actReviewedThisWeek, actStampReviewed, upcomingBirthdays, reflectLog,
+    clarifyDeck, clKey, clDeal, clStampIfDone, dayCandidate, CL_ANSWERS, addMindDumpLine, mindDumpHead, CATCHUP_CAPTURED, CFG, isLate, HELP})`, ctx);
 }
 
 /* ---------- the folder ---------- */
@@ -386,6 +401,119 @@ const READ = {
   },
 };
 
+/* ---------- the Weekly review ----------
+   The same steps, decks and ticks as the app's own (#508), one step at a time,
+   so a review begun here goes on there and the other way round. */
+
+/* Steps are numbered through the whole review. A list of your own that is
+   private is not printed: a step the app knows by its door has the app's
+   words, any other is only a number. */
+function stepsOf(a) {
+  const {app, hidden} = a, shut = hidden.page(app.REVIEW_LIST_PATH), ticks = app.reviewTicks();
+  const built = app.REVIEW_STEPS.flatMap(g => g[1]);
+  return app.reviewSteps().flatMap(g => g.steps.map(s => ({s, part: g.title}))).map(({s, part}, i) => {
+    const known = shut && built.find(b => s.doors.length && b[0].includes("[[go/" + s.doors[0] + "]]"));
+    const says = !shut ? {title: s.text, note: s.note, subs: s.subs.map(x => x.text)}
+      : {title: known ? known[0].replace(/\s*\[\[go\/[^\]]+\]\]/g, "") : "a private step", note: known ? known[1] : "", subs: []};
+    return {number: i + 1, part: shut ? "" : part, ...says, done: ticks.has(s.key), step: s};
+  });
+}
+function stepAt(a, want, steps = stepsOf(a)) {
+  const w = low(want);
+  return steps.find(s => String(s.number) === w) || (w.length > 2 && steps.find(s => low(s.title).includes(w))) ||
+    stop("No step " + want + ". They are 1 to " + steps.length + ": see review.");
+}
+
+/* What each door of a step asks about: rows, how a row reads, and the commands
+   that answer it. Rows already answered this week are not in it. */
+const ago = n => n == null ? "never" : n === 0 ? "today" : n + (n === 1 ? " day ago" : " days ago");
+function projectCard(a, r) {
+  const {app, hidden} = a, props = app.V.pages.get(r.path).props;
+  const acts = app.projectActions(r).filter(t => !hidden.page(t.path) && !hidden.line(t.block)).map(t => taskRow(a, t));
+  const seen = app.dateIn(props.reviewed || ""), hold = app.projectHold(r.path);
+  return {ref: app.pageRef(r.path), outcome: app.outcomeOf(r.path), reviewed: seen ? app.dateDiffDays(seen, app.todayISO()) : null, hold,
+    next: acts.filter(t => t.state !== "WAIT"), waiting: acts.filter(t => t.state === "WAIT")};
+}
+const projectLine = p => [p.ref + (p.hold ? "  (on hold, no date)" : "") + "  reviewed " + ago(p.reviewed), "  outcome: " + (p.outcome || "NONE"),
+  ...(p.next.length ? p.next.slice(0, 4).map(t => "  next: " + taskLine(t)) : ["  next: NONE"]), ...p.waiting.slice(0, 3).map(t => "  waiting: " + taskLine(t))].join("\n");
+
+function doorRows(a, door) {
+  const {app, hidden} = a, today = app.todayISO();
+  const seen = r => !hidden.page(r.path) && !(r.block && hidden.line(r.block));
+  const deck = d => d.left.filter(seen).map(r => projectCard(a, r));
+  switch (door) {
+    case "days": {
+      // Today's mind dump is asked about in the same review, as in the app.
+      const dump = app.mindDumpHead(false);
+      if (dump) app.PREF.set(app.CATCHUP_CAPTURED, JSON.stringify({day: today, keys: dump.head.children.map(b => app.clKey(dump.path, b))}));
+      return {head: "Journal lines not decided on", line: l => `${l.id}  ${l.line}  | ${l.page}` + (l.under ? "  under: " + l.under : ""),
+        how: "clarify ID note|todo|wait|someday|done",
+        rows: app.clarifyDeck().filter(seen).map(r => ({id: lineIds(a).of.get(r.block), line: r.block.title, page: app.pageRef(r.path), under: r.trail.at(-1) || null}))};
+    }
+    case "actions": return {head: "Next actions to look at", line: taskLine, how: "reviewed ID (still mine to do), done ID, state ID WAIT|CANCELLED, due ID DATE",
+      rows: app.actDeck().filter(t => seen(t) && !app.actReviewedThisWeek(t)).map(t => taskRow(a, t))};
+    case "weeks": return {head: "Unfinished from past days and weeks", line: taskLine, how: "done ID, due ID DATE, state ID CANCELLED",
+      rows: app.unfinishedPast().map(x => x.a).filter(seen).map(t => taskRow(a, t))};
+    case "agenda": {
+      const end = app.shiftISO(today, 28);
+      const born = app.upcomingBirthdays(28).filter(b => !b.path || !hidden.page(b.path)).map(b => ({birthday: b.name}));
+      return {head: "Dated in the next 4 weeks", line: t => t.birthday ? "birthday: " + t.birthday : taskLine(t), how: "add \"TEXT\" --due DATE for what needs preparing", look: true,
+        rows: born.concat(app.leafActions().filter(t => seen(t) && t.due && t.due >= today && t.due <= end).sort((x, y) => x.due.localeCompare(y.due)).map(t => taskRow(a, t)))};
+    }
+    case "waiting": return {head: "Waiting for", look: true, how: "done ID (got it), due ID DATE, add \"Ask NAME about ...\"",
+      line: t => taskLine(t) + `  (${t.age == null ? "" : t.age + " days, "}${t.asked == null ? "never asked" : "asked " + ago(t.asked)}${t.late ? ", LATE" : ""})`,
+      rows: app.waitingRows().filter(seen).map(t => ({...taskRow(a, t), age: app.waitAgeDays(t), asked: app.askedDays(t.block), late: app.isWaitLate(t)}))
+        .sort((x, y) => y.late - x.late || (y.age ?? -1) - (x.age ?? -1))};
+    case "solitaire": return {head: "Active projects not reviewed this week", line: projectLine, rows: deck(app.reviewProjectDeck()),
+      how: "reviewed REF (keep going), add \"NEXT ACTION\" --to REF, set REF outcome TEXT, hold REF DATE|open, move REF 2 (someday), move REF 0 (done)"};
+    case "duel": case "holdduel": return {head: "Someday/Maybe and on hold, not looked at this week", line: projectLine, rows: deck(app.reviewSomedayDeck()),
+      how: "reviewed REF (not yet), move REF 1 (start it now), hold REF none (off hold), move REF - (let it go)"};
+    case "today": {
+      const dump = app.mindDumpHead(false);
+      return {head: "On your mind so far", line: l => "- " + l.line, how: "dump \"TEXT\", one for each thing", look: true,
+        rows: dump ? dump.head.children.filter(b => !hidden.line(b)).map(b => ({line: b.title})) : []};
+    }
+    case "reflect": return {head: "Events and feelings this week", line: l => `${l.day}  ${l.line}`, how: "add \"TEXT\" --note", look: true,
+      rows: app.reflectLog().filter(d => !hidden.page(d.path)).flatMap(d => d.items.filter(b => !hidden.line(b)).map(b => ({day: d.day, line: b.title})))};
+    case "capture": return {head: "", rows: [], line: String, how: "add \"TEXT\", or new \"2/NAME\" for a someday project", look: true};
+    default: return null;
+  }
+}
+function reviewOf(a, want, o) {
+  const {app} = a, steps = stepsOf(a), left = steps.filter(s => !s.done);
+  const said = ({step, ...s}) => s, last = app.dateIn(app.getSetting("last_review") || "");
+  const now = want ? stepAt(a, want, steps) : left[0] || null;
+  const list = steps.map(s => `${s.done ? "x" : " "} ${String(s.number).padStart(2)}  ${s.title}`).join("\n");
+  const top = `Weekly review: ${steps.length - left.length} of ${steps.length} steps done. Last finished: ${last || "never"}.`;
+  const base = {last, total: steps.length, doneSteps: steps.length - left.length, steps: steps.map(said)};
+  if (!now) return {...base, step: null, text: `${top}\n\nEvery step is done. Finish with: review-done`};
+  // Two doors that open on one list (someday and on hold) are one list.
+  const groups = [], heads = new Set();
+  for (const d of now.step.doors) { const g = doorRows(a, d); if (g && !heads.has(g.head)) { heads.add(g.head); groups.push(g); } }
+  const n = o.limit || 5, asks = groups.reduce((sum, g) => sum + (g.look ? 0 : g.rows.length), 0);
+  const next = app.reviewNextAfter(now.step, steps.map(s => s.step), new Set(steps.filter(s => s.done).map(s => s.step.key)));
+  const after = next ? steps.find(s => s.step.key === next.key).number : null;
+  const text = [want ? top : top + "\n" + list, `Step ${now.number} of ${steps.length}: ${now.title}${now.done ? " (done)" : ""}` + (now.note ? "\n" + now.note : ""),
+    now.subs.length ? now.subs.map(x => "- " + x).join("\n") : "",
+    ...groups.map(g => (g.head ? `${g.head}: ${g.rows.length}\n` : "") + (g.rows.length ? cut(g.rows, {limit: n}, g.line) + "\n" : "") + "Answer with: " + g.how),
+    (asks ? asks + " left on this step. " : "") + `When it is done: review-tick ${now.number}` + (after ? `, then review ${after}` : ", then review-done")].filter(Boolean).join("\n\n");
+  return {...base, step: {...said(now), left: asks, next: after, groups: groups.map(g => ({head: g.head, how: g.how, count: g.rows.length, rows: g.rows.slice(0, n)}))}, text};
+}
+READ.review = (a, [want], o) => reviewOf(a, want, o);
+
+/* The app's own help, so an assistant explains this app and not GTD in general. */
+READ.about = (a, words, o) => {
+  const topics = Object.entries(a.app.HELP), plain = s => Array.isArray(s) ? s[0] : s;
+  const want = low(words.join(" ")).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !/^(how|what|the|does|can|and|for|with)$/.test(w));
+  if (!want.length) return {topics: topics.map(([id, t]) => ({id, title: t.title})), text: topics.map(([, t]) => `${t.title}: ${t.what}`).join("\n")};
+  const hit = (text, w) => low(text).includes(w.replace(/s$/, ""));
+  const score = ([id, t]) => want.reduce((n, w) => n + (hit(id + " " + t.title, w) ? 5 : 0) + ((t.words || []).some(x => hit(x, w)) ? 3 : 0) + (hit(t.what, w) ? 2 : 0) +
+    (hit([...(t.steps || []), ...(t.more || [])].map(plain).join(" "), w) ? 1 : 0), 0);
+  const best = topics.map(x => [score(x), x[1]]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).slice(0, o.limit || 2).map(x => x[1]);
+  const found = best.map(t => ({title: t.title, what: t.what, steps: (t.steps || []).map(plain), more: (t.more || []).map(plain)}));
+  return {found, text: found.length ? found.map(t => [t.title, t.what, ...t.steps.map(s => "- " + s), ...t.more].join("\n")).join("\n\n") : "The help says nothing about that. The topics: about"};
+};
+
 // A page that is there, or one that was: history and restore are for both.
 function pagePath(a, ref) {
   const want = bare(ref);
@@ -501,6 +629,65 @@ const WRITE = {
     return {text: `${bare(ref)} is back as it was ${new Date(v.at).toLocaleString("sv-SE")}.`};
   },
 };
+
+/* The review's own answers (#508), as its cards write them. */
+const projectAt = (a, ref) => { const p = findPage(a, ref); return a.app.statusDirOf(p) ? p : stop(a.app.pageRef(p) + " is not a project."); };
+Object.assign(WRITE, {
+  reviewed(a, [ref]) {
+    const {app} = a, line = /^t[0-9a-f]{7}$/i.test(ref || "") && lineIds(a).by.get(low(ref));
+    if (line) {
+      if (!line.block.state) stop("That line is a note. Use clarify " + ref + " note.");
+      app.actStampReviewed({...line, space: a.name});
+      return {text: `Still to do: ${line.block.title}`};
+    }
+    const path = projectAt(a, ref), page = app.V.pages.get(path);
+    app.runTemplateRules(page, "review", null);
+    page.props.reviewed = app.todayStamp();
+    app.touch(path);
+    return {text: `Reviewed: ${app.pageRef(path)}`};
+  },
+  clarify(a, [id, what = ""]) {
+    const {app} = a, {path, block} = findLine(a, id), w = low(what);
+    const label = {note: "Leave it as a note", todo: "To do", someday: "Someday/maybe", done: "Done already"}[w];
+    if (!label && w !== "wait") stop("It is a note, todo, wait, someday or done.");
+    if (!app.isJournalPath(path) || !app.dayCandidate(block)) stop("Only a loose line in the Journal is clarified, and that one is not.");
+    const was = block.title;
+    if (label) app.CL_ANSWERS.find(x => x.label === label).run(path, block); else app.setBlockState(path, block, "WAIT");
+    if (app.dayCandidate(block)) app.clDeal(path, block);
+    app.touch(path);
+    app.clearMemo();
+    app.clStampIfDone(path);
+    return {text: `${{note: "Stays a note", todo: "TODO", wait: "WAIT", someday: "Someday/Maybe", done: "DONE"}[w]}: ${was}`};
+  },
+  dump(a, words) {
+    const text = words.join(" ").replace(/\s+/g, " ").trim();
+    if (!text) stop("What is on your mind?");
+    if (!a.me) stop("Whose day page? Set \"me\" in " + CONFIG + ".");
+    a.app.addMindDumpLine(text);
+    return {text: `Mind dump: ${text}`};
+  },
+  hold(a, [ref, ...day]) {
+    const {app} = a, path = projectAt(a, ref), w = low(day.join(" "));
+    if (!w) stop("Until which day? Or open, for no date, or none, to take it off hold.");
+    const to = w === "none" ? null : w === "open" ? app.HOLD_OPEN : dateFrom(a, day.join(" "));
+    if (to && to !== app.HOLD_OPEN && to <= app.todayISO()) stop("That day is not ahead: " + to);
+    app.setProjectHold(path, to);
+    app.V.pages.get(path).props.reviewed = app.todayStamp();
+    return {text: `${app.pageRef(path)}: ${!to ? "off hold" : to === app.HOLD_OPEN ? "on hold, no date" : "on hold until " + to}`};
+  },
+  "review-tick"(a, [want, off]) {
+    if (!a.me) stop("Whose Journal? Set \"me\" in " + CONFIG + ".");
+    if (off && low(off) !== "off") stop("review-tick STEP, or review-tick STEP off.");
+    const s = stepAt(a, want || stop("Which step? See review."));
+    a.app.setReviewTick(s.step.key, !off);
+    return {text: `Step ${s.number} ${off ? "not done" : "done"}: ${s.title}`};
+  },
+  "review-done"(a) {
+    const steps = stepsOf(a), done = steps.filter(s => s.done).length;
+    a.app.setSetting("last_review", a.app.todayStamp());
+    return {text: `Weekly review done, ${done} of ${steps.length} steps. Next: ${a.app.shiftISO(a.app.todayISO(), a.app.CFG.reviewEveryDays)}`};
+  },
+});
 
 /* ---------- saving ---------- */
 

@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.277.0 - 2026-12-18
+
+- Vault and sync: you can now do the Weekly review from the command line.
+  `review` shows the step you are on and what it asks about, and there is a
+  command for each answer. Steps you tick off show up in the app too, so you
+  can start the review in one and finish it in the other. An AI assistant can
+  use it to take you through the review by chat or voice. `about` answers how
+  GroupToDo works, from the app's own help (#571).
+
 ## 1.276.0 - 2026-12-18
 
 - Getting started (#576): imports are now marked as beta. A small bug button
