@@ -9575,6 +9575,28 @@ var GTD_TEST = (() => {
     } finally { closeModal(); PREF.set("gs.import", was); }
   });
 
+  test("#576 the report tells which windows were open, the screen and what broke, never a title or a message", async () => {
+    bugButton(); closeModal(); CLICK_TRAIL.length = 0; ERROR_TRAIL.length = 0;
+    const was = [state.view, state.sub];
+    try {
+      go("projects", {sub: "board"});
+      (function openSecretThing() { modal({title: "Call Dr Hansen", body: "rash"}); })();
+      closeModal();
+      const bad = new TypeError("Dr Hansen is not a function");
+      window.dispatchEvent(new ErrorEvent("error", {error: bad, message: bad.message}));
+      const txt = bugReportExtra();
+      has(txt, "window opened by openSecretThing");
+      has(txt, "window closed");
+      ok(/Screen in the app: projects, board/.test(txt), "no view: " + txt);
+      ok(/Errors[^]*TypeError/.test(txt), "no error: " + txt);
+      has(txt, "Window: " + innerWidth + " x " + innerHeight);
+      ok(!/Hansen|rash/.test(txt), "a title, a text or a message leaked: " + txt);
+      // More than an email link holds is copied whole, never cut.
+      eq(bugReportMail("x".repeat(3000)).copy, true);
+      eq(bugReportMail("short").copy, false);
+    } finally { closeModal(); CLICK_TRAIL.length = 0; ERROR_TRAIL.length = 0; go(was[0], {sub: was[1]}); }
+  });
+
   test("#576 the bug button sits under Help and the timer, on the same right edge", async () => {
     bugButton();
     const tf = document.querySelector("#timerFloat"), b = document.querySelector("#bugBtn"), was = [...tf.childNodes];

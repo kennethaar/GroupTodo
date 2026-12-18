@@ -34,16 +34,44 @@ function clickRan(t) {
   const calls = [...String(f).matchAll(/(?<![.\w$])([A-Za-z_]\w*)\(/g)].map(m => m[1]).filter(x => !skip.has(x));
   return [...new Set(calls)].slice(0, 4).join(", ");
 }
+/* The screen a click was on: the app's own names for it, never a page's. */
+function trailView() {
+  const view = VIEWS[state.view] ? state.view : "other", sub = SUBS[state.view] ? subNow() : "";
+  return view + (sub ? ", " + sub : "");
+}
+/* The app's functions in an error's stack, innermost first. Names and places
+   in this file only: not the message, which can quote a title or a path. */
+function stackNames(err, n = 3) {
+  return String(err && err.stack || "").split("\n").map(l => {
+    const m = /^\s*at (?:async )?([A-Za-z_$][\w$]*) \(/.exec(l) || /^([A-Za-z_$][\w$]*)@/.exec(l);
+    return m && {name: m[1], at: (/:(\d+:\d+)\)?\s*$/.exec(l) || [])[1] || ""};
+  }).filter(Boolean).slice(0, n);
+}
+function trailAdd(row) {
+  const now = Date.now();
+  CLICK_TRAIL.push({t: now, view: trailView(), ...row});
+  while (CLICK_TRAIL.length && now - CLICK_TRAIL[0].t > 30000) CLICK_TRAIL.shift();
+}
+/* A window is told by the function that opened it: its title can be a task. */
+function trailWindow() {
+  const by = stackNames(new Error(), 9).map(x => x.name).find(x => x !== "trailWindow" && x !== "modal");
+  trailAdd({k: "window opened" + (by ? " by " + by : "")});
+}
+const ERROR_TRAIL = [];
+function trailError(err) {
+  const kind = /^[A-Za-z]{0,30}Error$/.test(err && err.name || "") ? err.name : "Error";
+  ERROR_TRAIL.push({t: Date.now(), k: kind + stackNames(err).map(x => " in " + x.name + (x.at ? " " + x.at : "")).join(",")});
+  if (ERROR_TRAIL.length > 5) ERROR_TRAIL.shift();
+}
 function clickTrailOn() {
-  document.addEventListener("click", ev => {
-    const now = Date.now();
-    CLICK_TRAIL.push({t: now, k: clickKind(ev.target), ran: clickRan(ev.target),
-      at: ev.detail ? Math.round(ev.clientX) + ", " + Math.round(ev.clientY) : "keyboard"});
-    while (CLICK_TRAIL.length && now - CLICK_TRAIL[0].t > 30000) CLICK_TRAIL.shift();
-  }, true);
+  document.addEventListener("click", ev => trailAdd({k: clickKind(ev.target), ran: clickRan(ev.target),
+    at: ev.detail ? Math.round(ev.clientX) + ", " + Math.round(ev.clientY) : "keyboard"}), true);
+  addEventListener("error", ev => { if (ev.error) trailError(ev.error); });
+  addEventListener("unhandledrejection", ev => trailError(ev.reason));
 }
 function clickTrailText(at = Date.now()) {
   const rows = CLICK_TRAIL.filter(c => at - c.t <= 30000)
-    .map(c => Math.round((at - c.t) / 1000) + " s ago  (" + c.at + ")  " + c.k + (c.ran ? "  ran " + c.ran : ""));
+    .map(c => Math.round((at - c.t) / 1000) + " s ago  " + (c.at ? "(" + c.at + ")  " : "") + c.k + (c.ran ? "  ran " + c.ran : "")
+      + (c.view ? "  on " + c.view : ""));
   return rows.length ? rows.join("\n") : "(no clicks)";
 }

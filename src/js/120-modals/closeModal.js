@@ -1,4 +1,5 @@
 function closeModal(opts = {}) {
+  if (!opts.replaced && $("#modalRoot").firstChild) trailAdd({k: "window closed"});
   $("#modalRoot").textContent = "";
   MODAL_KEYS = null;
   // A list for a box that went with the dialog would float on by itself.

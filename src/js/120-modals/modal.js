@@ -2,7 +2,8 @@
    control the whole dialog answers to, such as its language, by the ✕ (#372). */
 function modal({title, hint, body, foot, center = false, side = false, onKey = null, onClose = null, sub = null, tools = null}) {
   // Replacing a dialog is not answering it, so the queue stays put.
-  closeModal({keepQueue: true});
+  closeModal({keepQueue: true, replaced: true});
+  trailWindow();
   const sheet = el("div", {class: "modal"},
     el("header", {}, sub ? el("div", {class: "mtitle"}, el("h2", {}, title), el("div", {class: "msub"}, sub)) : el("h2", {}, title),
       el("div", {style: "flex:1"}),

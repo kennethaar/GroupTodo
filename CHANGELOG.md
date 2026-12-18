@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.279.3 - 2026-12-18
+
+- Getting started: Report a problem now adds more of what we need to see the
+  same problem: which windows opened and closed, the screen you were on, your
+  display size, your theme and any errors in the app. Window titles and error
+  messages are left out, because they can contain your words. If a report is
+  too long for an email link, it is copied so you can paste it (#576).
+
 ## 1.279.2 - 2026-12-18
 
 - Getting started: the ladybug button for reporting a problem is now in the
