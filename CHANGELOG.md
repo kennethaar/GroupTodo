@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.279.0 - 2026-12-18
+
+- Vault and sync: you can now change your checklists from the command line.
+  `check-add` and `check-remove` work on your own checklists and on the items
+  under a step of the Weekly review, such as Wallet and pockets. In the
+  review, the step Run your checklists now lists the checklists that repeat
+  (#571).
+
 ## 1.278.0 - 2026-12-18
 
 - Vault and sync: `review-restart` starts the Weekly review over from the

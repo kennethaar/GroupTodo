@@ -200,6 +200,29 @@ export function cliTest(name) {
     ok(json("review").step.number === 2, "also when that one is started over");
     good("review-done");
     ok(json("review").doneSteps === 0, "and it ends as any other");
+    mkdirSync(file("pages/8"), {recursive: true});
+    writeFileSync(file("pages/8/Boat check.md"), "title:: Boat check\ntype:: checklist\ncadence:: weekly\n\n- Bilge\n");
+    writeFileSync(file("pages/8/Packing.md"), "title:: Packing\ntype:: checklist\n\n- Socks\n");
+    ok(rows(at("checklists")).map(r => r.title).join() === "Boat check", "the checklists step names those that come round");
+    // Checklists: your own, and the items a review step is done in.
+    good("check-add", "Boat check", "Life jackets");
+    has(read("pages/8/Boat check.md"), "- Life jackets", "an item is added");
+    good("check-remove", "boat check", "bilge");
+    hasNot(read("pages/8/Boat check.md"), "Bilge", "and one removed");
+    has(read("pages/8/Boat check.md"), "cadence:: weekly", "the rest stays as it was");
+    ok(run("check-remove", "Boat check", "Anchor").code === 1, "no such item is an error");
+    ok(json("checklists").checklists.some(c => c.ref === "8/Boat check"), "the checklists are listed");
+    const subs = () => json("review", "1").step.subs.join("|");
+    const total = json("review").total;
+    good("review-tick", "2");
+    good("check-add", "Weekly review", "Post box", "--step", "1");
+    good("check-remove", "Weekly review", "wallet", "--step", "1");
+    ok(subs() === "Inbox tray|Notebook or paper journal|Bag|Desk and car|Post box", "a review step's own items: " + subs());
+    ok(json("review").steps[1].done && json("review").total >= total, "the steps and their ticks stay");
+    ok(json("checklist", "Weekly review", "--step", "1").items.length === 5, "and can be listed");
+    ok(run("check-add", "Weekly review", "Post box").code === 1, "an item of the review needs its step");
+    good("review-tick", "2", "off");
+    rmSync(file("pages/8/Weekly review.md"));
     ok(run("review", "99").code === 1, "no such step is an error");
     // The old five-line list every vault began with is read as the built-in one, here as in the app.
     const steps = json("review").total;

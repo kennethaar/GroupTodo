@@ -67,6 +67,12 @@ Write
   delete REF                    kept in .history, see restore
   restore REF [NUMBER]          an earlier version, the newest unless a number from history
 
+Checklists
+  checklists                    the checklists, and when they come round
+  checklist NAME                its items. The Weekly review's steps have items too: --step NUMBER
+  check-add NAME "ITEM"         one more item, last      (--step NUMBER for "Weekly review")
+  check-remove NAME "ITEM"      an item away, with the lines under it
+
 Ask for an update
   ask NAME [ID...]              drafts the email the app writes: what they owe you and what you have to
                                 ask them, all of it or only the lines named. It is never sent from here.
@@ -158,7 +164,7 @@ function loadApp(said) {
     waitingRows, waitAgeDays, askedDays, isWaitLate, unfinishedPast, actDeck, actReviewedThisWeek, actStampReviewed, upcomingBirthdays, reflectLog,
     clarifyDeck, clKey, clDeal, clStampIfDone, dayCandidate, CL_ANSWERS, addMindDumpLine, mindDumpHead, CATCHUP_CAPTURED, CFG, isLate, HELP,
     askLinesFor, askItem, askMail, askNote, askContextOf, askQuestionParts, askProjectOf, emailOf, setEmailOf, setBlockProp, blockProp, nowStamp, waitOnAsked, samePerson,
-    ASKED_PROP, ASK_Q_PROP, ASK_NOTE})`, ctx);
+    ASKED_PROP, ASK_Q_PROP, ASK_NOTE, checklistPages, canSchedule, isRoutine, isAsNeeded, cadenceOf, routineSummary, addReviewSub, ensureReviewList, ownReviewList})`, ctx);
 }
 
 /* ---------- the folder ---------- */
@@ -479,6 +485,9 @@ function doorRows(a, door) {
       how: "reviewed REF (keep going), add \"NEXT ACTION\" --to REF, set REF outcome TEXT, hold REF DATE|open, move REF 2 (someday), move REF 0 (done)"};
     case "duel": case "holdduel": return {head: "Someday/Maybe and on hold, not looked at this week", line: projectLine, rows: deck(app.reviewSomedayDeck()),
       how: "reviewed REF (not yet), move REF 1 (start it now), hold REF none (off hold), move REF - (let it go)"};
+    case "checklists": return {head: "Checklists with a rhythm", line: l => `${l.ref}  ${l.when}`, how: "page REF to read one", look: true,
+      rows: app.checklistPages().filter(p => !hidden.page(p) && app.canSchedule(p) && app.isRoutine(p) && !app.isAsNeeded(app.cadenceOf(p)))
+        .map(p => ({ref: app.pageRef(p), title: app.pageTitle(p), when: app.routineSummary(p)}))};
     case "today": {
       const dump = app.mindDumpHead(false);
       return {head: "On your mind so far", line: l => "- " + l.line, how: "dump \"TEXT\", one for each thing", look: true,
@@ -525,6 +534,35 @@ READ.about = (a, words, o) => {
   const best = topics.map(x => [score(x), x[1]]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).slice(0, o.limit || 2).map(x => x[1]);
   const found = best.map(t => ({title: t.title, what: t.what, steps: (t.steps || []).map(plain), more: (t.more || []).map(plain)}));
   return {found, text: found.length ? found.map(t => [t.title, t.what, ...t.steps.map(s => "- " + s), ...t.more].join("\n")).join("\n\n") : "The help says nothing about that. The topics: about"};
+};
+
+/* ---------- checklists ---------- */
+function checklistAt(a, name, o) {
+  const {app, hidden} = a, want = low(bare(name)).replace(/^8\//, "");
+  if (!want) stop("Which checklist? See checklists.");
+  if (want === "weekly review") {
+    if (hidden.page(app.REVIEW_LIST_PATH)) stop("No checklist called " + name + ".");
+    if (!o.step) return {review: true, ref: "Weekly review", path: app.REVIEW_LIST_PATH};
+    const s = stepAt(a, o.step);
+    return {review: true, ref: "Weekly review, " + s.title, step: s.step, path: app.REVIEW_LIST_PATH};
+  }
+  if (o.step) stop("--step is for the Weekly review.");
+  const all = app.checklistPages().filter(p => !hidden.page(p)), named = p => [app.pageTitle(p), app.baseName(p)].map(low);
+  const same = all.filter(p => named(p).includes(want)), near = same.length ? same : all.filter(p => named(p).some(n => n.includes(want)));
+  if (near.length !== 1) stop(near.length ? "Which checklist? " + near.map(app.pageRef).join(", ") : "No checklist called " + name + ". See checklists.");
+  return {ref: app.pageRef(near[0]), path: near[0]};
+}
+const itemsOf = (a, list) => list.step ? list.step.subs.map(s => s.text) : list.review ? stepsOf(a).map(s => s.title)
+  : a.app.V.pages.get(list.path).blocks.filter(b => b.title.trim() && !a.hidden.line(b)).map(b => b.title);
+READ.checklists = (a, _, o) => {
+  const {app, hidden} = a;
+  const checklists = [{ref: "Weekly review", when: "weekly"}].concat(app.checklistPages().filter(p => !hidden.page(p) && p !== app.REVIEW_LIST_PATH && app.canSchedule(p))
+    .map(p => ({ref: app.pageRef(p), when: app.routineSummary(p)})));
+  return {checklists, text: cut(checklists, o, c => `${c.ref}  ${c.when}`)};
+};
+READ.checklist = (a, [name], o) => {
+  const list = checklistAt(a, name, o), items = itemsOf(a, list);
+  return {ref: list.ref, items, text: list.ref + "\n" + (items.map((t, i) => `${String(i + 1).padStart(2)}  ${t}`).join("\n") || "No items.")};
 };
 
 // A page that is there, or one that was: history and restore are for both.
@@ -716,6 +754,38 @@ Object.assign(WRITE, {
   },
 });
 
+Object.assign(WRITE, {
+  "check-add"(a, [name, ...words], o) {
+    const {app} = a, text = words.join(" ").replace(/\s+/g, " ").trim(), list = checklistAt(a, name, o);
+    if (!text) stop("Add what?");
+    if (list.review && !list.step) stop("To which step of the review? Give --step NUMBER.");
+    if (itemsOf(a, list).some(t => low(t) === low(text))) stop(`"${text}" is on ${list.ref} already.`);
+    if (list.step) app.addReviewSub(list.step, text) || stop("That step was not found on the review's list.");
+    else { app.V.pages.get(list.path).blocks.push(app.newBlock({title: text})); app.touch(list.path); }
+    return {text: `Added to ${list.ref}: ${text}`};
+  },
+  "check-remove"(a, [name, ...words], o) {
+    const {app, hidden} = a, want = low(words.join(" ").trim()), list = checklistAt(a, name, o);
+    if (!want) stop("Remove what?");
+    if (list.review && !list.step) stop("From which step of the review? Give --step NUMBER.");
+    if (list.review) app.ensureReviewList();
+    const page = app.V.pages.get(list.path), found = [];
+    const look = (blocks, from = 0) => blocks.slice(from).forEach(b => { if (b.title.trim() && !hidden.line(b)) found.push({b, blocks}); if (!list.step) look(b.children || []); });
+    if (list.step) {
+      const step = app.flattenBlocks(page.blocks).find(b => b.title.trim() === list.step.title.trim()) || stop("That step was not found on the review's list.");
+      step.children = step.children.filter(k => k.title.trim());
+      look(step.children, 1);                       // the first line is the step's note
+    } else look(page.blocks);
+    const same = found.filter(x => low(x.b.title).trim() === want), near = same.length ? same : found.filter(x => low(x.b.title).includes(want));
+    if (near.length !== 1) stop(near.length ? "Which one? " + near.map(x => x.b.title).join(", ") : `"${words.join(" ")}" is not on ${list.ref}.`);
+    const {b, blocks} = near[0], under = app.flattenBlocks(b.children || []);
+    if (under.some(c => hidden.line(c))) stop("A private line is under it. Remove it in the app.");
+    blocks.splice(blocks.indexOf(b), 1);
+    app.touch(list.path);
+    return {text: `Removed from ${list.ref}: ${b.title}` + (under.length ? ` (and ${under.length} line${under.length > 1 ? "s" : ""} under it)` : "")};
+  },
+});
+
 /* ---------- ask for an update ----------
    The app's own mail (askMail), with a link on each line that answers it and
    a reference that brings the answer home. */
@@ -843,7 +913,7 @@ function change(config, folder, opts, cmd, args) {
 
 function parseArgs(argv) {
   const opts = {}, args = [], flags = new Set(["json", "dry-run", "note", "help", "no-notes"]);
-  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "address", "from"]);
+  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "step", "address", "from"]);
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--") { args.push(...argv.slice(i + 1)); break; }
     const m = /^--([a-z-]+)(?:=([\s\S]*))?$/.exec(argv[i]);
