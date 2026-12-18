@@ -4,107 +4,126 @@
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
   "1.283.0#345": `
-    cap | Names are hidden in the AI's prompt
-    say | Copy for AI, Plan. People, organisations and addresses go as placeholders.
-    # Examples here (Petra Lind, Kornblomst, VELORA, the tasting menu) are used
-    # by no other animation. The parts match aiDialog and aiHideRow: the count,
-    # Hide this too?, the copy button, the folded prompt, then step 2.
+    cap | Names are hidden from your AI
+    say | Why: an AI can help with a plan without knowing who it is about.
+    # One idea a scene: why, the swap, what the AI sees, the names back.
+    # Examples here (Petra Lind, Kornblomst, the tasting menu) are used by no
+    # other animation. Alt+A opens AI_COPY_CHOICES; the dialog is aiDialog, its
+    # list aiHideRow. The AI's own window is drawn as a box named Your AI.
     + pg col
-    s pg | width:430px;font-size:11.5px;gap:5px
+    s pg | width:430px;gap:6px
+    + l1 ln task > pg
+    + w1 > l1 | Agree the tasting menu with
+    + w2 > l1 | Petra Lind
+    + w3 > l1 | at
+    + w4 > l1 | Kornblomst
+    w 1200
+    o o w2+w4 below
+    w 600
+    o o w2+w4 below | Real names. Your AI does not need them
+    w 3200
+    o o l1 below
+    w 600
+    o o l1 below | Press Alt+A on the line: Copy for AI
+    w 2600
+    k Alt+A
+    w 900
+    - o
+    + mn card > pg
+    s mn | align-self:flex-start;padding:4px 10px;margin-left:24px
+    + m1 > mn | Plan
+    + m2 > mn | Slides
+    w 500
+    k
+    o o m1 right
+    w 600
+    o o m1 right | Plan makes a project of it
+    w 2400
+    p m1
+    - o
+    - mn
+    - l1
+    say | How: each name is swapped for a placeholder before you copy.
     + tt > pg | Plan it with an AI
     s tt | font-weight:700
     + s1 quiet > pg | 1. COPY THIS TO YOUR AI
     s s1 | font-size:10px
     + hd > pg | ▸ 2 names and contact details hidden
-    + ms row > pg
-    s ms | gap:6px;align-items:center
-    + mq > ms | Hide this too?
-    + mc btn > ms | VELORA
-    s mc | padding:1px 9px;border-radius:99px
+    + ls col gone > pg
+    s ls | margin-left:14px;align-self:flex-start
+    + n1 > ls | Petra Lind → #person1
+    + n2 > ls | Kornblomst → #org1
     + cp btn pri > pg | Copy the prompt
     s cp | align-self:flex-start
-    + rd > pg | ▸ Read the prompt: a name may be missed
-    + pr card gone > pg
-    s pr | padding:5px 9px;font-family:var(--mono);font-size:10.5px
-    + p1 > pr | TODO Agree the tasting menu with #person1
-    + p2 > pr | at #org1, for the #name1 evening
-    + s2 quiet gone > pg | 2. PASTE ITS ANSWER HERE
-    s s2 | font-size:10px
-    + an card gone > pg
-    s an | padding:5px 9px;font-size:11px
-    + a0 quiet > an | Paste the AI's answer here
-    + a1 > an
-    + sy quiet gone > pg | The names are back.
-    + cr btn gone > pg | Create
-    s cr | align-self:flex-end
-    + ts card gone > pg
-    s ts | padding:6px 10px;font-size:11px
-    + tst > ts | Made the project “Evening at Kornblomst” with its next action. Ctrl+Z takes it back.
-    + tso btn > ts | Open
-    w 900
-    o o mc below
+    w 1400
+    o o hd below
     w 600
-    o o mc below | It missed one. Click to hide it too
-    w 2600
-    p mc
-    - o
-    c ms +gone
-    t hd | ▸ 3 names and contact details hidden
-    w 1300
-    o o rd below
-    w 600
-    o o rd below | See what the AI gets
+    o o hd below | Click to see who is who
     w 2200
-    p rd
+    p hd
     - o
-    t rd | ▾ Read the prompt: a name may be missed
-    c pr -gone
-    w 800
-    o o pr above
+    t hd | ▾ 2 names and contact details hidden
+    c ls -gone
+    w 900
+    o o ls right
     w 600
-    o o pr above | #person1 stands for a name. The AI can still follow
-    w 3500
-    o o cp below
+    o o ls right | This list stays on your device
+    w 3000
+    o o cp right
     w 600
-    o o cp below | Copy it and paste it in your AI
-    w 2400
+    o o cp right | Copy, and paste it in your AI
+    w 2600
     p cp
     - o
+    c tt +gone
     c s1 +gone
     c hd +gone
+    c ls +gone
     c cp +gone
-    c rd +gone
-    c pr +gone
-    c s2 -gone
-    c an -gone
-    c cr -gone
+    say | The AI gets the placeholders instead of the names.
+    + ai card > pg
+    s ai | padding:7px 11px
+    + at quiet > ai | YOUR AI
+    s at | font-size:10px
+    + aq > ai | You: Agree the tasting menu with #person1 at #org1
+    s aq | font-size:12px
+    + aa > ai | AI: TODO Call #person1 to pick a date
+    s aa | font-size:12px;font-weight:600;margin-top:5px
+    w 1600
+    o o aa below
+    w 600
+    o o aa below | It plans the call without the name
+    w 3400
+    - o
+    - ai
+    c tt -gone
+    say | Paste its answer in GroupToDo, and your device puts the names back.
+    + s2 quiet > pg | 2. PASTE ITS ANSWER HERE
+    s s2 | font-size:10px
+    + an card > pg
+    s an | padding:6px 10px;font-size:12px
+    + a1 quiet > an | Paste the AI's answer here
+    + sy quiet gone > pg | The names are back.
+    + cr btn > pg | Create
+    s cr | align-self:flex-end
     w 1200
     o o an below
     w 600
-    o o an below | The AI answers about #person1. Paste it here
-    w 3000
+    o o an below | Paste what the AI wrote about #person1
+    w 2800
     p an
     - o
-    c a0 -quiet
-    t a0 | Evening at Kornblomst
-    t a1 | TODO Call Petra Lind about the tasting menu
+    c a1 -quiet
+    t a1 | TODO Call Petra Lind to pick a date
     c sy -gone
     c cr +pri
-    w 2600
-    o o cr left
+    w 900
+    o o a1 above
     w 600
-    o o cr left | Create makes the project, with the real names
-    w 2800
-    p cr
+    o o a1 above | #person1 is Petra Lind again
+    w 3400
     - o
-    c tt +gone
-    c s2 +gone
-    c an +gone
-    c sy +gone
-    c cr +gone
-    c ts -gone
-    w 2200
-    say | Let AI write it and Slides hide names the same way.
+    say | GroupToDo can miss a name. Click it under Hide this too?, or read the prompt before you copy.
     w 4000`,
   "1.275.0#576": `
     cap | Lists from Microsoft To Do

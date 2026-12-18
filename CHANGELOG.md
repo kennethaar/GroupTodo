@@ -5,6 +5,11 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.283.1 - 2026-12-19
+
+- Waiting for: the animation about hidden names now says why they are hidden and
+  shows where the real ones are kept (#345).
+
 ## 1.283.0 - 2026-12-19
 
 - Waiting for: Copy for AI (Plan and Slides) and the AI buttons in project
