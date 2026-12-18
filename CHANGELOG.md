@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.282.1 - 2026-12-18
+
+- Links and aliases: a link to a project still opens it after you complete the
+  project or change its status. Before, GroupToDo said the vault did not have
+  the page. A link to a project you have renamed is still not found (#474).
+
 ## 1.282.0 - 2026-12-18
 
 - Vault and sync: if you use GroupToDo through its optional server

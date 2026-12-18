@@ -1322,6 +1322,7 @@ js/145-horizons-view/linkReadyNow.js
 js/145-horizons-view/linkArrive.js
 js/145-horizons-view/linkOpeningLabel.js
 js/145-horizons-view/linkOpeningNode.js
+js/145-horizons-view/linkMovedTo.js
 js/145-horizons-view/untilLinkReady.js
 js/145-horizons-view/followDeepLink.js
 js/145-horizons-view/copyOneLine.js

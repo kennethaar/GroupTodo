@@ -1943,6 +1943,60 @@ var GTD_TEST = (() => {
     }
   });
 
+  test("#474 a link to a project that has changed status since opens it where it is now", async () => {
+    /* Reported: a link copied while the project was active said the vault does
+       not have the page once it was completed: the status is in the path. */
+    const was = {view: state.view, pagePath: state.pagePath, selected: state.selected}, hash = location.hash;
+    const at = code => join(STATUS_DIRS[code], "Kontor på øya.md");
+    const follow = async (path, line = "") => {
+      go("today");
+      history.replaceState(null, "", "#" + LINK_TAG + "&" + new URLSearchParams({s: V.space, p: path, ...(line ? {b: line} : {})}));
+      LAST_HASH = "";
+      await handleHash();
+      return state.view === "page" ? state.pagePath : state.view;
+    };
+    try {
+      for (const now of ["0", "2", "3", "-"]) {
+        V.pages.set(at(now), parsePage("- TODO Order the desk\n  id:: lnk474mv\n"));
+        clearMemo();
+        eq(await follow(at("1")), at(now), "a link from when it was active does not open it under status " + now);
+        if (now !== "0") V.pages.delete(at(now));
+        else {
+          eq(await follow(at("1"), "lnk474mv"), at(now), "a link to a line does not open the moved project");
+          eq(state.selected, getPage(at(now)).blocks[0].id, "the linked line is not the one picked");
+          await new Promise(r => setTimeout(r, 200));   // the line's panel opens just after the page
+          closeModal();
+          // A project of that name where the link says is the one meant.
+          V.pages.set(at("1"), parsePage("- TODO Paint the wall\n"));
+          clearMemo();
+          eq(await follow(at("1")), at("1"), "the link left the page it names for another of the same name");
+          // Completed is listed last in a big folder: not there yet is not moved.
+          V.pages.delete(at("0"));
+          const rec = LOADED.get(V.space), stubs = rec.stubs;
+          try {
+            rec.stubs = rec.stubs || new Set();
+            const link = {space: V.space, path: at("0"), block: ""};
+            await untilLinkReady(link, 0);
+            eq(link.path, at("0"), "the link left for another status before its own folder was listed");
+          } finally { rec.stubs = stubs; }
+          V.pages.delete(at("1"));
+        }
+      }
+      // Only a project moves between statuses: a note of the same name is another page.
+      V.pages.set(join(PAGES, "Kontor på øya.md"), parsePage("- A note\n"));
+      clearMemo();
+      eq(await follow(at("1")), "today", "a link to a project opened a note of the same name");
+    } finally {
+      for (const p of [...["0", "1", "2", "3", "-"].map(at), join(PAGES, "Kontor på øya.md")]) V.pages.delete(p);
+      clearMemo();
+      closeModal();
+      history.replaceState(null, "", location.pathname + location.search + hash);
+      LAST_HASH = location.hash;
+      state.selected = was.selected;
+      go(was.view, was.pagePath ? {pagePath: was.pagePath} : {});
+    }
+  });
+
   test("#474 every context gets a widget file of its next actions, and a tick there marks the line done", async () => {
     /* Widgets: no setup in GroupToDo. Every context, parent and sub context,
        gets a file in Widgets/ that a widget app shows; a tick there comes
@@ -8738,6 +8792,7 @@ var GTD_TEST = (() => {
   test("#419 choosing a folder logs what the browser gave and where it stopped", async () => {
     const n = "Test419", picker = window.showDirectoryPicker, dir = CAP.dirPicker;
     const logged = since => APP_LOG.slice(since).join("\n");
+    APP_LOG.length = 0;              // the log keeps its last 600 lines: full, its length no longer marks a place
     try {
       await createSpace(n, "local");
       CAP.dirPicker = true;
