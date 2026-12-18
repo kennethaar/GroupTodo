@@ -57,8 +57,11 @@ Write
   add "TEXT"                    a task on today's page, read as the app reads it:
                                 "Call Ola @phone tomorrow"
       --to REF  --due DATE  --note (a plain line, not a task)
+      --under TEXT              an email or other text kept under it, word for word, in a folded note
+  under ID --under TEXT         the same, under a line that is there already
   done ID                       tick a task off; a repeating one gets its next
   state ID TODO|DOING|WAIT|DONE|CANCELLED
+  context ID NAME|none          where or with what: "context t1a2b3c home". One you already have
   due ID DATE|none              DATE is 2026-10-05, or words: tomorrow, friday
   new REF [--outcome TEXT]      a page; its folder is its kind: "1/Fix sink", "p/Name", "z/Note"
   set REF KEY VALUE             a page property; an empty VALUE takes it away
@@ -589,7 +592,28 @@ function setState(a, id, state) {
     (stuck ? `\n${app.pageRef(project)} has no next action now.` : "")};
 }
 
+/* Text from outside, word for word, in a folded note box under a line. The fence
+   keeps its dashes, TODOs and links from being read as lines of your own, and the
+   line it hangs on is dealt with already, so Clarify does not ask what it is. */
+function keepUnder(a, path, block, text) {
+  const rows = String(text).replace(/\r\n?/g, "\n").split("\n").map(l => l.replace(/\s+$/, "").replace(/^(\s*)```/, "$1\'\'\'"));
+  while (rows.length && !rows[0]) rows.shift();
+  while (rows.length && !rows.at(-1)) rows.pop();
+  if (!rows.length) stop("What text?");
+  const head = rows.find(Boolean).replace(/[[\]`]/g, "").replace(/\s+/g, " ").trim();
+  const b = a.app.newBlock({title: "Pasted text: " + (head.length > 80 ? head.slice(0, 79).trim() + "…" : head)});
+  b.body = ["```folded", ...rows, "```"];
+  (block.children || (block.children = [])).push(b);
+  if (a.app.isJournalPath(path)) a.app.clDeal(path, b);
+  a.app.touch(path);
+  return `${rows.length} line${rows.length > 1 ? "s" : ""} of pasted text under it`;
+}
+
 const WRITE = {
+  under(a, [id, ...words], o) {
+    const {path, block} = findLine(a, id), kept = keepUnder(a, path, block, o.under ?? words.join(" "));
+    return {text: `${block.title}, with ${kept}`};
+  },
   add(a, words, o) {
     const {app} = a, text = words.join(" ").replace(/\s*[\r\n]+\s*/g, " ").trim();
     if (!text) stop("Add what?");
@@ -609,11 +633,24 @@ const WRITE = {
     }
     app.createLinkedPages(block.title);
     app.touch(path);
-    const due = app.dueDate(block);
-    return {text: `Added to ${app.pageRef(path)}: ${block.state ? block.state + " " : ""}${block.title}${due ? "  due " + due : ""}`};
+    const due = app.dueDate(block), kept = o.under === undefined ? "" : ", with " + keepUnder(a, path, block, o.under);
+    return {text: `Added to ${app.pageRef(path)}: ${block.state ? block.state + " " : ""}${block.title}${due ? "  due " + due : ""}${kept}`};
   },
   done: (a, [id]) => setState(a, id, "DONE"),
   state: (a, [id, state = ""]) => setState(a, id, state.toUpperCase()),
+  context(a, [id, ...words]) {
+    const {app} = a, {path, block} = findLine(a, id), want = words.join(" ").trim().replace(/^@/, "").replace(/^\[\[c\/([^\]]+)\]\]$/, "$1");
+    if (!want) stop("Which context? Or none.");
+    if (!block.state) stop("That line is a note, not a task.");
+    const none = low(want) === "none", mine = app.contextList(), name = mine.find(c => low(c) === low(want));
+    if (!none && !name) stop(`You have no context called ${want}. There is: ${mine.map(c => "@" + c).join(", ") || "none yet"}.`);
+    const link = /\s*\[\[c\/[^\]]+\](?:\[[^\]]*\])?\]/g, was = block.title;
+    const bare = was.replace(link, "").trim();
+    block.title = none ? bare : bare + ` [[c/${name}]]`;
+    if (block.title !== was) app.touch(path);
+    app.clearMemo();
+    return {text: `${none ? "No context" : "@" + name}: ${bare}`};
+  },
   due(a, [id, ...day]) {
     const {path, block} = findLine(a, id), words = day.join(" ");
     if (!words) stop("Which day? Or none.");
@@ -913,7 +950,7 @@ function change(config, folder, opts, cmd, args) {
 
 function parseArgs(argv) {
   const opts = {}, args = [], flags = new Set(["json", "dry-run", "note", "help", "no-notes"]);
-  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "step", "address", "from"]);
+  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "step", "address", "from", "under"]);
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--") { args.push(...argv.slice(i + 1)); break; }
     const m = /^--([a-z-]+)(?:=([\s\S]*))?$/.exec(argv[i]);

@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.280.0 - 2026-12-18
+
+- Vault and sync: from the command line you can now give a task a context
+  (`context`) and keep an email under it (`under`, or `add --under`). The email
+  is saved word for word in a folded note (#571).
+- Vault and sync: Ask for an update and Send an update now leave out folded
+  notes, as Copy text does (#571).
+
 ## 1.279.4 - 2026-12-18
 
 - Getting started: the Microsoft To Do import now lists only the tags of the

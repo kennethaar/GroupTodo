@@ -129,6 +129,27 @@ export function cliTest(name) {
     const ring = idOf("Ring");
     good("due", ring, "2026-12-01");
     has(read("pages/1/Garden house.md"), "DEADLINE:: [[2026-12-01]]", "a date is changed");
+    // A context on a task that is there: one of your own, in place of the one it had.
+    good("context", ring, "none");
+    hasNot(read("pages/1/Garden house.md"), "nails [[c/", "a context is taken away");
+    good("context", idOf("Ring"), "@Computer");
+    has(read("pages/1/Garden house.md"), "- TODO Ring [[p/Rolf Moe]] about nails [[c/computer]]", "and given");
+    ok(run("context", idOf("Ring"), "moon").code === 1, "never a context you do not have");
+    // Pasted text under a task is kept word for word, and nothing in it is read as a line of yours.
+    const pasted = "Subject: Nails\n\n- TODO buy a boat\nDEADLINE:: [[2026-12-20]]\n```\nBest, [[1/Nothing here]]";
+    good("add", "Answer about nails @computer", "--under=" + pasted);
+    good("under", idOf("Ring"), "--under=" + pasted);
+    const kept = read("journals/Kari Lund/" + days[0]);
+    has(kept, "  - Pasted text: Subject: Nails\n    ```folded\n    Subject: Nails\n\n    - TODO buy a boat\n    DEADLINE:: [[2026-12-20]]\n    \'\'\'\n    Best, [[1/Nothing here]]\n    ```", "the text is under the task");
+    has(kept, "clarified_lines::", "and Clarify does not ask about it");
+    ok(json("tasks").tasks.every(t => t.title !== "buy a boat"), "its TODO is not a task");
+    ok(!existsSync(file("pages/1/Nothing here.md")), "its links make no page");
+    good("add", "One more thing", "--note");
+    const toRolf = JSON.stringify(json("ask", "Rolf Moe", idOf("Ring"), "--from", "kari@example.org", "--dry-run").mail);
+    has(toRolf, "nails", "he is asked about it");
+    hasNot(toRolf, "buy a boat", "and never sent the email you pasted");
+    hasNot(toRolf, "Pasted text", "nor told that there is one");
+    ok(read("journals/Kari Lund/" + days[0]).includes("    - TODO buy a boat\n    DEADLINE:: [[2026-12-20]]"), "and it survives the next change");
     good("new", "1/Bird table", "--outcome", "Birds eat there");
     has(read("pages/1/Bird table.md"), "outcome:: Birds eat there", "a project is started");
     ok(run("new", "1/Bird table").code === 1, "never twice");

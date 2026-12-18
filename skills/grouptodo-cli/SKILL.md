@@ -36,6 +36,8 @@ For how the app itself works, ask it: `grouptodo about waiting for`. Do not answ
     grouptodo done t1a2b3c
     grouptodo state t1a2b3c DOING        # start it; also TODO, WAIT, CANCELLED
     grouptodo due t1a2b3c friday
+    grouptodo context t1a2b3c home       # one of the user's own contexts; none takes it away
+    grouptodo under t1a2b3c --under="$(cat mail.txt)"   # an email kept word for word under a task; add takes --under too
     grouptodo new "1/Fix sink" --outcome "No drip for a week"
     grouptodo new "z/Sink parts"         # a plain note page
     grouptodo set "1/Fix sink" outcome "Tap fixed"   # a page property; "" takes it away
