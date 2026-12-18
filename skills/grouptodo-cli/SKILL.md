@@ -10,6 +10,7 @@ Run `grouptodo help` for every command. It works on the files directly; the app 
 Use it instead of opening, searching or editing the vault's .md files:
 
 - It leaves out pages and lines the user marked private. Raw files do not. If output says lines are "not shown", tell the user so if it matters, and do not look for them another way.
+- Emails and other text the user pasted, and folded notes, print as "Pasted text (not shown)". They are for the user to read in the app, so work from the task's own words. Do not open the file or change the settings to see them.
 - A rename, move or tick here is the app's own: links follow, dates and names are stamped, repeats get their next one, and the old file is kept.
 
 ## Reading

@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.281.0 - 2026-12-18
+
+- Vault and sync: the command line, which AI assistants can use, no longer shows
+  or searches text you pasted under a line or your folded notes. Programs that
+  open your files directly can still read them. If your AI runs on your own
+  computer, you can turn this off with `"showPasted": true` in the command's
+  settings file (#571).
+
 ## 1.280.0 - 2026-12-18
 
 - Vault and sync: from the command line you can now give a task a context

@@ -21,6 +21,10 @@
          }
        }
 
+   Text you pasted under a line, and every folded note, is not printed or
+   searched either: "Pasted text (not shown)". "showPasted": true in the config
+   file prints it. Only for a config that nothing but a local AI uses.
+
    Private is for what must not reach an AI in the cloud. It is left out of
    everything printed and only counted. A rename still mends links in it. It
    does not stop a program that opens the files itself.
@@ -295,6 +299,34 @@ function privacy(app, {pages = [], ids = []}) {
   }
   return {page: path => shut.has(path) || byName(path), line: b => lines.has(b), add: path => shut.add(path)};
 }
+
+/* ---------- pasted text and folded notes (#571) ----------
+   Somebody else's words, kept to be read in the app. A reading command works on
+   pages without them, so that a search cannot tell what is in one either. A
+   command that writes needs the whole page, and has its answer cleaned. */
+const PASTED = /^Pasted text: /, FOLD = /^\s*```.*\bfolded\b/, NOT_SHOWN = "Pasted text (not shown)", NOTE_NOT_SHOWN = "(folded note, not shown)";
+function withoutPasted(a) {
+  lineIds(a);                                      // an id is made from the line's own words
+  const strip = (body, all) => {
+    const out = [];
+    for (let i = 0; i < body.length; i++) {
+      if (!FOLD.test(body[i]) && !(all && /^\s*```/.test(body[i]))) { out.push(body[i]); continue; }
+      while (++i < body.length && !/^\s*```/.test(body[i]));
+      if (!all) out.push(NOTE_NOT_SHOWN);
+    }
+    return out;
+  };
+  for (const page of a.app.V.pages.values()) a.app.walkBlocks(page.blocks, b => {
+    const pasted = PASTED.test(b.title || "");
+    if (b.body) b.body = strip(b.body, pasted);
+    if (pasted) b.title = NOT_SHOWN;
+  });
+  a.app.clearMemo();
+  return a;
+}
+const cleaned = x => typeof x === "string" ? x.replace(/```[^\n`]*\bfolded\b[\s\S]*?(?:```|$)/g, NOTE_NOT_SHOWN).replace(/Pasted text: [^\n]*/g, NOT_SHOWN)
+  : Array.isArray(x) ? x.map(cleaned) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, cleaned(v)])) : x;
+let clean = cleaned;                               // until a config says otherwise
 
 /* ---------- finding things ---------- */
 
@@ -967,14 +999,15 @@ function main(argv) {
   const {opts, args} = parseArgs(argv), cmd = args.shift();
   if (!cmd || cmd === "help" || opts.help) return {text: HELP.trimEnd()};
   const config = readConfig();
+  if (config.showPasted === true) clean = x => x;
   if (cmd === "areas") {
     const areas = Object.entries(config.areas || {}).map(([name, dir]) => ({name, folder: resolve(home(dir))}));
     return {areas, text: areas.map(x => `${x.name}  ${x.folder}`).join("\n") || "None. List them in " + CONFIG + ", or give --vault DIR."};
   }
   if (!Object.hasOwn(READ, cmd) && !Object.hasOwn(WRITE, cmd)) stop("No command " + cmd + ". See: grouptodo help");
   const folder = folderOf(config, opts);
-  if (Object.hasOwn(WRITE, cmd)) return withLock(folder.root, () => change(config, folder, opts, cmd, args));
-  const {text, ...data} = READ[cmd](openArea(config, folder), args, opts);
+  if (Object.hasOwn(WRITE, cmd)) return clean(withLock(folder.root, () => change(config, folder, opts, cmd, args)));
+  const {text, ...data} = READ[cmd](config.showPasted === true ? openArea(config, folder) : withoutPasted(openArea(config, folder)), args, opts);
   return opts.json ? data : {text};
 }
 
@@ -983,7 +1016,7 @@ try {
   const r = main(process.argv.slice(2));
   process.stdout.write((asJson ? JSON.stringify(r, null, 1) : r.text) + "\n");
 } catch (e) {
-  if (asJson) process.stdout.write(JSON.stringify({error: e.message}) + "\n");
-  process.stderr.write((e instanceof Stop ? e.message : "This is a fault in grouptodo-cli, and nothing was written unless it says so above.\n" + e.stack) + "\n");
+  if (asJson) process.stdout.write(JSON.stringify({error: clean(e.message)}) + "\n");
+  process.stderr.write((e instanceof Stop ? clean(e.message) : "This is a fault in grouptodo-cli, and nothing was written unless it says so above.\n" + clean(e.stack)) + "\n");
   process.exitCode = 1;
 }

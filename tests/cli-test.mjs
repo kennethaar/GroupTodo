@@ -144,6 +144,21 @@ export function cliTest(name) {
     has(kept, "clarified_lines::", "and Clarify does not ask about it");
     ok(json("tasks").tasks.every(t => t.title !== "buy a boat"), "its TODO is not a task");
     ok(!existsSync(file("pages/1/Nothing here.md")), "its links make no page");
+    // What was pasted, and any folded note, is not printed unless the settings say that only a local AI reads it (#571).
+    writeFileSync(file("pages/1/Letters.md"), "title:: Letters\nstatus:: 1 = active\n\n- TODO Answer the bank\n  - Pasted text: Dear Walrus\n    ```\n    Walrus opened up\n    ```\n- My own note\n  ```folded\n  Walrus folded away\n  ```\n- After it\n");
+    const letters = () => [["page", "1/Letters"], ["search", "answer"], ["review", "2"], ["tasks"], ["links", "p/Rolf Moe"]].map(c => good(...c) + JSON.stringify(json(...c))).join("\n");
+    const shut = letters();
+    hasNot(shut, "Walrus", "pasted text is not printed, folded or not"); hasNot(shut, "buy a boat", "on no page");
+    has(shut, "Pasted text (not shown)", "but that there is one is"); has(shut, "After it", "and the lines round it are there");
+    ok(!json("search", "walrus").hits.length, "a search does not tell what is in it");
+    hasNot(good("under", json("search", "pasted text").hits.find(h => h.page === "1/Letters").id, "more"), "Walrus", "nor does a change");
+    has(read("pages/1/Letters.md"), "Walrus opened up", "the file keeps it");
+    const settings = readFileSync(config, "utf-8");
+    writeFileSync(config, JSON.stringify({...JSON.parse(settings), showPasted: true}));
+    ok(json("search", "walrus").hits.length === 2, "a local AI finds it");
+    has(good("page", "1/Letters"), "Walrus folded away", "and reads it");
+    writeFileSync(config, settings);
+    rmSync(file("pages/1/Letters.md"));
     good("add", "One more thing", "--note");
     const toRolf = JSON.stringify(json("ask", "Rolf Moe", idOf("Ring"), "--from", "kari@example.org", "--dry-run").mail);
     has(toRolf, "nails", "he is asked about it");
