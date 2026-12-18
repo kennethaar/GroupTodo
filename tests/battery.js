@@ -103,7 +103,7 @@ var GTD_TEST = (() => {
     ok(t, "update toast");
     has(t.textContent, "v9.0.0");
     // Each line says what the new thing is, not only where it lives ("Shiny thing", "A page").
-    eq([...t.querySelectorAll(".newslist li")].map(li => li.textContent), ["It shines.", "It also does."]);
+    eq([...t.querySelectorAll(".newslist li")].map(li => [li.querySelector(".newswhere")?.textContent, li.lastChild.textContent]), [["Shiny thing", "It shines."], ["Another", "It also does."]], "each new thing under where it lives");
     has(t.textContent, "Download now");
     const b = document.querySelector("#appUpdate");
     ok(!b.hidden, "badge shown");
@@ -128,7 +128,11 @@ var GTD_TEST = (() => {
     ok(t, "what's new toast");
     has(t.textContent, "since v" + before);
     const first = newsEntries(HELP_NEWS)[0].items[0];
-    eq(t.querySelector(".newslist li").textContent, first.lead, "the first line says what the newest thing is, not " + first.head);
+    const li = t.querySelector(".newslist li");
+    has(li.textContent, first.lead, "the first line says what the newest thing is");
+    // A first sentence alone ("The page now starts with...") does not say which page: its head says where.
+    eq(li.querySelector(".newswhere")?.textContent, first.head, "the newest thing does not say where it is");
+    ok(li.textContent.indexOf(first.head) < li.textContent.indexOf(first.lead), "where it is does not come first");
     eq(PREF.get("ran.version"), APP_VERSION);
     t.remove();
     maybeShowWhatsNew();
@@ -146,6 +150,8 @@ var GTD_TEST = (() => {
     const firstItem = all[0].items[0], bold = m.querySelector("li strong");
     ok(firstItem.head && bold, "a new thing with a bold line");
     ok(!bold.textContent.includes(firstItem.head), "the bold line is not the help topic's name");
+    eq(bold.closest("li").querySelector(".newswhere")?.textContent, firstItem.head, "the new thing does not say where it is");
+    ok(bold.closest("li").querySelector(".newswhere").compareDocumentPosition(bold) & Node.DOCUMENT_POSITION_FOLLOWING, "where it is is not above what it is");
     const plain = s => s.toLowerCase().replace(/\s*\(#\d+\)/g, "").trim();
     ok(bold.textContent.length > 15 && plain(firstItem.text).includes(plain(bold.textContent)), "it is the thing's own first sentence");
     const idea = m.querySelector('.feedback a[href*="/issues/new"]');

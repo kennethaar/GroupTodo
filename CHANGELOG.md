@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.274.2 - 2026-12-18
+
+- What's new (#578): it names where each new thing is, such as
+  "Weekly review", above what it is. The first sentence alone often did not
+  say which page it meant. This holds in the welcome message, the update
+  message and the What's new list.
+
 ## 1.274.1 - 2026-12-18
 
 - States and Waiting for (#577): the tick's hover text now says what a click does.

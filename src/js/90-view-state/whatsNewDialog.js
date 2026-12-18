@@ -10,6 +10,7 @@ function whatsNewDialog(entries, {update = null, since = null} = {}) {
     body.append(el("ul", {}, ...e.items.map(x => {
       const topic = update ? null : newsTopic(x);
       return el("li", {"data-news": newsAnimKey(e, x)},
+        x.head ? el("span", {class: "newswhere"}, x.head) : null,
         el("strong", {}, x.lead), x.rest ? " " + x.rest : "",
         el("span", {class: "newsacts"},
           topic ? el("button", {class: "textbtn", title: HELP[topic].title,

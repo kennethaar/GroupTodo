@@ -35,6 +35,7 @@
 /* A new version, and what it brings (#256). */
 .newslist{margin:4px 0 10px;padding-left:18px;color:var(--fg2)}
 .newslist li{margin:2px 0}
+.newswhere{display:block;font-size:12px;font-weight:600;color:var(--fg3);letter-spacing:.01em}
 .toast.update,.toast.whatsnew{border-color:var(--accent)}
 /* On a line of its own under the name: the sidebar has no room beside it. */
 .appupdate{order:3;flex:0 0 calc(100% - 38px);margin:-6px 0 0 38px;padding:2px 0;text-align:left;background:none;border:0;
