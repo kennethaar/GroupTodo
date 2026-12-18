@@ -11,13 +11,15 @@ document.getElementById("appVersion").textContent = "v" + APP_VERSION;
    ============================================================ */
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+/* What a click on an element built here runs, for the bug report (clickRan). */
+const ON_CLICK = new WeakMap();
 const el = (tag, attrs={}, ...kids) => {
   const n = document.createElement(tag);
   for (const [k,v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
     if (k === "class") n.className = v;
     else if (k === "html") n.innerHTML = v;
-    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k.startsWith("on")) { n.addEventListener(k.slice(2), v); if (k === "onclick") ON_CLICK.set(n, v); }
     else if (k === "data") for (const [dk,dv] of Object.entries(v)) n.dataset[dk] = dv;
     else n.setAttribute(k, v);
   }

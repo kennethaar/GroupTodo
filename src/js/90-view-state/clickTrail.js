@@ -1,7 +1,7 @@
-/* The bug button's memory: what kind of thing was clicked in the last 30
-   seconds, never what it said. Only the tag, its role and the app's own
-   class names are kept (no text, ids, links or values), so a task's words
-   can never end up in a report. A class counts only if the app's own
+/* The bug button's memory: where the last 30 seconds' clicks were, what kind
+   of thing was there and which functions it ran, never what it said. Only the
+   tag, its role, the app's own class names and function names are kept (no
+   text, ids, links or values), so a task's words can never end up in a report. A class counts only if the app's own
    stylesheet names it, so a class ever built from a word is left out. */
 let APP_CLASSES = null;
 function appClasses() {
@@ -22,26 +22,28 @@ function clickKind(t) {
   const role = e.getAttribute("role");
   return e.tagName.toLowerCase() + (role ? "[" + role + "]" : "") + (cls ? "." + cls : "");
 }
+/* The functions a click runs, by name: the handler's own, else the ones its
+   code calls. Read from the app's code, so no value is ever in it. */
+function clickRan(t) {
+  let n = t;
+  while (n && !ON_CLICK.has(n)) n = n.parentElement;
+  const f = n && ON_CLICK.get(n);
+  if (!f) return "";
+  if (f.name && f.name !== "onclick") return f.name;
+  const skip = new Set(["if", "for", "while", "switch", "catch", "return", "function", "async", "el", "setTimeout"]);
+  const calls = [...String(f).matchAll(/(?<![.\w$])([A-Za-z_]\w*)\(/g)].map(m => m[1]).filter(x => !skip.has(x));
+  return [...new Set(calls)].slice(0, 4).join(", ");
+}
 function clickTrailOn() {
   document.addEventListener("click", ev => {
     const now = Date.now();
-    CLICK_TRAIL.push({t: now, k: clickKind(ev.target)});
+    CLICK_TRAIL.push({t: now, k: clickKind(ev.target), ran: clickRan(ev.target),
+      at: ev.detail ? Math.round(ev.clientX) + ", " + Math.round(ev.clientY) : "keyboard"});
     while (CLICK_TRAIL.length && now - CLICK_TRAIL[0].t > 30000) CLICK_TRAIL.shift();
   }, true);
 }
 function clickTrailText(at = Date.now()) {
   const rows = CLICK_TRAIL.filter(c => at - c.t <= 30000)
-    .map(c => "-" + Math.round((at - c.t) / 1000) + "s  " + c.k);
+    .map(c => Math.round((at - c.t) / 1000) + " s ago  (" + c.at + ")  " + c.k + (c.ran ? "  ran " + c.ran : ""));
   return rows.length ? rows.join("\n") : "(no clicks)";
-}
-/* The same list in words anyone reads, for the dialog. */
-function clickWord(k) {
-  const tag = k.split(/[.[]/)[0];
-  return /\bblk\b|outline/.test(k) ? "a task line" : /menu/.test(k) ? "a menu" : /modal|dialog/.test(k) ? "a window"
-    : tag === "button" || /\[button\]/.test(k) ? "a button" : tag === "a" ? "a link"
-    : /input|textarea|select/.test(tag) ? "a text box" : tag === "label" ? "a choice" : "somewhere on the page";
-}
-function clickTrailWords(at = Date.now()) {
-  const rows = CLICK_TRAIL.filter(c => at - c.t <= 30000).map(c => Math.round((at - c.t) / 1000) + " s ago: " + clickWord(c.k));
-  return rows.length ? rows.join("\n") : "No clicks yet.";
 }

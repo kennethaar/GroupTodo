@@ -9,6 +9,15 @@ that breaks existing vaults. Newest first.
 
 - Getting started: the ladybug button for reporting a problem is now in the
   bottom right corner, below the Help button and the timer (#576).
+- Getting started: Report a problem now shows the exact text it adds to your
+  message: where you clicked in the last 30 seconds, which part of the app's
+  code ran, the version, your window size and your browser. Your tasks and
+  notes are not in it (#576).
+- Getting started: in the Microsoft To Do import, the "Also bring the N done
+  tasks" tick box and the summary of where your lists go (for example
+  "4 projects to Active") now sit next to the Add button instead of at the
+  bottom of a long list. Ticking a tag no longer scrolls the window back to
+  the top (#576).
 
 ## 1.279.1 - 2026-12-18
 

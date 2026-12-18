@@ -87,5 +87,6 @@
 .mst-use{min-height:44px}
 .mst-tags{border:0;margin:2px 0 6px;padding:0;color:var(--fg2);font-size:13px;display:flex;flex-wrap:wrap;gap:0 14px}
 .mst-tags legend{padding:0;margin-bottom:2px}.mst-tags label{display:flex;gap:6px;align-items:center;min-height:44px}
-.mst-done{display:flex;gap:8px;align-items:center;margin:10px 0 4px;color:var(--fg2)}
-.mst-sum{margin-top:10px;font-size:13px;color:var(--fg2)}
+.mst-done{display:flex;gap:8px;align-items:center;color:var(--fg2)}
+.mst-sum{font-size:13px;color:var(--fg2)}
+.modal .foot:has(.mst-pin){flex-wrap:wrap}.mst-pin{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;font-size:13px}

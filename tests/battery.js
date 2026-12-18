@@ -9535,22 +9535,28 @@ var GTD_TEST = (() => {
 
   /* #576 the import itself: Bring your notes in › Microsoft To Do, paste, a card per list with what
      it becomes (guessed from its layout), #tags offered as contexts, then Add with an Undo that stays. */
-  test("#576 bug button: the report lists the kinds of things clicked in the last 30 seconds, never their text", async () => {
+  test("#576 bug button: the report lists where you clicked in the last 30 seconds and what it ran, never the text, and shows exactly what it sends", async () => {
     let why = "";
     try { bugButton(); } catch (e) { why = e.message; }
     const b = document.querySelector("#bugBtn");
     if (!b) throw new Error("no bug button: demo=" + !!window.GTD_DEMO + " " + why);
-    const secret = el("button", {class: "btn ghost", id: "secretId"}, "Call Dr Hansen about my rash");
-    document.body.append(secret); secret.click(); secret.remove();
+    const note = "Call Dr Hansen about my rash";
+    const secret = el("button", {class: "btn ghost", id: "secretId", onclick: () => trim(note)}, note);
+    document.body.append(secret);
+    secret.dispatchEvent(new MouseEvent("click", {bubbles: true, detail: 1, clientX: 321, clientY: 45})); secret.remove();
     CLICK_TRAIL.push({t: Date.now() - 40000, k: "old.click"});
     const txt = clickTrailText();
     if (!/button\.btn\.ghost/.test(txt)) throw new Error("click not listed: " + txt);
+    if (!/321, 45/.test(txt)) throw new Error("no coordinates: " + txt);
+    if (!/ran trim\b/.test(txt)) throw new Error("no function: " + txt);
     if (/Hansen|secretId/.test(txt)) throw new Error("text or id leaked: " + txt);
     if (/old\.click/.test(txt)) throw new Error("kept a click older than 30 s");
     b.click(); await new Promise(r => setTimeout(r, 50));
     const mo = document.querySelector("#modalRoot .modal");
     if (!/Report a problem/.test(mo?.textContent || "")) throw new Error("no report dialog");
-    if (!mo.querySelector(".bugtrail")) throw new Error("trail not shown to the user");
+    const shown = mo.querySelector(".bugtrail")?.textContent || "";
+    if (!/321, 45.*ran trim/.test(shown)) throw new Error("the trail is not shown as it is sent: " + shown);
+    eq(bugReportBody("It broke", shown), "It broke\n\n---\n" + shown, "the report is their words and the box, nothing else");
     closeModal();
   });
 
@@ -9639,6 +9645,16 @@ var GTD_TEST = (() => {
       ok(!card("📥 Tasks").querySelector(".mst-use"), "To Do's own Tasks list is offered as a context");
       has(m().textContent, "Also bring the 1 done tasks");
       ok(!m().querySelector(".mst-done input").checked, "done tasks are brought by default");
+      // However long the list, what Add will do stays in sight, and a tick does not scroll it back up.
+      const body = () => m().querySelector(".body");
+      ok(!body().contains(m().querySelector(".mst-done")) && !body().contains(m().querySelector(".mst-sum")), "the done tick and the summary scroll away");
+      const low = el("style", {}, ".modal .body{max-height:120px;flex:none}"); document.head.append(low);
+      try {
+        for (let n = 0; n < 2; n++) {                      // on, and off again
+          body().scrollTop = 90; m().querySelector(".mst-done input").click();
+          eq(body().scrollTop, 90, "a tick scrolls the lists back up");
+        }
+      } finally { low.remove(); }
       // Shopping is a context list; #phone is the context of a task; #computer stays a word.
       chip(card("🛒 Shopping"), "Tasks to do").click();
       card("🛒 Shopping").querySelector(".mst-use").click();
