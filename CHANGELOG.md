@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.279.1 - 2026-12-18
+
+- Getting started: the Microsoft To Do import now also accepts a list email
+  in plain text, where tasks are marked ❏ and ✔. This works in the import box
+  and when you paste the email into a page. Before, GroupToDo said the email
+  was not from To Do. Steps, stars and due dates come along (#576).
+- Getting started: the button for reporting a problem is now a white ladybug
+  instead of a black dot, and it no longer covers the timer (#576).
+
 ## 1.279.0 - 2026-12-18
 
 - Vault and sync: you can now change your checklists from the command line.

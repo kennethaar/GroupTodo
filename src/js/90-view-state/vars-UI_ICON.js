@@ -49,6 +49,10 @@ const ICON_SPARKLE      = '<path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L
 const ICON_CONFETTI    = '<path d="M4 20l6-14M9 20l4-11M14 20l3-8"/><circle cx="18" cy="5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14" cy="4" r="1" fill="currentColor" stroke="none"/><circle cx="20" cy="9" r="1" fill="currentColor" stroke="none"/>';
 const ICON_LIGHTBULB  = '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3 11.2V16h6v-1.8A6 6 0 0 0 12 3z"/>';
 const ICON_BUG          = '<circle cx="12" cy="13" r="5"/><path d="M9 9l-2-2M15 9l2-2M7 13H3M21 13h-4M9 18l-2 2M15 18l2 2M12 8V5"/>';
+/* The corner button's ladybug: a solid body, with the wing line and spots in the button's own colour. */
+const ICON_LADYBUG      = '<path class="legs" d="M10 4L8.6 1.8M14 4l1.4-2.2M4.2 10.5L2 9.3M19.8 10.5L22 9.3M3.6 14.5H1.4M20.4 14.5h2.2M5 18.6l-1.9 1.5M19 18.6l1.9 1.5"/>' +
+  '<path d="M7.4 6.9a4.7 4.7 0 0 1 9.2 0z"/><path d="M6.2 8.2h11.6a8.6 8.6 0 0 1 2.4 6c0 4.6-3.7 8.1-8.2 8.1s-8.2-3.5-8.2-8.1a8.6 8.6 0 0 1 2.4-6z"/>' +
+  '<path class="line" d="M12 8v14.5"/><g class="spots"><circle cx="8" cy="12" r="1.8"/><circle cx="16" cy="12" r="1.8"/><circle cx="8.6" cy="17.3" r="1.8"/><circle cx="15.4" cy="17.3" r="1.8"/></g>';
 const ICON_STAR        = '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.2-5.4 3.2 1.3-6-4.6-4.1 6.1-.6z"/>';
 const ICON_STAR_FILL  = '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.2-5.4 3.2 1.3-6-4.6-4.1 6.1-.6z" fill="currentColor" stroke="none"/>';
 const ICON_DATE        = '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>';

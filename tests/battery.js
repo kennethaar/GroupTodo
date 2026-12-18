@@ -9516,6 +9516,21 @@ var GTD_TEST = (() => {
     eq([rake.title, rake.done, rake.notes], ["Rake leaves", true, "Done in October."], "done heading skipped, the done task kept");
     eq(r.lists[1].tasks[0].steps, [{title: "Major keys", done: false}], "a tab indent is a step too");
     eq(parseToDoMail("Buy milk\nCall Anna").lists.length, 0, "plain lines are not a To Do email");
+    // The plain text email: ❏/✔ indented by two en spaces, steps by three, ✭, the date in brackets, a signature below.
+    const plain = ["📕 PROJECTS", "", "  ❏ #Garden plan ✭", "  ✔ Send papers (Mon, 4 Nov 2024)", "   ❏ Draw the overview",
+      "   ✔ Print it", "  ✔ Rebook the course (org date: 16.12.2024)", "  ❏ Call Anna (Issue #659)", "Kind regards, ", "",
+      "Ola Hansen", "", "Mobile: +47 00000000", "", "Acme - Internal"].join("\n").replace(/^ +/gm, s => "\u2002".repeat(s.length));
+    const p = parseToDoMail(plain).lists;
+    eq(p.map(l => l.name), ["📕 PROJECTS"], "one list, the signature is none");
+    eq(p[0].tasks.map(t => [t.title, t.done, t.star, t.due, t.steps.length, t.notes]), [
+      ["#Garden plan", false, true, null, 0, null],
+      ["Send papers", true, false, "2024-11-04", 2, null],
+      ["Rebook the course (org date: 16.12.2024)", true, false, null, 0, null],
+      ["Call Anna (Issue #659)", false, false, null, 0, null]], "a date in brackets is due only when it starts with a weekday");
+    eq(p[0].tasks[1].steps, [{title: "Draw the overview", done: false}, {title: "Print it", done: true}]);
+    eq(parseToDoMail(plain + "\n\n" + plain.replace("PROJECTS", "HOME")).lists.map(l => l.tasks.length), [4, 4], "two emails at once");
+    try { eq(toDoPasted(plain), true, "pasted in a page it opens the import"); } finally { closeModal(); }
+    eq(toDoPasted("Checked today:\n\n✔ Brakes\n✔ Lights"), false, "an ordinary ✔ list pasted in a page stays text");
   });
 
   /* #576 the import itself: Bring your notes in › Microsoft To Do, paste, a card per list with what
@@ -9552,6 +9567,20 @@ var GTD_TEST = (() => {
       b.click();
       if (!document.querySelector("#modalRoot .mst-ta")) throw new Error("the paste step did not open");
     } finally { closeModal(); PREF.set("gs.import", was); }
+  });
+
+  test("#576 the bug button stays clear of the floating timer as the timer grows", async () => {
+    bugButton();
+    const tf = document.querySelector("#timerFloat"), b = document.querySelector("#bugBtn"), was = [...tf.childNodes];
+    try {
+      for (const h of [40, 190]) {
+        tf.replaceChildren(el("div", {class: "nav-item timer", style: "height:" + h + "px"}, "25:00"));
+        await new Promise(r => setTimeout(r, 120));
+        const t = tf.getBoundingClientRect(), r = b.getBoundingClientRect();
+        if (t.height < h) throw new Error("the timer is not drawn");
+        if (r.bottom > t.top) throw new Error("bug covers a timer " + h + " px tall");
+      }
+    } finally { tf.replaceChildren(...was); }
   });
 
   test("#576 bug tip: shown once, pointing at the bug; Got it puts it away for good", async () => {
