@@ -3096,6 +3096,7 @@ js/141-area-checklist-dialogs/openRunHere.js
 js/141-area-checklist-dialogs/runListUnder.js
 js/142-onboarding/vars-IMPORT_APPS.js
 js/142-onboarding/openImport.js
+js/142-onboarding/importSettings.js
 js/142-onboarding/importOpenHere.js
 js/142-onboarding/vars-TODO_LOCALES.js
 js/142-onboarding/toDoNames.js

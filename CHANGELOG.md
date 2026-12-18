@@ -11,9 +11,13 @@ that breaks existing vaults. Newest first.
   in the bottom-right corner opens Report a problem, where you can say what
   went wrong and send it by email (no account needed) or on GitHub. The
   report lists which kinds of buttons you pressed in the last 30 seconds,
-  but never anything you typed, and you see the list before sending. A one-
-  time tip points out the bug button when you first open the app or finish
-  an import.
+  but never anything you typed, and you see the list before sending. A
+  one-time tip points out the bug button when you first open the app or
+  finish an import.
+- Settings (#576): Settings has a new Import part. Use it any time after
+  setup to bring in lists from Microsoft To Do, or notes from Obsidian,
+  Logseq, WorkFlowy, Dynalist or Markdown files. Import files has moved
+  there too.
 
 ## 1.275.1 - 2026-12-18
 

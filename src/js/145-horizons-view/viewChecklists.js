@@ -16,6 +16,7 @@ function viewChecklists() {
     ["prefs", "Preferences", v.prefs],
     ["area", "Area", v.area],
     cal ? ["calendars", "Calendars", cal] : null,
+    ["import", "Import", importSettings(v.importRow)],
     // Shown, not one level down: setup you cannot see is setup you search for.
     ["integrations", "Integrations", integrationsSettings()],
     ["advanced", "Advanced", el("div", {}, advancedSettings(), v.danger)],

@@ -137,7 +137,7 @@ function vaultSettingsParts() {
       render();
     },
   });
-  const importRow = settingsRow("Import files", null, el("span", {style: "display:flex;gap:6px"},
+  const importRow = settingsRow("Import files", "Files from GroupToDo", el("span", {style: "display:flex;gap:6px"},
     btn("Choose", () => fileInput.click()),
     V.raw.size ? btn("Convert " + V.raw.size + " .org files", () => { importOrgFiles(); render(); }) : null,
     fileInput));
@@ -147,7 +147,8 @@ function vaultSettingsParts() {
     you: settingsGroup("You", [profileRow, hoursRow]),
     prefs: settingsGroup("Preferences", [clockRow, choreRow, linksRow, askRow, senseRow, placesRow]),
     area: areaSettingsSection(),
-    app: settingsGroup("GroupToDo", [appRow, langRow, zoneRow, ...updateRows, newsRow, importRow]),
+    importRow,
+    app: settingsGroup("GroupToDo", [appRow, langRow, zoneRow, ...updateRows, newsRow]),
     danger: settingsGroup(null, [settingsRow("Start afresh", null,
       el("button", {class: "btn sm danger", onclick: () => openStartAfreshDialog()}, "Start afresh…"))], "danger"),
   };

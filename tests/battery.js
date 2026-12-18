@@ -9539,6 +9539,21 @@ var GTD_TEST = (() => {
     closeModal();
   });
 
+  test("#576 Settings > Import opens the To Do import after Getting started's import is ticked", async () => {
+    const was = PREF.get("gs.import", "");
+    try {
+      PREF.set("gs.import", "1");
+      const part = viewChecklists().querySelector("#set-import");
+      if (!part) throw new Error("no Import in Settings");
+      const n = part.querySelectorAll("[aria-label^='Import from ']").length;
+      if (!/Import files/.test(part.textContent)) throw new Error("Import files is not in the Import part");
+      if (n !== IMPORT_APPS.length) throw new Error(n + " buttons for " + IMPORT_APPS.length + " apps");
+      const b = part.querySelector('[aria-label="Import from ' + IMPORT_APPS.find(a => a.paste).name + '"]');
+      b.click();
+      if (!document.querySelector("#modalRoot .mst-ta")) throw new Error("the paste step did not open");
+    } finally { closeModal(); PREF.set("gs.import", was); }
+  });
+
   test("#576 bug tip: shown once, pointing at the bug; Got it puts it away for good", async () => {
     bugButton(); closeModal(); PREF.set("tip.bug", ""); document.querySelector("#bugTip")?.remove();
     const was = HELP_HINT_NOW; HELP_HINT_NOW = null;

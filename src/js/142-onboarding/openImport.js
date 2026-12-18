@@ -32,7 +32,7 @@ function openImport(appName = null, stage = null) {
         el("li", {}, "Download the importer and open it in Chrome or Edge."),
         el("li", {}, "Choose vault or export folder: pick " + a.pick + "."),
         el("li", {}, "Choose an empty folder, then Import to new folder.")),
-      el("div", {class: "impnote"}, "You can close this and come back: Getting started keeps your place."));
+      el("div", {class: "impnote"}, "You can close this and come back: Settings, then Import."));
     main = [el("a", {class: "btn", href: IMPORTER_PAGE, download: IMPORTER_PAGE}, "⬇ Download the importer"), next];
   } else {
     body = el("p", {style: "margin:0"}, CAP.dirPicker
