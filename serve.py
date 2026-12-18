@@ -517,6 +517,24 @@ class Vault:
                     out.append(rel)
         return sorted(out)
 
+    def changes(self, since=None):
+        """Which pages changed since a time this gave before, and a mark that
+        is another one when a page came or went. Asked every few seconds by each
+        open app, so no page is read for it. ctime too: a sync app sets the
+        other device's date on the file."""
+        at = time.time() - 0.05              # a file's clock can be a little behind this one
+        since = at - 120 if since is None else since
+        names, changed = self.list(), []
+        for rel in names:
+            try:
+                st = os.stat(os.path.join(self.root, rel))
+            except OSError:
+                continue
+            if max(st.st_mtime, st.st_ctime) >= since:
+                changed.append(rel)
+        return {"at": at, "changed": changed,
+                "names": hashlib.sha256("\n".join(names).encode("utf-8")).hexdigest()[:16]}
+
     def read(self, rel):
         with open(self.resolve(rel), "r", encoding="utf-8") as fh:
             return fh.read()
@@ -755,6 +773,8 @@ class Handler(BaseHTTPRequestHandler):
             code = code.value
         if self.path.startswith("/api/file") and self.command == "GET":
             return                      # loading a vault is hundreds of reads; stay quiet
+        if urlparse(self.path).path.endswith("/api/changes") and str(code) == "200":
+            return                      # every few seconds from each open app (#406)
         if self.path.startswith("/api/here") and str(code) == "200":
             return                      # a beat every ten seconds from everyone (#408)
         # A failed calendar says so itself; any other server error shows here.
@@ -798,6 +818,12 @@ class Handler(BaseHTTPRequestHandler):
                               else "no server folder: choose one in the app, under Your areas")
         if route == "/api/list":
             return self._json(200, self.vault.list())
+        if route == "/api/changes":
+            try:
+                since = parse_qs(urlparse(self.path).query).get("since")
+                return self._json(200, self.vault.changes(float(since[0]) if since else None))
+            except ValueError as exc:
+                return self._send(400, str(exc))
         if route == "/api/calendar":
             url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
             # Fetched first, answered after: a browser that hangs up while it

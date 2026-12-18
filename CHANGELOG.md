@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.282.0 - 2026-12-18
+
+- Vault and sync: if you use GroupToDo through its optional server
+  (`serve.py`), changes made on another device or by an AI assistant now show in
+  an open window within a few seconds. Before, you had to leave the window and
+  come back. A page you are typing in updates after you finish (#406).
+
 ## 1.281.0 - 2026-12-18
 
 - Vault and sync: the command line, which AI assistants can use, no longer shows

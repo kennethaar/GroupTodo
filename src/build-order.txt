@@ -3078,6 +3078,8 @@ js/150-vault-dialog/autoSyncLinked.js
 js/150-vault-dialog/scheduleAutoSync.js
 js/150-vault-dialog/vars-SERVER_READ_AT.js
 js/150-vault-dialog/refreshFromServer.js
+js/150-vault-dialog/vars-WATCHED.js
+js/150-vault-dialog/watchServer.js
 js/150-vault-dialog/pageSignature.js
 js/150-vault-dialog/installAutoSync.js
 js/150-vault-dialog/connectFolder.js

@@ -55,6 +55,17 @@ class History(unittest.TestCase):
         self.vault.write("pages/Kitchen.md", "- Call Anna today\n- Buy tiles\n- Paint")
         self.assertEqual(self.kept()[-1], "- CALL ANNA TODAY\n- buy  tiles", "ten minutes on and a real change")
 
+    def test_406_what_changed_since_is_told_without_reading_a_page(self):
+        self.vault.write("a.md", "one\n")
+        first = self.vault.changes()
+        self.assertEqual(self.vault.changes(first["at"] + 1)["changed"], [])
+        time.sleep(0.1)
+        self.vault.write("b.md", "two\n")
+        os.utime(self.vault.resolve("b.md"), (1, 1))  # a sync app keeps the other device's older date
+        then = self.vault.changes(first["at"] + 0.08)
+        self.assertEqual(then["changed"], ["b.md"])
+        self.assertNotEqual(then["names"], first["names"])
+
     def test_407_a_delete_always_keeps_the_page(self):
         self.vault.write("pages/Kitchen.md", "a")
         self.vault.write("pages/Kitchen.md", "ab")

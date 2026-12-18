@@ -3022,6 +3022,44 @@ var GTD_TEST = (() => {
       ok(!rec.dirty.has(path), "the page is still waiting to be saved");
     } finally { LOADED.delete(rec.name); window.fetch = real; }
   });
+  /* #406: what an assistant or another device writes into the served folder
+     shows in an app that is already open, without leaving it and coming back. */
+  test("#406 a page changed on the server shows by itself, and only that page is read", async () => {
+    const path = join(DIRS.active, "Boat.md"), fresh = join(DIRS.active, "Sail.md");
+    const files = {"pages/GTD.md": "title:: GTD\n", [path]: BOAT};
+    let changed = [], names = "a", asked = [], read = [];
+    const real = window.fetch;
+    window.fetch = async url => {
+      const u = new URL(url, location.href), p = u.searchParams.get("path");
+      if (/\/api\/list$/.test(u.pathname)) return new Response(JSON.stringify(Object.keys(files)));
+      if (/\/api\/changes$/.test(u.pathname)) { asked.push(u.searchParams.get("since")); return new Response(JSON.stringify({at: 100 + asked.length, changed, names})); }
+      read.push(p);
+      return p in files ? new Response(files[p]) : new Response("not found", {status: 404});
+    };
+    const rec = newRecord("SrvLive", Backends.http("http://srv.test"));
+    const hull = () => rec.pages.get(path).blocks.some(b => b.state === "DONE" && /Sand/.test(b.title));
+    try {
+      await readInto(rec); await filesLoaded();
+      LOADED.set(rec.name, rec);
+      while (document.querySelector(".modal")) { closeModal(); document.querySelector(".modal")?.remove(); }   // one left open by another test: nothing is read under a box
+      await watchServer(); read = [];
+      await watchServer();
+      eq([asked, read], [[null, "101"], []]);                     // nothing new: nothing read
+      files[path] = BOAT.replace("TODO Sand", "DONE Sand"); files[fresh] = "- TODO Mend\n"; changed = [path, fresh]; names = "b";
+      await watchServer();
+      ok(hull(), "the tick made elsewhere is not here"); ok(rec.pages.has(fresh), "nor the new page");
+      eq(read.sort(), [path, fresh].sort());
+      // Work of ours on the page: left alone, and looked at again once it is saved.
+      rec.dirty.add(path); files[path] = BOAT; changed = [path];
+      await watchServer(); ok(hull(), "a page with unsaved work was swapped");
+      rec.dirty.clear(); changed = [];
+      await watchServer(); ok(!hull(), "the page was not looked at again");
+      delete files[fresh]; names = "c";
+      await watchServer(); ok(!rec.pages.has(fresh), "a page deleted elsewhere is still here");
+      for (const p of Object.keys(files)) delete files[p];
+      names = "d"; await watchServer(); ok(rec.pages.has(path), "an empty folder on the server emptied the app");
+    } finally { LOADED.delete(rec.name); window.fetch = real; }
+  });
   /* #406: a to do line in the TODO template is itself a to do. Applying the
      template to it again, and to that line's copy, never ended: the area
      failed to open with "Maximum call stack size exceeded". */

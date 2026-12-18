@@ -5758,6 +5758,7 @@ With no layout, one to four lines with amounts or percents become a scorecard. L
 With one context picked, Focus shows one action at a time. =>
 With one next action, nothing can wait for another. Go on to the last step. =>
 With presenter window =>
+With serve.py, changes made to a page on another device or by an AI assistant show here within a few seconds. A page you are typing in updates after you finish. =>
 With several areas on, a person's row shows their area. The link is the same. =>
 With several areas on, journals stand side by side. Double-click a border to even them out. =>
 With tasks =>
@@ -7450,6 +7451,7 @@ btn sm {1} =>
 catchup › {1} =>
 cbarfill c{1} =>
 cdot c{1} =>
+changes failed: {1} =>
 chip b duepill {1} =>
 chip clkind clloose {1} =>
 chip fst {1} =>

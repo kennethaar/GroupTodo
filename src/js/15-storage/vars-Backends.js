@@ -427,6 +427,15 @@ const Backends = {
         if (!r.ok) throw new Error("list failed: " + r.status);
         return await r.json();
       },
+      /* The pages changed since the server's own time `since`, with a mark for
+         the list of names. null when this serve.py cannot tell. */
+      async changes(since) {
+        const r = await fetchWithin(u("/api/changes") + (since == null ? "" : "?since=" + since), {cache: "no-store"}, 8000);
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error("changes failed: " + r.status);
+        const got = await r.json();
+        return Array.isArray(got?.changed) ? got : null;
+      },
       /* A file the server no longer has is skipped, as before. A server that
          stops answering half way fails the read: a short vault taken for the
          whole one would look like pages deleted. */
