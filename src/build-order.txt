@@ -60,6 +60,7 @@ css/54-review-path.css
 css/55-project-status-563.css
 css/56-page-menu-566.css
 css/57-catch-up-516.css
+css/58-ai-dialog-345.css
 css/58-add-where-494.css
 css/59-next-wait-alike.css
 css/60-next-500.css
@@ -1238,6 +1239,7 @@ js/90-view-state/openPromptEditor.js
 js/90-view-state/planTemplate.js
 js/90-view-state/planTemplateWrite.js
 js/90-view-state/vars-planEmailText.js
+js/90-view-state/openBody.js
 js/90-view-state/planSourceOfLines.js
 js/90-view-state/vars-planSourceOfEmail.js
 js/90-view-state/planWords.js
@@ -1614,8 +1616,16 @@ js/145-horizons-view/vars-ASK_HIDE_PATH.js
 js/145-horizons-view/askHideNames.js
 js/145-horizons-view/askHideEnsure.js
 js/145-horizons-view/askHideAdd.js
+js/145-horizons-view/askHideDrop.js
+js/145-horizons-view/askHideFound.js
+js/145-horizons-view/askHideTerms.js
 js/145-horizons-view/askHide.js
 js/145-horizons-view/askUnhide.js
+js/145-horizons-view/vars-AI_HIDE_KEYS.js
+js/145-horizons-view/aiHideParts.js
+js/145-horizons-view/aiHideRow.js
+js/145-horizons-view/aiAnswerBack.js
+js/145-horizons-view/aiDialog.js
 js/145-horizons-view/askHideSuggest.js
 js/145-horizons-view/openAskAI.js
 js/145-horizons-view/vars-askKinds.js
@@ -2866,6 +2876,7 @@ js/113-natural-planning/npmPeopleQ.js
 js/113-natural-planning/npmOutcomeSay.js
 js/113-natural-planning/npmOutcomeQ.js
 js/113-natural-planning/npmIdeasQ.js
+js/113-natural-planning/npmAiText.js
 js/113-natural-planning/npmAiAsk.js
 js/113-natural-planning/npmAiPaste.js
 js/113-natural-planning/npmSortBoxes.js

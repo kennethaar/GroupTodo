@@ -3,6 +3,109 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.283.0#345": `
+    cap | Names are hidden in the AI's prompt
+    say | Copy for AI, Plan. People, organisations and addresses go as placeholders.
+    # Examples here (Petra Lind, Kornblomst, VELORA, the tasting menu) are used
+    # by no other animation. The parts match aiDialog and aiHideRow: the count,
+    # Hide this too?, the copy button, the folded prompt, then step 2.
+    + pg col
+    s pg | width:430px;font-size:11.5px;gap:5px
+    + tt > pg | Plan it with an AI
+    s tt | font-weight:700
+    + s1 quiet > pg | 1. COPY THIS TO YOUR AI
+    s s1 | font-size:10px
+    + hd > pg | ▸ 2 names and contact details hidden
+    + ms row > pg
+    s ms | gap:6px;align-items:center
+    + mq > ms | Hide this too?
+    + mc btn > ms | VELORA
+    s mc | padding:1px 9px;border-radius:99px
+    + cp btn pri > pg | Copy the prompt
+    s cp | align-self:flex-start
+    + rd > pg | ▸ Read the prompt: a name may be missed
+    + pr card gone > pg
+    s pr | padding:5px 9px;font-family:var(--mono);font-size:10.5px
+    + p1 > pr | TODO Agree the tasting menu with #person1
+    + p2 > pr | at #org1, for the #name1 evening
+    + s2 quiet gone > pg | 2. PASTE ITS ANSWER HERE
+    s s2 | font-size:10px
+    + an card gone > pg
+    s an | padding:5px 9px;font-size:11px
+    + a0 quiet > an | Paste the AI's answer here
+    + a1 > an
+    + sy quiet gone > pg | The names are back.
+    + cr btn gone > pg | Create
+    s cr | align-self:flex-end
+    + ts card gone > pg
+    s ts | padding:6px 10px;font-size:11px
+    + tst > ts | Made the project “Evening at Kornblomst” with its next action. Ctrl+Z takes it back.
+    + tso btn > ts | Open
+    w 900
+    o o mc below
+    w 600
+    o o mc below | It missed one. Click to hide it too
+    w 2600
+    p mc
+    - o
+    c ms +gone
+    t hd | ▸ 3 names and contact details hidden
+    w 1300
+    o o rd below
+    w 600
+    o o rd below | See what the AI gets
+    w 2200
+    p rd
+    - o
+    t rd | ▾ Read the prompt: a name may be missed
+    c pr -gone
+    w 800
+    o o pr above
+    w 600
+    o o pr above | #person1 stands for a name. The AI can still follow
+    w 3500
+    o o cp below
+    w 600
+    o o cp below | Copy it and paste it in your AI
+    w 2400
+    p cp
+    - o
+    c s1 +gone
+    c hd +gone
+    c cp +gone
+    c rd +gone
+    c pr +gone
+    c s2 -gone
+    c an -gone
+    c cr -gone
+    w 1200
+    o o an below
+    w 600
+    o o an below | The AI answers about #person1. Paste it here
+    w 3000
+    p an
+    - o
+    c a0 -quiet
+    t a0 | Evening at Kornblomst
+    t a1 | TODO Call Petra Lind about the tasting menu
+    c sy -gone
+    c cr +pri
+    w 2600
+    o o cr left
+    w 600
+    o o cr left | Create makes the project, with the real names
+    w 2800
+    p cr
+    - o
+    c tt +gone
+    c s2 +gone
+    c an +gone
+    c sy +gone
+    c cr +gone
+    c ts -gone
+    w 2200
+    say | Let AI write it and Slides hide names the same way.
+    w 4000`,
   "1.275.0#576": `
     cap | Lists from Microsoft To Do
     say | Email a To Do list to yourself and paste it in. Each list gets a card.

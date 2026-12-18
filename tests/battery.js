@@ -12409,53 +12409,213 @@ var GTD_TEST = (() => {
       for (const p of paths) putPage(p, {props: {title: baseName(p)}, blocks: []});
       clearMemo();
       const {text, map} = askHide("Lars Dahl met Lars about it.", "Anna Holm");
-      has(text, "[P2] met Lars", "a first name three people share is left as it is");
-      eq(map.get("[P2]"), "Lars Dahl");
+      eq(text, "#person2 met #person3 about it.", "a first name three people share is nobody's in particular, and still hidden");
+      eq([map.get("#person1"), map.get("#person2"), map.get("#person3")], ["Anna Holm", "Lars Dahl", "Lars"]);
       // A name that is also a word is hidden only as a name, with its capital.
-      eq(askHide("Twice per day, Per said.", "Anna Holm").text, "Twice per day, [P2] said.");
+      eq(askHide("Twice per day, Per said.", "Anna Holm").text, "Twice per day, #person2b said.");
     } finally {
       for (const p of paths) if (V.pages.has(p)) removePage(p);
       clearMemo();
     }
   });
-  test("#345 Let AI write it hides people, organisations, addresses and listed names, and puts them back in the answer", async () => {
-    const path = scratchProject("hide names", [["WAIT", "Ask [[p/Lars Haugen]] about the ORBIX invoice, lars@acme.no"]]);
-    const block = getPage(path).blocks[0];
-    block.children = [newBlock({state: null, title: "Lars said it is close"})];
-    const entries = [{space: V.space, path, block}];
-    const kept = V.pages.has(ASK_HIDE_PATH) ? structuredClone(getPage(ASK_HIDE_PATH)) : null;
+  test("#345 hidden names come back word for word: tags, short forms, genitives, aliases, links, streets and phone numbers", () => {
+    const pages = {[join(DIRS.people, "Lars Haugen.md")]: {title: "Lars Haugen", aliases: "Lasse H"}, [join(DIRS.people, "Nina Voll.md")]: {title: "Nina Voll"},
+      [join(DIRS.orgs, "Orbix AS.md")]: {title: "Orbix AS", aliases: "OBX"}};
+    const there = Object.keys(pages).filter(p => V.pages.has(p)).map(p => [p, structuredClone(getPage(p))]);
     try {
-      if (kept) removePage(ASK_HIDE_PATH);
-      askHideAdd("ORBIX");
-      const raw = askAiPrompt(entries, "Lars Haugen");
-      const {text, map} = askHide(raw, "Lars Haugen");
-      ok(!/Lars|Haugen|ORBIX|acme\.no/.test(text), "a name went along: " + text);
-      eq(map.get("[P1]"), "Lars Haugen", "the person asked is [P1]");
-      eq(askUnhide(text, map).text.replace(/Lars Haugen said/, "Lars said"), raw, "every name comes back");
-      eq(askUnhide("Ask [P9] and P1.", map).unknown, ["[P9]", "P1"], "a token the prompt did not use, or without brackets, is reported");
-      const orbix = [...map].find(([, v]) => v === "ORBIX")[0];
-      const r = askAiApply(entries, "Question: Is the " + orbix + " invoice sent?", map);
-      eq(blockProp(block, ASK_Q_PROP), "Is the ORBIX invoice sent?");
-      eq(r.unknown, []);
-      const bad = askAiApply(entries, "Question: Ask [P9].", map);
-      eq([bad.filled, bad.unknown], [0, ["[P9]"]], "nothing is saved from an answer with a stray token");
-      eq(blockProp(block, ASK_Q_PROP), "Is the ORBIX invoice sent?");
-      openAskAI("Lars Haugen", entries);
-      await settle();
-      const box = document.querySelector("#modalRoot textarea");
-      ok(!box.readOnly, "the prompt cannot be edited");
-      ok(!box.value.includes("Haugen"), "the dialog does not hide names by default");
-      has(document.querySelector("#modalRoot details").textContent, "[P1] Lars Haugen", "no list of who is who");
-      // The pasted answer shows the names at once, so you see who is who before Use it.
-      const pasted = document.querySelectorAll("#modalRoot textarea")[1];
-      pasted.value = "Question: Is the " + orbix + " invoice with [P1]?";
-      pasted.dispatchEvent(new Event("input"));
-      eq(pasted.value, "Question: Is the ORBIX invoice with Lars Haugen?");
+      for (const [p, props] of Object.entries(pages)) putPage(p, {props, blocks: []});
+      clearMemo();
+      const hid = (text, gone) => {
+        const r = askHide(text);
+        for (const g of gone) ok(!r.text.includes(g), g + " went along: " + r.text);
+        eq(askUnhide(r.text, r.map, r), {text, unknown: []}, "it did not come back as it was");
+        return r;
+      };
+      // One person under every form of their name, so the AI knows it is one.
+      eq(hid("Lars Haugen, Lars, Haugen, Lasse H and Lars Haugens boat", ["Lars", "Haugen", "Lasse"]).text,
+        "#person1, #person1d, #person1c, #person1b and #person1s boat");
+      hid("Orbix AS, Orbix, OBX and Orbix' roof", ["Orbix", "OBX"]);
+      // A whole tag is the placeholder alone, and is a tag again when it comes back; one with words of its own keeps its shape.
+      const tags = hid("Ring [[p/Lars Haugen]] at [[o/Orbix AS]], Lars, or [[p/Nina Voll][Nina]]", ["Lars", "Nina", "Orbix"]);
+      ok(/^Ring #person\d+ at #org1, #person\d+b, or \[\[p\/#person\d+\]\[#person\d+b\]\]$/.test(tags.text), tags.text);
+      hid("Ring [[p/Kari Moe]] at [[o/Fjell Bygg]]", ["Kari", "Fjell"]);   // tagged, with no page
+      const who = n => [...tags.map].find(([, v]) => v === n)[0], lars = who("Lars Haugen"), nina = who("Nina Voll");
+      const back = t => askUnhide(t, tags.map, tags);
+      eq(back("[[p/" + lars + "b]], [[" + lars + "]] and [[1/Ask " + lars + "]]").text, "[[p/Lars Haugen]], [[p/Lars Haugen]] and [[1/Ask Lars Haugen]]",
+        "in a tag it is the page's name, and in another link never a tag");
+      // Web links, whole, also in a markdown link and at the end of a sentence.
+      const u = hid("See [the plan](https://files.orbix.no/a?x=1&y=lars@orbix.no) or www.orbix.no, and intranet.orbix.no/hr.", ["orbix", "http", "files"]);
+      has(u.text, "[the plan](#link1)");
+      ok(/\.$/.test(u.text), "the sentence lost its full stop: " + u.text);
+      hid("See shop.orbix.it, orbix.ai/x and 192.168.8.29:8123", ["orbix", "192"]);
+      for (const street of ["Nedre Storgata 12B, 0155 Oslo", "Karl Johans gate 22", "Fjellveien 3", "Holtenauer Straße 45a, 24105 Kiel", "Hauptstr. 7", "221 Baker Street",
+        "Kaiser-Wilhelm-Straße 12, 24103 Kiel", "Verkstedveien 14-16", "storgata 5", "Hauptstr 12", "Am Markt 5", "Unter den Linden 77", "221B Baker Street",
+        "Postboks 123, 0501 Oslo", "Dorfstraße 12\n24103 Kiel"])
+        eq(hid("We meet at " + street + ".", [street.slice(0, 6)]).text, "We meet at #address1.", street);
+      for (const tel of ["+47 912 34 567", "91234567", "0431 123456", "(0431) 12 34 56", "0171/1234567", "+49 (0)431 123456", "22 33 44 55",
+        "91\u00a023\u00a045\u00a067", "9123 4567", "+47.22.33.44.55", "555-123-4567", "(555) 123-4567"])
+        eq(hid("Ring " + tel + " today.", [tel]).text, "Ring #phone1 today.", tel);
+      // The same name in other cases, as a file, in a mention or a compound, and from an email's head.
+      hid("LARS HAUGEN, lars haugen, Lars Haugen and ORBIX AS, Orbix as, Orbix AS", ["LARS", "lars", "Lars", "ORBIX", "Orbix"]);
+      hid("lars_haugen.jpg, @Lars, LARS, Orbixavtalen, Orbixbygget, Lars\u00a0Haugen", ["lars_", "Lars", "LARS", "Orbix"]);
+      hid("From: Kari Moe <kari@x.no>\nTo: Nina Voll\n\nKari said yes", ["Kari", "Moe", "Nina"]);
+      // What is no name goes as it is: dates, years, sums, file names, pictures, words.
+      for (const same of ["2026-12-18 and 20261218, 18.12.2026, 15:30", "Budget 2026: 12 500 and 3.5", "report.md, setup.exe", "![](assets/slides/boat.png)",
+        "Spring 2026, week 12", "[[c/Home]] TODO Paint it", "1.250.000 kr", "25000 Euro and 10000 Kroner", "2024 2600", "2025-2026", "Am Freitag 12 Uhr", "18/12/2026", "Print A1 and P1"]) eq(askHide(same).text, same);
+      // Words of your own that read like a placeholder come back too.
+      hid("Panel phone1 and #person7 at Fjellveien 3, with Lars", ["Fjellveien", "Lars"]);
+      // A placeholder the AI wrote a little differently is read; one nobody used, or without its #, is said.
+      eq(back(lars.replace("p", "P") + ", \\" + lars + " and " + lars.replace(/(\d+)/, " $1") + "s boat").text.replace(/\[\[p\/(.*?)\]\]/g, "$1"), "Lars Haugen, Lars Haugen and Lars Haugens boat");
+      eq(back("Ask #person99, [[p/#person98]] and " + lars.slice(1)).unknown, ["#person98", "#person99", lars.slice(1)]);
+      // Asked again, a name keeps its placeholder and new ones are added.
+      const one = askHide("Nina Voll"), two = askHide("Lars Haugen and Nina Voll", "", one.map);
+      eq([one.text, two.text], ["#person1", "#person2 and #person1"]);
+      eq(askHideSuggest("- TODO Agree on it\n- WAIT Offer from LUMEX\nProject page: New roof\n   On the project page New roof, marked"), ["LUMEX"], "the first word of a task is offered as a name");
     } finally {
-      closeAll();
-      if (V.pages.has(ASK_HIDE_PATH)) removePage(ASK_HIDE_PATH);
-      if (kept) putPage(ASK_HIDE_PATH, kept);
+      for (const p of Object.keys(pages)) if (V.pages.has(p)) removePage(p);
+      for (const [p, page] of there) putPage(p, page);
+      clearMemo();
     }
+  });
+
+  test("#345 Plan, Slides, Let AI write it and planning hide names and leave folded notes out; the answer gets the names back", async () => {
+    const person = join(DIRS.people, "Nina Voll.md"), org = join(DIRS.orgs, "Orbix AS.md");
+    const path = scratchProject("345 hide dialogs", [["WAIT", "Ask [[p/Nina Voll]] about the Orbix roof"]]);
+    const was = {view: state.view, pagePath: state.pagePath}, copied = [], clip = navigator.clipboard.writeText;
+    const names = V.pages.has(ASK_HIDE_PATH) ? structuredClone(getPage(ASK_HIDE_PATH)) : null;
+    AI_HIDE_KEYS = new Map();
+    const M = () => document.querySelector("#modalRoot"), boxes = () => [...M().querySelectorAll("textarea")];
+    const button = t => [...M().querySelectorAll("button")].find(b => b.textContent === t);
+    const press = t => button(t).click();
+    const paste = (box, v) => { box.value = v; box.dispatchEvent(new Event("input")); };
+    const clean = (t, what) => ok(!/Nina|Voll|Orbix|orbix|secret/.test(t), what + " sends a name or a folded note: " + t);
+    const blue = () => [...M().querySelectorAll(".btn.primary")].map(b => b.textContent);
+    try {
+      if (names) removePage(ASK_HIDE_PATH);
+      putPage(person, {props: {title: "Nina Voll"}, blocks: []});
+      putPage(org, {props: {title: "Orbix AS"}, blocks: []});
+      clearMemo();
+      const block = getPage(path).blocks[0];
+      block.body = ["See https://orbix.no/roof with LUMEX", "```folded", "a secret email", "```"];
+      const src = planSourceOfLines(path, [block]);
+      eq([src.folded, src.text.includes("secret")], [1, false], "the folded note is not left out");
+      src.project = null;
+      // Plan: Copy is the blue button until there is an answer; the prompt is folded.
+      openPlanWithAI(src); await settle();
+      let [prompt, answer] = boxes();
+      clean(prompt.value, "Plan");
+      has(prompt.value, "Names are hidden", "the AI is not told about the placeholders");
+      has(M().textContent, "1 folded or pasted note left out");
+      ok(!prompt.closest("details").open, "the prompt is not folded");
+      eq(blue().length, 1); ok(/^Copy/.test(blue()[0]), "Copy is not the main button: " + blue());
+      const told = /Ask (#person\d+) about the (#org\d+b) roof/.exec(prompt.value);
+      ok(told, "the tag is not a placeholder alone: " + prompt.value.slice(-400));
+      const [, nina, orbix] = told;
+      // A name it missed is offered in sight, and hidden without opening the dialog again.
+      const dialog = M().firstChild, hiddenNow = () => M().querySelector(".aihide summary").textContent;
+      const before = hiddenNow();
+      press("LUMEX"); await settle();
+      eq(M().firstChild, dialog, "hiding one more name opened the dialog again");
+      ok(!boxes()[0].value.includes("LUMEX") && /#name1/.test(boxes()[0].value), "the name is still in the prompt");
+      ok(hiddenNow() !== before, "the count stands still: " + before);
+      M().ownerDocument.querySelectorAll(".toast button").forEach(b => { if (b.textContent === "Undo") b.click(); });
+      ok(boxes()[0].value.includes("LUMEX"), "Undo does not take the name off Hidden names");
+      press("LUMEX");
+      // The real names, this once.
+      press("Send the real names this time");
+      has(boxes()[0].value, "Ask [[p/Nina Voll]] about the Orbix roof");
+      press("Hide them");
+      clean(boxes()[0].value, "Plan, hidden again,");
+      paste(answer, "- [[1/" + orbix + " roof]]\n  - Stakeholders: [[p/" + nina + "]]\n  - Decide:\n    - TODO Ring #person99 about it");
+      has(answer.value, "[[1/Orbix roof]]", "the project's name did not come back as you wrote it");
+      has(answer.value, "[[p/Nina Voll]]", "the tag does not go to the person's page");
+      has(M().textContent, "#person99 is not from your prompt");
+      eq(blue(), ["Create anyway"], "the button does not say that something is wrong");
+      paste(answer, answer.value.replace("#person99", "Nina"));
+      ok(!M().textContent.includes("is not from your prompt"), "the message stays once it is mended");
+      eq(blue(), ["Create"]);
+      // Reloaded before the answer is pasted, and with another person in the text since: the names still fit.
+      closeAll(); PLAN_DRAFT = {key: "", answer: ""}; AI_HIDE_KEYS = null;
+      openPlanWithAI({...src, text: "- Tobias Alexander Brandtsen\n" + src.text}); await settle();
+      paste(boxes()[1], "Ring " + nina);
+      eq(boxes()[1].value, "Ring [[p/Nina Voll]]");
+      closeAll(); PLAN_DRAFT = {key: "", answer: ""};
+      // Slides.
+      await openSlidesWithAI(src, block.id); await settle();
+      [prompt, answer] = boxes();
+      clean(prompt.value, "Slides");
+      paste(answer, "```\n- Roof for " + orbix + "\n  - One\n```");
+      press("Make the slides"); await settle();
+      eq(block.children.map(b => b.title), ["Roof for Orbix"], "the slide does not have the name back");
+      block.children = [];
+      // Let AI write it: what you changed by hand stays when one more name is hidden.
+      removePage(ASK_HIDE_PATH);
+      openAskAI("Nina Voll", [{space: V.space, path, block}]); await settle();
+      [prompt, answer] = boxes();
+      clean(prompt.value, "Let AI write it");
+      ok(!prompt.readOnly, "the prompt cannot be edited");
+      paste(answer, "Question: Is it done?");
+      prompt.value += "\nAnd be kind to Nina.";
+      press("LUMEX");
+      has(prompt.value, "And be kind to #person", "the words added by hand are gone, or sent with a name");
+      ok(!prompt.value.includes("LUMEX"));
+      eq(answer.value, "Question: Is it done?", "the pasted answer is gone");
+      closeAll();
+      // The one you ask may have no page: still hidden after a change by hand, and with the real names in between.
+      openAskAI("Anna Holm", [{space: V.space, path, block}]); await settle();
+      [prompt, answer] = boxes();
+      has(M().textContent, "1 folded or pasted note left out");
+      prompt.value += "\nAnna knows.";
+      press("Send the real names this time"); has(prompt.value, "Anna knows");
+      press("Hide them");
+      ok(!/Anna|Holm/.test(prompt.value), "the one you ask is named: " + prompt.value.slice(0, 500));
+      // A name from another prompt is said until it is gone, also after the next key.
+      const other = aiHideParts(V.space, {a: "Sofie Krag"}, "Sofie Krag").hid[0][0];
+      paste(answer, "Question: Does " + other + " know?");
+      paste(answer, answer.value + " ");
+      has(M().textContent, "was not in this prompt, so check it: Sofie Krag");
+      paste(answer, "Question: Does person1 know?");
+      has(M().textContent, "person1 lost its #");
+      closeAll();
+      // Another window added names since: neither takes the other's number.
+      const stored = JSON.parse(PREF.get("ai.hide.keys")), top = Math.max(...stored.map(([t]) => +(/^#person(\d+)/.exec(t)?.[1] || 0)));
+      PREF.set("ai.hide.keys", JSON.stringify([...stored, ["#person" + (top + 1), "Maja Lund"]]));
+      eq(aiHideParts(V.space, {a: "x"}, "Jonas Vik").on, true);
+      eq([aiHideKeys().get("#person" + (top + 1)), aiHideKeys().get("#person" + (top + 2))], ["Maja Lund", "Jonas Vik"]);
+      // Natural planning: copied at once, so the hiding shows in the message.
+      navigator.clipboard.writeText = async t => { copied.push(t); };
+      const kept = NPM, opened = window.open;
+      window.open = () => null;
+      try {
+        NPM = {space: V.space, path, outcome: "Orbix is happy", purpose: ["Nina asked"], onpurpose: [], principles: [], ideas: [{id: "a", t: "Ring Nina", to: null}]};
+        npmAiAsk("ideas"); await settle();
+        clean(copied[0], "Draw 3 AI triggers");
+        const box = npmAiPaste("ideas");
+        paste(box.querySelector("textarea"), "Ask " + /Ring (#person\w+)/.exec(copied[0])[1] + " for a date");
+        box.querySelector("button").click();
+        eq(NPM.ideas.at(-1).t, "✧ Ask Nina for a date");
+        npmAiAsk("rules"); await settle();
+        clean(copied[1], "Ask AI for 3 rules");
+      } finally { NPM = kept; window.open = opened; }
+    } finally {
+      navigator.clipboard.writeText = clip;
+      closeAll(); PLAN_DRAFT = {key: "", answer: ""}; SLIDE_AI_DRAFT = {key: "", answer: ""};
+      for (const p of [person, org, ASK_HIDE_PATH]) if (V.pages.has(p)) removePage(p);
+      if (names) putPage(ASK_HIDE_PATH, names);
+      clearMemo();
+      go(was.view, was.pagePath ? {pagePath: was.pagePath} : {});
+    }
+  });
+
+  test("#345 Let AI write it: an answer with a stray placeholder saves nothing by itself", () => {
+    const path = scratchProject("hide names", [["WAIT", "Ask [[p/Lars Haugen]] about the invoice"]]);
+    const block = getPage(path).blocks[0], entries = [{space: V.space, path, block}];
+    const {map} = askHide("Lars Haugen");
+    eq(askAiApply(entries, "Question: Is it sent, #person1?", map).filled, 1);
+    eq(blockProp(block, ASK_Q_PROP), "Is it sent, Lars Haugen?");
+    const bad = askAiApply(entries, "Question: Ask #person9.", map);
+    eq([bad.filled, bad.unknown], [0, ["#person9"]]);
+    eq(blockProp(block, ASK_Q_PROP), "Is it sent, Lars Haugen?");
   });
 
   test("#311 a board card's assignee pill: Ask for an update, Open task, Take it back and Change person, not the card underneath (#459)", async () => {

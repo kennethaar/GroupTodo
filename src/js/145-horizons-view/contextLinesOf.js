@@ -7,15 +7,12 @@
 function contextLinesOf(block) {
   const out = [];
   const walk = (b, depth) => {
-    let folded = false;
-    for (const line of b.body || []) {
-      if (folded) { if (/^\s*```/.test(line)) folded = false; continue; }
-      if (fenceFolded(line)) { folded = true; continue; }
+    for (const line of openBody(b).lines) {
       const t = plainTitle(line);
       if (t) out.push({depth, text: t});
     }
     for (const c of b.children || []) {
-      if (isMessage(c) || /^Pasted text: /.test(c.title || "") && /^\s*```/.test((c.body || [])[0] || "")) continue;
+      if (isMessage(c) || openBody(c).pasted) continue;
       const t = plainTitle(c.title);
       if (t) out.push({depth, text: (c.state === "DONE" ? "✓ " : c.state === "CANCELLED" ? "✗ " : "") + t});
       walk(c, depth + 1);

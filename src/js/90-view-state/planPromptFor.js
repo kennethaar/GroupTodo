@@ -1,4 +1,7 @@
-function planPromptFor(src, cands) {
+/* The prompt for src. For the dialog (real given), {text, hidden, said}: names
+   hidden in what it is filled with unless real (aiHideParts), and said is your
+   own words in it. */
+function planPromptFor(src, cands, real = null) {
   const name = whoAmI() || "the user";
   const ctxs = ctxFolderOrder(contextList());
   const people = planKnownNames(src.text);
@@ -17,6 +20,9 @@ function planPromptFor(src, cands) {
     people: people.length ? "Already known, write them exactly like this: " + people.join(", ") : "",
     text: src.text,
   };
-  return planTemplate(src.space).replace(/\{(name|contexts|project|projects|people|text)\}/g, (m, k) => fill[k])
-    .replace(/\n{3,}/g, "\n\n");
+  const own = planTemplate(src.space), put = (t, f) => t.replace(/\{(name|contexts|project|projects|people|text)\}/g, (m, k) => f[k]).replace(/\n{3,}/g, "\n\n");
+  if (real === null) return put(own, fill);
+  // A prompt you wrote yourself may have names in it too; the standard one has not.
+  const hidden = aiHideParts(src.space || V.space, own === PLAN_PROMPT_DEFAULT ? fill : {...fill, own}, "", real), {parts} = hidden;
+  return {text: (hidden.on ? ASK_HIDE_NOTE.trim() + " In a link, write [[p/#person1]] and [[o/#org1]].\n\n" : "") + put(parts.own || own, parts), hidden, said: parts.projects + "\n" + parts.text};
 }

@@ -5,6 +5,26 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.283.0 - 2026-12-19
+
+- Waiting for: Copy for AI (Plan and Slides) and the AI buttons in project
+  planning now hide names in the prompt, as Let AI write it already did. A
+  person goes as #person1 and an organisation as #org1, and the names come back
+  when you paste the answer. Web links and street addresses are now hidden too,
+  like email addresses and phone numbers (#345).
+- Waiting for: a name with no page can be missed. The dialogs for Let AI write
+  it, Plan and Slides offer words that look like names, and you can read the
+  prompt there before you copy it. The buttons in project planning copy it at
+  once (#345).
+- Waiting for: folded notes, and text you pasted under a line, are left out of
+  these prompts. An email page that a line links to still goes along in Plan and
+  Slides, with the names hidden (#345).
+- Waiting for: the Hide names tick box in Let AI write it is gone. To send the
+  real names, click the count of hidden names and choose Send the real names
+  this time. It counts for that prompt only (#345).
+- Waiting for: in these dialogs Copy is now the main button until you have
+  pasted an answer, and the prompt is folded (#345).
+
 ## 1.282.1 - 2026-12-18
 
 - Links and aliases: a link to a project still opens it after you complete the

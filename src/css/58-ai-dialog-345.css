@@ -1,0 +1,22 @@
+/* The dialogs that hand a prompt to an AI (#345). */
+.aidlg .hint{text-align:left}
+.aidlg textarea{width:100%;font-size:12.5px;line-height:1.5}
+.aidlg textarea.aiprompt{font-family:var(--mono);font-size:12px}
+.aidlg summary{cursor:pointer;font-size:13px;color:var(--fg2);padding:6px 0}
+.aihide{font-size:13px;color:var(--fg2)}
+.aiwhobody{margin:0 0 6px 16px;line-height:1.7;overflow-wrap:anywhere}
+.aiwhobtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.aimiss{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 8px;color:var(--fg)}
+.aibar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 6px}
+.aibar select{width:auto}
+.aifold>*+*{margin-top:6px}
+.aisays{margin-top:6px}
+.aisays.aiwarn,.npmsay.aiwarn{color:var(--warn)}
+.aidlg label.aiplain{display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:normal;font-size:13px;color:var(--fg)}
+.aidlg label.aiplain input{width:auto;flex:none;margin:0}
+@media (max-width:700px){
+  .aidlg summary{padding:12px 0}
+  .aimiss .fchip,.aiwhobtns .btn{min-height:44px}
+  .aibar select{flex:1;min-width:0}
+  .aibar .aicopy{flex:1 0 100%;min-height:44px;justify-content:center}
+}
