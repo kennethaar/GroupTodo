@@ -4255,6 +4255,15 @@ var GTD_TEST = (() => {
       eq(PREF.get("actions.quick", ""), "", "and remembered");
     } finally { closeModal(); PREF.set("actions.quick", was); removePage(path); clearMemo(); }
   });
+  test("#577 a tick's hover text says what a click does: Mark done on an open to do, Done. Click to undo on a done one", async () => {
+    const path = scratchProject("tick words", [["TODO", "Oil the hinges"], ["DONE", "Sweep the loft"]]);
+    try {
+      openPage(path); await settle();
+      const tick = w => [...content().querySelectorAll(".line")].find(l => l.textContent.includes(w))?.querySelector("button.tick");
+      eq(tick("Oil the hinges")?.title, "Mark done, or press and hold for more", "an open to do's tick does not say it marks it done");
+      eq(tick("Sweep the loft")?.title, "Done. Click to undo, or press and hold for more", "a done to do's tick reads as if it were not done");
+    } finally { removePage(path); clearMemo(); }
+  });
   test("#532 Review actions Simple: each to do in the page box has its pill; a click marks it done, the action leaves the questions, Undo puts it back", async () => {
     const was = PREF.get("actions.quick", "");
     const path = scratchProject("532 pills", [["TODO", "the porch steps"], ["TODO", "the gutter brackets"], ["", "a plain remark"]]);
@@ -4271,7 +4280,7 @@ var GTD_TEST = (() => {
         "a note got a pill");
       const mine = pills().find(b => b.closest("li").classList.contains("on"));
       ok(mine, "the line asked about has no pill");
-      eq(mine.getAttribute("aria-label"), "Done: the porch steps", "the pill does not say what it does");
+      eq(mine.getAttribute("aria-label"), "Mark done: the porch steps", "the pill does not say what it does");
       mine.click(); await settle();
       eq(getPage(path).blocks[0].state, "DONE", "the pill did not mark the to do done");
       ok(here() !== "the porch steps", "a done to do is still asked");

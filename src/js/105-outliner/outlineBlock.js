@@ -35,7 +35,7 @@ function outlineBlock(path, page, b, opts = {}) {
   if (b.state) {
     const stateBtn = el("button", {
       class: "tick", data: {state: b.state}, disabled: ro,
-      title: b.state === "DONE" ? "Not done after all (hold for every state)" : "Done (hold for every state)",
+      title: b.state === "DONE" ? "Done. Click to undo, or press and hold for more" : "Mark done, or press and hold for more",
     }, ...tickParts(b.state, b));
     line.append(ro ? stateBtn : holdable(stateBtn, () => {
       keepFocus(idSel(".blk", b.id, ".tick"), stateBtn);

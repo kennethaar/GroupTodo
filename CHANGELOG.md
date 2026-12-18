@@ -5,6 +5,14 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.274.1 - 2026-12-18
+
+- States and Waiting for (#577): the tick's hover text now says what a click does.
+  On a done to do it reads "Done. Click to undo"; it used to say "Not done
+  after all", which looked as if the to do was not done. An open one says
+  "Mark done". Both add "or press and hold for more" where holding offers
+  the other states.
+
 ## 1.274.0 - 2026-12-17
 
 - Horizons (#507): the page now starts with the areas you keep, then goals,

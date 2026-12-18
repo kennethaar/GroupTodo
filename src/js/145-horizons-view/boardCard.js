@@ -15,7 +15,7 @@ function boardCard(a, opts = {}) {
      a tap is done, holding is every state. */
   const tick = holdable(el("button", {
     class: "tick", data: {state: a.state || ""},
-    title: a.state === "DONE" ? "Not done after all (hold for every state)" : "Done (hold for every state)",
+    title: a.state === "DONE" ? "Done. Click to undo, or press and hold for more" : "Mark done, or press and hold for more",
   }, ...tickParts(a.state, a.block)), () => {
     rowSetState(a, () => setBlockState(a.path, a.block, a.state === "DONE" ? "TODO" : "DONE"));
   }, () => stateMenu(a));

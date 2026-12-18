@@ -4,8 +4,8 @@ function backlinkTick(path, block) {
   const space = V.space, done = block.state === "DONE";
   const stop = e => e.stopPropagation();
   return el("button", {class: "tick", data: {state: block.state},
-    title: done ? "Not done after all" : "Done",
-    "aria-label": (done ? "Not done after all: " : "Done: ") + bujoText(block.title),
+    title: done ? "Done. Click to undo" : "Mark done",
+    "aria-label": (done ? "Undo done: " : "Mark done: ") + bujoText(block.title),
     onkeydown: stop,
     onclick: e => {
       stop(e);
