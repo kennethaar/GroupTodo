@@ -9481,6 +9481,132 @@ var GTD_TEST = (() => {
       go("today");
     }
   });
+  test("#576 a Microsoft To Do list email is read into lists, tasks, steps, notes, stars and due dates", async () => {
+    const I = "        ";
+    const mail = [
+      "📗 GARDEN", "",
+      "⬜ Fix the shed door ★",
+      I + "⬜ Buy hinges",
+      I + "✅ Measure the frame",
+      I + "Notes: Old hinges are rusted.",
+      "Take a photo first.", "",
+      "Ask about paint at the shop",
+      "⬜ Plant tulips - Forfaller tir. 17. des. 2024",
+      "⬜ Order seeds - Due Tue, March 3, 2026 ★",
+      "⬜ Prune - plum tree",
+      "",
+      "Fullført",
+      "✅ Rake leaves",
+      I + "Notes: Done in October.",
+      "", "",
+      "🎵 PIANO", "",
+      "⬜ Practise scales",
+      "\t⬜ Major keys",
+    ].join("\n");
+    const r = parseToDoMail(mail);
+    eq(r.lists.map(l => l.name), ["📗 GARDEN", "🎵 PIANO"], "two lists, the done heading is not a list");
+    const [door, tulips, seeds, prune, rake] = r.lists[0].tasks;
+    eq(r.lists[0].tasks.length, 5, "five tasks in the first list");
+    eq([door.title, door.star, door.done], ["Fix the shed door", true, false]);
+    eq(door.steps, [{title: "Buy hinges", done: false}, {title: "Measure the frame", done: true}]);
+    eq(door.notes, "Old hinges are rusted.\nTake a photo first.\n\nAsk about paint at the shop", "notes run to the next task, inner blank lines kept");
+    eq([tulips.title, tulips.due], ["Plant tulips", "2024-12-17"], "a Norwegian due date");
+    eq([seeds.title, seeds.due, seeds.star], ["Order seeds", "2026-03-03", true], "an English due date, star after it");
+    eq([prune.title, prune.due], ["Prune - plum tree", null], "a dash that is not a date stays in the title");
+    eq([rake.title, rake.done, rake.notes], ["Rake leaves", true, "Done in October."], "done heading skipped, the done task kept");
+    eq(r.lists[1].tasks[0].steps, [{title: "Major keys", done: false}], "a tab indent is a step too");
+    eq(parseToDoMail("Buy milk\nCall Anna").lists.length, 0, "plain lines are not a To Do email");
+  });
+
+  /* #576 the import itself: Bring your notes in › Microsoft To Do, paste, a card per list with what
+     it becomes (guessed from its layout), #tags offered as contexts, then Add with an Undo that stays. */
+  test("#576 To Do import: paste, a card per list, Add puts projects in Active, tasks in the Journal with contexts, Someday aside; Undo takes it all out", async () => {
+    const I = "        ";
+    const mail = [
+      "📋 HOUSE PROJECTS", "",
+      "⬜ Paint the attic", I + "⬜ Buy rollers", I + "Notes: Pale grey, two coats.",
+      "⬜ New gutters", I + "⬜ Get three quotes",
+      "", "Completed", "✅ Fix the gate", "", "",
+      "🛒 SHOPPING", "",
+      "⬜ Light bulbs", "⬜ Wood glue", "", "",
+      "📥 TASKS", "",
+      "⬜ Call the roofer #phone", "⬜ Sort the #computer files", "⬜ Pay the deposit ★",
+      "⬜ Renew the permit - Due Mon, January 12, 2026", "", "",
+      "💭 SOMEDAY", "",
+      "⬜ Kayak trip",
+    ].join("\n");
+    const m = () => document.querySelector("#modalRoot .modal");
+    const btn = t => [...(m()?.querySelectorAll("button") || [])].find(b => b.textContent.trim() === t);
+    const cards = () => [...m().querySelectorAll(".mst-card")];
+    const card = n => cards().find(c => c.querySelector(".mst-name b").textContent === n);
+    const picked = c => c.querySelector(".mst-chip[aria-checked=true]").textContent;
+    const chip = (c, t) => [...c.querySelectorAll(".mst-chip")].find(b => b.textContent === t);
+    const day = journalPath(T()), before = (getPage(day)?.blocks || []).length;
+    const linesOf = path => (getPage(path)?.blocks || []).map(b => b.title);
+    const proj = (name, code = "1") => join(STATUS_DIRS[code], slugify(name) + ".md");
+    let toast = null;
+    try {
+      closeModals(); openImport();
+      eq(m().querySelector(".impapp b").textContent, "Microsoft To Do", "To Do is not the first app offered");
+      m().querySelector(".impapp").click();
+      const ta = m().querySelector("textarea");
+      ok(ta, "no box to paste the email into");
+      ta.value = "Buy milk\nCall Anna"; btn("Next").click();
+      ok(m().querySelector("textarea"), "plain lines were taken for a To Do email");
+      ta.value = mail; btn("Next").click();
+      eq(cards().map(c => c.querySelector(".mst-name b").textContent), ["📋 House projects", "🛒 Shopping", "📥 Tasks", "💭 Someday"]);
+      eq(picked(card("📋 House projects")), "Each task a project", "tasks with steps are not guessed as projects");
+      eq(picked(card("🛒 Shopping")), "One project", "a plain list is not guessed as one project");
+      eq(picked(card("📥 Tasks")), "Tasks to do", "a list of tagged tasks is not guessed as tasks to do");
+      ok(!card("📥 Tasks").querySelector(".mst-use"), "To Do's own Tasks list is offered as a context");
+      has(m().textContent, "Also bring the 1 done tasks");
+      ok(!m().querySelector(".mst-done input").checked, "done tasks are brought by default");
+      // Shopping is a context list; #phone is the context of a task; #computer stays a word.
+      chip(card("🛒 Shopping"), "Tasks to do").click();
+      card("🛒 Shopping").querySelector(".mst-use").click();
+      const tag = t => [...card("📥 Tasks").querySelectorAll(".mst-tags label")].find(l => l.textContent.includes("#" + t))?.querySelector("input");
+      ok(tag("phone") && tag("computer"), "the tags are not offered as contexts");
+      ok(tag("phone").checked === contextList().some(c => c.toLowerCase() === "phone"), "a tag is ticked though it is no context of yours, or not though it is");
+      if (!tag("phone").checked) tag("phone").click();
+      if (tag("computer").checked) tag("computer").click();
+      chip(card("💭 Someday"), "Someday/Maybe").click();
+      btn("◂ Back").click();
+      eq(m().querySelector("textarea").value, mail, "Back lost the paste");
+      btn("Next").click();
+      eq(picked(card("💭 Someday")), "Someday/Maybe", "Back and Next lost the picks");
+      has(m().querySelector(".mst-sum").textContent, "2 projects to Active");
+      btn("Add 4 lists").click(); await settle();
+      ok(V.pages.has(proj("Paint the attic")) && V.pages.has(proj("New gutters")), "the tasks with steps did not become projects in Active");
+      has(linesOf(proj("Paint the attic")).join("|"), "Buy rollers", "a step did not become the project's task");
+      has(linesOf(proj("Paint the attic")).join("|"), "Pale grey", "the notes did not come to the project");
+      ok(V.pages.has(proj("Kayak trip", "2")), "Someday/Maybe did not put it in Someday/Maybe");
+      ok(!V.pages.has(proj("Shopping")), "a context list became a project");
+      const jl = (getPage(day)?.blocks || []).slice(before);
+      const line = w => jl.find(b => b.title.includes(w));
+      eq(contextOf(line("Light bulbs")?.title || "").toLowerCase(), "shopping", "the list's context is not on its tasks");
+      eq(contextOf(line("Call the roofer")?.title || ""), "phone", "a ticked #tag did not become the context");
+      ok(line("Sort the computer files") && !contextOf(line("Sort the computer files").title), "an unticked #tag is not left as a plain word");
+      eq(blockProp(line("Pay the deposit"), "priority"), "H", "a ★ did not become priority");
+      has(blockProp(line("Renew the permit"), "DEADLINE") || "", "2026-01-12", "the due date was lost");
+      ok(!jl.some(b => /Fix the gate/.test(b.title)), "a done task came in unasked");
+      toast = [...document.querySelectorAll("#toasts .toast")].find(t => /Added 4 lists/.test(t.textContent));
+      ok(toast, "no message saying what was added");
+      [...toast.querySelectorAll("button")].find(b => b.textContent === "Undo").click(); await settle();
+      ok(!V.pages.has(proj("Paint the attic")) && !V.pages.has(proj("Kayak trip", "2")), "Undo left the projects");
+      eq((getPage(day)?.blocks || []).length, before, "Undo left lines in the Journal");
+      // Pasted into the capture box, the email opens the import instead of becoming lines.
+      const cap = document.querySelector("#cap"), dt = new DataTransfer();
+      dt.setData("text/plain", mail);
+      cap.dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true})); await settle();
+      eq(cards().length, 4, "a To Do email pasted in the capture box did not open the import");
+      eq((getPage(day)?.blocks || []).length, before, "the pasted email also became lines");
+    } finally {
+      closeModals(); document.querySelectorAll("#toasts .toast").forEach(t => t.remove());
+      for (const p of [proj("Paint the attic"), proj("New gutters"), proj("Kayak trip", "2"), proj("Shopping")]) if (V.pages.has(p)) removePage(p);
+      clearMemo();
+    }
+  });
+
   /* #540 Bring notes from another app: pick the app, then Get them out,
      Convert, Open here, each with ◂ Back (P17). An app with nothing to export
      starts at Convert. The last stage adds the imported folder as a new area. */
@@ -9494,7 +9620,7 @@ var GTD_TEST = (() => {
     let asked = null;
     try {
       closeModals(); openImport();
-      eq([...m().querySelectorAll(".impapp b")].map(b => b.textContent), ["Obsidian", "Logseq", "WorkFlowy", "Dynalist", "Markdown files"]);
+      eq([...m().querySelectorAll(".impapp b")].map(b => b.textContent), ["Microsoft To Do", "Obsidian", "Logseq", "WorkFlowy", "Dynalist", "Markdown files"]);
       app("WorkFlowy").click();
       eq([...m().querySelectorAll(".impstp span")].map(x => x.textContent.replace(/^\S+\s/, "")), ["Get them out", "Convert", "Open here"]);
       has(on(), "Get them out"); has(m().textContent, "OPML");

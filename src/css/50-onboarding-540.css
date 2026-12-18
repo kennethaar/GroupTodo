@@ -71,3 +71,20 @@
 #roundBub .cnt{color:var(--fg3);font-size:12px}
 #roundBub .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 @media (prefers-reduced-motion:reduce){#roundRing,#roundBub{transition:none}}
+/* #576 Lists from Microsoft To Do */
+.mst-body{padding:0 16px}
+.mst-ta{width:100%;min-height:140px;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--bg2);padding:8px;font:13px/1.4 ui-monospace,monospace}
+.mst-card{padding:10px 0;border-bottom:1px solid var(--border)}
+.mst-name{display:flex;flex-direction:column;gap:2px;min-width:0}.mst-name small{color:var(--fg3);font-size:12px}
+.mst-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.mst-chip{border:1px solid var(--border);background:var(--bg2);color:inherit;border-radius:99px;padding:6px 14px;min-height:44px;cursor:pointer;font:inherit}
+.mst-chip.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.mst-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mst-ex{color:var(--fg3);font-size:12.5px}
+.mst-ctx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px;color:var(--fg2);font-size:13px}
+.mst-ctxin{border:1px solid var(--border);background:var(--bg2);color:inherit;border-radius:8px;padding:6px 8px;min-height:44px;width:9em;box-sizing:border-box;font:inherit}
+.mst-use{min-height:44px}
+.mst-tags{border:0;margin:2px 0 6px;padding:0;color:var(--fg2);font-size:13px;display:flex;flex-wrap:wrap;gap:0 14px}
+.mst-tags legend{padding:0;margin-bottom:2px}.mst-tags label{display:flex;gap:6px;align-items:center;min-height:44px}
+.mst-done{display:flex;gap:8px;align-items:center;margin:10px 0 4px;color:var(--fg2)}
+.mst-sum{margin-top:10px;font-size:13px;color:var(--fg2)}

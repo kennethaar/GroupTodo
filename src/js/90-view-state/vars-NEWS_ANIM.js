@@ -3,6 +3,104 @@
    text script, one step a line, read by newsSteps. Keep only the newest 30: new users never saw the old
    look, so an older one is deleted when a new one comes. */
 const NEWS_ANIM = {
+  "1.275.0#576": `
+    cap | Lists from Microsoft To Do
+    say | Email a To Do list to yourself and paste it in. Each list gets a card.
+    # Examples here (Band, Record the demo, Rehearse the setlist, Hardware,
+    # Wall anchors, Sandpaper) are used by no other animation. Every press
+    # comes right after a callout on that same part. Chips match toDoChips,
+    # the foot matches toDoCards (summary line, Add N lists), the toast toDoFinish.
+    + pg col
+    s pg | width:430px;font-size:11px;gap:3px
+    + c1 card > pg
+    s c1 | padding:4px 8px
+    + c1n row > c1
+    s c1n | gap:8px;align-items:baseline
+    + c1t > c1n | 🎸 Band
+    s c1t | font-weight:700
+    + c1c quiet > c1n | 2 tasks · 3 steps
+    + c1x row > c1
+    s c1x | gap:3px;margin-top:2px;flex-wrap:nowrap
+    + a1 btn sel > c1x | Each task a project
+    s a1 | padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:600
+    + a2 btn > c1x | One project
+    s a2 | padding:1px 7px;border-radius:99px;font-size:10.5px
+    + a3 btn > c1x | Tasks to do
+    s a3 | padding:1px 7px;border-radius:99px;font-size:10.5px
+    + a4 btn > c1x | Someday/Maybe
+    s a4 | padding:1px 7px;border-radius:99px;font-size:10.5px
+    + c2 card > pg
+    s c2 | padding:4px 8px
+    + c2n row > c2
+    s c2n | gap:8px;align-items:baseline
+    + c2t > c2n | 🧰 Hardware
+    s c2t | font-weight:700
+    + c2c quiet > c2n | 2 tasks
+    + c2x row > c2
+    s c2x | gap:3px;margin-top:2px;flex-wrap:nowrap
+    + b1 btn > c2x | Each task a project
+    s b1 | padding:1px 7px;border-radius:99px;font-size:10.5px
+    + b2 btn sel > c2x | One project
+    s b2 | padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:600
+    + b3 btn > c2x | Tasks to do
+    s b3 | padding:1px 7px;border-radius:99px;font-size:10.5px
+    + b4 btn > c2x | Someday/Maybe
+    s b4 | padding:1px 7px;border-radius:99px;font-size:10.5px
+    + c2k quiet gone > c2 | Context for every task: @hardware
+    s c2k | font-size:10px;margin-top:1px
+    + c2e quiet > c2 | “Hardware” becomes one project with 2 tasks
+    s c2e | font-size:10px;margin-top:1px
+    + ft row > pg
+    s ft | justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap
+    + sm quiet > ft | 3 projects to Active
+    s sm | font-size:10.5px
+    + ad btn pri > ft | Add 2 lists
+    + ts card gone > pg
+    s ts | padding:6px 10px;font-size:11px
+    + tst > ts | Added 2 lists: 2 projects to Active, 2 tasks to your Journal, 2 tasks with a context.
+    + tsu btn > ts | Undo
+    + tsx btn > ts | ✕
+    w 1000
+    o o a1 below
+    w 600
+    o o a1 below | Steps in a list? Each task becomes a project
+    w 3000
+    o o b3 below
+    w 600
+    o o b3 below | A list for the shop is tasks to do
+    w 2600
+    p b3
+    - o
+    c b2 -sel
+    s b2 | padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:400
+    c b3 +sel
+    s b3 | padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:600
+    c c2k -gone
+    t c2e | “Wall anchors @hardware” and 1 more go to your Journal
+    t sm | 2 projects to Active · 2 tasks to your Journal · 2 tasks with a context
+    w 1400
+    o o c2e above
+    w 600
+    o o c2e above | The example shows what you will get
+    w 3000
+    o o ad above
+    w 600
+    o o ad above | Add puts both lists in
+    w 2800
+    p ad
+    - o
+    c c1 +gone
+    c c2 +gone
+    c ft +gone
+    c ts -gone
+    w 900
+    o o tsu below
+    w 600
+    o o tsu below | Projects land in Active. Undo takes it all out again
+    w 3400
+    - o
+    say | #tags can become contexts too. Pick Microsoft To Do in Bring your notes in, or just paste the email.
+    w 4000`,
   "1.274.0#507": `
     cap | Horizons, bottom up
     say | The areas you keep come first, then goals, vision and purpose.
@@ -787,94 +885,5 @@ const NEWS_ANIM = {
     w 3200
     - o
     say | Timeline, report and export are under ⋯. Weekly review is always in the sidebar.
-    w 4500`,
-  "1.263.0#502": `
-    cap | A task's panel, laid out like To Do
-    say | Click a task to open its panel. One row each for Today, Remind me, Due and Repeat.
-    # Examples here (bike insurance) are used by no other animation. The
-    # stage is 190px. Every press comes right after a callout on that same
-    # part. Rows match showTaskDetail: Remind me stays open until pressed
-    # again; Repeat closes on the word picked.
-    + pn card
-    s pn | width:400px;font-size:12px;padding:6px 10px
-    + tl row > pn
-    s tl | flex-wrap:nowrap;gap:8px;align-items:center;padding:2px 0 4px
-    + tk > tl | ○
-    s tk | font-size:16px;color:var(--accent)
-    + tt > tl | Renew the bike insurance
-    s tt | flex:1
-    + r1 row > pn | ☀  Add to Today
-    + r2 row > pn | 🔔  Remind me
-    + pk row gone > pn
-    s pk | gap:8px;padding:3px 4px 5px 24px;flex-wrap:nowrap
-    + pd btn > pk | Starts: dd.mm.yyyy
-    + pt btn > pk | Time: --:--
-    + pr btn gone > pk | Reminder: At the time
-    + r3 row > pn | ⚑  Add due date
-    + r4 row > pn | ↻  Repeat
-    + rk row gone > pn
-    s rk | gap:3px;padding:3px 4px 5px 20px;flex-wrap:nowrap
-    + k0 btn > rk | Never
-    + k1 btn > rk | Daily
-    + k5 btn > rk | Weekdays
-    + k2 btn > rk | Weekly
-    + k3 btn > rk | Monthly
-    + k4 btn > rk | Yearly
-    + k6 btn > rk | Custom…
-    s k0 | font-size:10.5px;padding:2px 5px
-    s k1 | font-size:10.5px;padding:2px 5px
-    s k5 | font-size:10.5px;padding:2px 5px
-    s k2 | font-size:10.5px;padding:2px 5px
-    s k3 | font-size:10.5px;padding:2px 5px
-    s k4 | font-size:10.5px;padding:2px 5px
-    s k6 | font-size:10.5px;padding:2px 5px
-    s r1 | padding:3px 4px;border-top:1px solid var(--border)
-    s r2 | padding:3px 4px;border-top:1px solid var(--border)
-    s r3 | padding:3px 4px;border-top:1px solid var(--border)
-    s r4 | padding:3px 4px;border-top:1px solid var(--border)
-    w 1200
-    o o r1+r2+r3+r4 right
-    w 900
-    o o r1+r2+r3+r4 right | New: the rows you know from To Do
-    w 3600
-    o o r2 right | Remind me: a day and a time, in one place
-    w 3600
-    p r2
-    - o
-    c pk -gone
-    w 700
-    o o pd below | Pick a day
-    w 2400
-    p pd
-    - o
-    t pd | Starts: 16.12.2026
-    t pt | Time: 09:00
-    c pr -gone
-    t r2 | 🔔  Remind me tomorrow, 09:00
-    s r2 | padding:3px 4px;border-top:1px solid var(--border);color:var(--accent);font-weight:600
-    w 600
-    o o pt+pr below | A day alone reminds you at 09:00
-    w 3400
-    o o r2 right | Press the row again to close it
-    w 3000
-    p r2
-    - o
-    c pk +gone
-    w 600
-    o o r4 right | Repeat, in To Do's words
-    w 2800
-    p r4
-    - o
-    c rk -gone
-    w 700
-    o o k4 below
-    w 1800
-    p k4
-    - o
-    c rk +gone
-    t r4 | ↻  Yearly · next Thu, 16 Dec 2027
-    s r4 | padding:3px 4px;border-top:1px solid var(--border);color:var(--accent);font-weight:600
-    w 2400
-    say | State, who does it, priority and chat wait under More. Delete is at the foot.
     w 4500`,
 };

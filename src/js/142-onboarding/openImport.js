@@ -16,6 +16,7 @@ function openImport(appName = null, stage = null) {
     });
     return;
   }
+  if (a.paste) { toDoPasteStep(); return; }
   const first = a.out ? 0 : 1;
   const at = stage == null ? first : stage;
   const strip = el("div", {class: "impstp", "aria-label": "Steps"}, ...IMPORT_STAGES.map((t, i) =>

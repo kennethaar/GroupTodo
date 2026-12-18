@@ -4,6 +4,8 @@
    GroupToDo-Importer.html, next to this one. */
 const IMPORTER_PAGE = "GroupToDo-Importer.html";
 const IMPORT_APPS = [
+  // #576: no files at all; the list email is pasted in.
+  {name: "Microsoft To Do", hint: "Paste a list's email", paste: true},
   {name: "Obsidian", hint: "A vault folder", pick: "your Obsidian vault folder"},
   {name: "Logseq", hint: "A graph folder", pick: "your Logseq folder, the one with pages and journals in it"},
   {name: "WorkFlowy", hint: "Export as OPML", out: "In WorkFlowy: Export all, as OPML, into a new empty folder.", pick: "that folder"},

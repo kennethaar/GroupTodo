@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.275.0 - 2026-12-18
+
+- Getting started (#576): bring your lists from Microsoft To Do. In To Do,
+  email a list to yourself and paste the email into GroupToDo, or pick
+  Microsoft To Do in Bring your notes in. Each list gets a card where you
+  pick what it becomes: each task a project, one project, tasks to do or
+  Someday/Maybe. Steps, notes, due dates and ★ come along, and #tags can
+  become contexts. Done tasks stay out unless you ask for them. Projects land
+  in Active, and Undo takes everything out again.
+
 ## 1.274.2 - 2026-12-18
 
 - What's new (#578): it names where each new thing is, such as

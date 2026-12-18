@@ -17,6 +17,7 @@ function capturePaste(input, to) {
     if (raw == null) return;
     // An update on your tasks is offered to apply, as on any line (#373).
     offerPastedUpdate(raw);
+    if (toDoPasted(raw)) { e.preventDefault(); return; }
     const lines = raw.replace(/\r\n?/g, "\n").split("\n").filter(l => trim(l) !== "");
     if (lines.length < 2) return;
     e.preventDefault();
