@@ -9569,17 +9569,17 @@ var GTD_TEST = (() => {
     } finally { closeModal(); PREF.set("gs.import", was); }
   });
 
-  test("#576 the bug button stays clear of the floating timer as the timer grows", async () => {
+  test("#576 the bug button sits under Help and the timer, on the same right edge", async () => {
     bugButton();
     const tf = document.querySelector("#timerFloat"), b = document.querySelector("#bugBtn"), was = [...tf.childNodes];
+    const help = el("button", {class: "floathelp", style: "display:inline-block"}, "? Help");
+    const timer = el("div", {class: "nav-item timer", style: "height:190px"}, "25:00");
     try {
-      for (const h of [40, 190]) {
-        tf.replaceChildren(el("div", {class: "nav-item timer", style: "height:" + h + "px"}, "25:00"));
-        await new Promise(r => setTimeout(r, 120));
-        const t = tf.getBoundingClientRect(), r = b.getBoundingClientRect();
-        if (t.height < h) throw new Error("the timer is not drawn");
-        if (r.bottom > t.top) throw new Error("bug covers a timer " + h + " px tall");
-      }
+      tf.replaceChildren(timer, help);
+      const t = timer.getBoundingClientRect(), h = help.getBoundingClientRect(), r = b.getBoundingClientRect();
+      if (t.height < 190) throw new Error("the timer is not drawn");
+      if (!(t.bottom <= h.top && h.bottom <= r.top)) throw new Error("not timer, Help, bug from the top: " + [t.bottom, h.top, h.bottom, r.top]);
+      eq([Math.round(h.right), Math.round(r.right)], [Math.round(t.right), Math.round(t.right)], "one right edge");
     } finally { tf.replaceChildren(...was); }
   });
 
@@ -12801,12 +12801,13 @@ var GTD_TEST = (() => {
       ok(t, "no Timer");
       ok(!$("#nav").contains(t), "the Timer is still in the sidebar");
       eq(document.querySelectorAll(".nav-item.timer").length, 1, "one Timer");
-      // #323 Help may sit under the Timer: the floating group holds the corner.
+      // #323 Help may sit under the Timer: the floating group holds the corner,
+      // with only the bug button below it (#576).
       const box = t.closest("#timerFloat");
       ok(box, "the Timer is not in the floating group");
       eq(getComputedStyle(box).position, "fixed", "it does not float");
       const r = box.getBoundingClientRect();
-      ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 40, "not in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));
+      ok(innerWidth - r.right < 40 && innerHeight - r.bottom < 60, "not in the bottom right corner: " + [r.right, r.bottom, innerWidth, innerHeight].map(Math.round));
       eq($("#nav").lastElementChild.querySelector(".lbl")?.textContent, "Settings", "Settings is not last in the sidebar");
       // It still works where it floats: Enter starts it and stops it.
       t.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));

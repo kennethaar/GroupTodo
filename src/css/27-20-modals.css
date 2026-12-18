@@ -292,20 +292,21 @@ details.tdmore>.field{padding:6px 0}
 .waittip{margin:10px 0 0;padding:8px 10px;border-radius:6px;background:var(--accent-soft);color:var(--fg);font-size:12.5px;line-height:1.45}
 .waittip code{font-size:12px;overflow-wrap:anywhere}
 
-#bugBtn{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + var(--timer-h,0px));z-index:40;
+/* The lowest thing in the corner, under Help and the Timer, on their right edge. */
+#bugBtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:40;
   --disc:#5d626b;width:32px;height:32px;border-radius:50%;border:0;background:var(--disc);color:#fff;
   display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #bugBtn:hover,#bugBtn:focus-visible{--disc:#43474f}
 #bugBtn svg{width:23px;height:23px;fill:currentColor}
 #bugBtn .legs,#bugBtn .line{fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round}
 #bugBtn .line{stroke:var(--disc)}#bugBtn .spots{fill:var(--disc)}
-@media (max-width:640px){#bugBtn{bottom:calc(88px + var(--timer-h,0px))}}
-#bugTip{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 44px + var(--timer-h,0px));z-index:205;
+@media (max-width:640px){body:not(.bookfocus) #bugBtn{bottom:88px}}
+#bugTip{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 44px);z-index:205;
   width:min(300px,calc(100vw - 20px));box-sizing:border-box;background:var(--bg4);border:1px solid var(--border2);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px;font-size:13px}
-#bugTip::after{content:"";position:absolute;right:12px;bottom:-7px;width:12px;height:12px;background:var(--bg4);border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);transform:rotate(45deg)}
+#bugTip::after{content:"";position:absolute;right:9px;bottom:-7px;width:12px;height:12px;background:var(--bg4);border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);transform:rotate(45deg)}
 #bugTip p{margin:4px 0 8px;line-height:1.45;color:var(--fg2)}
 #bugTip .x{float:right;background:none;border:0;cursor:pointer;color:var(--fg3)}
-@media (max-width:640px){#bugTip{bottom:calc(128px + var(--timer-h,0px))}}
+@media (max-width:640px){body:not(.bookfocus) #bugTip{bottom:132px}}
 #bugBtn.pulse{animation:bugpulse 1.2s ease-in-out infinite}
 @keyframes bugpulse{50%{box-shadow:0 0 0 6px var(--accent-soft)}}
 @media (prefers-reduced-motion:reduce){#bugBtn.pulse{animation:none}}

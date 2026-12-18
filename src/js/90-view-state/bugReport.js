@@ -24,8 +24,5 @@ function bugButton() {
   if ($("#bugBtn")) return;
   clickTrailOn();
   document.body.append(el("button", {id: "bugBtn", title: "Report a problem", "aria-label": "Report a problem", onclick: bugReport}, svgIcon(ICON_LADYBUG)));
-  // It sits above the floating timer, however tall that is just now.
-  const tf = $("#timerFloat");
-  if (tf) new ResizeObserver(() => { const h = tf.offsetHeight; document.body.style.setProperty("--timer-h", (h ? h + 12 : 0) + "px"); }).observe(tf);
   setTimeout(() => bugTip(), 2500);
 }
