@@ -179,8 +179,27 @@ export function cliTest(name) {
     ok(json("review").step.number === 2 && json("review").doneSteps === 1, "a tick moves the review on, and is kept in the Journal");
     good("review-tick", "1", "off");
     ok(json("review").step.number === 1, "and can be taken back");
-    good("review-tick", "1"); good("review-done");
+    // Starting over clears every tick, on a fresh day; the old day keeps its own.
+    good("review-tick", "1"); good("review-tick", "3");
+    const today = "journals/Kari Lund/" + day(0) + ".md", early = "journals/Kari Lund/" + day(9) + ".md";
+    const trackers = read(today).slice(read(today).indexOf("- Weekly review"));
+    writeFileSync(file(early), "title:: " + day(9) + "\n\n" + trackers);
+    writeFileSync(file(today), read(today).replace(trackers, ""));
+    ok(json("review").started === day(9) && json("review").doneSteps === 2, "it says which day the ticks are from");
+    has(good("review"), "Begun 9 days ago", "and that they are old");
+    good("review-restart");
+    ok(json("review").doneSteps === 0 && json("review").step.number === 1, "starting over clears every step");
+    has(read(early), "_c:: x", "the earlier review's ticks stay on their day");
+    good("review-tick", "1");
+    ok(json("review").step.number === 2, "and the next step is the second, not where the old one stopped");
+    good("review-done");
     ok(json("review").doneSteps === 0 && json("review").last === day(0), "a finished review starts over");
+    good("review-tick", "1"); good("review-tick", "2");
+    ok(json("review").doneSteps === 2 && json("review").step.number === 3, "a second review on the day one was finished keeps its ticks");
+    good("review-restart"); good("review-tick", "1");
+    ok(json("review").step.number === 2, "also when that one is started over");
+    good("review-done");
+    ok(json("review").doneSteps === 0, "and it ends as any other");
     ok(run("review", "99").code === 1, "no such step is an error");
     // The old five-line list every vault began with is read as the built-in one, here as in the app.
     const steps = json("review").total;
@@ -188,6 +207,29 @@ export function cliTest(name) {
     writeFileSync(file("pages/8/Weekly review.md"), "title:: Weekly review\ncadence:: weekly\n\n- Empty the inbox\n- Review every project for a next action\n- Chase anything waiting on someone else\n- Scan the calendar two weeks out\n- Reread someday/maybe\n");
     ok(json("review").total === steps && steps > 5, "the old starter list stands in for the review");
     has(good("about", "weekly review"), "get clear, get current, get creative", "the app's own help answers how it works");
+
+    // Ask for an update: the app's own mail, drafted. Nothing counts as asked until it is sent.
+    writeFileSync(file("pages/1/Roof.md"), "title:: Roof\nstatus:: 1 = active\n\n- WAIT Book the roofer with [[p/Rolf Moe]]\n  - He has the number\n  - Swordfish under it\n    id:: vn-9\n- TODO Ask [[p/Rolf Moe]] which felt to buy\n");
+    ok(run("ask", "Rolf Moe").code === 1, "without my address there is nowhere for the answers to go");
+    good("ask", "Rolf Moe", "--from", "kari@example.com", "--address", "rolf@example.com");
+    has(read("pages/p/Rolf Moe.md"), "email:: rolf@example.com", "the address is kept on their page");
+    const {mail} = json("ask", "Rolf Moe");
+    ok(mail.to === "rolf@example.com" && mail.ids.length >= 2, "to them, about every line");
+    has(mail.text, "Book the roofer", "what they owe"); has(mail.text, "Which felt to buy?", "and what to ask, as a question");
+    has(mail.html, "mailto:kari@example.com", "each line has a link that answers it");
+    hasNot(mail.text + mail.html + mail.plain, "Swordfish", "a private line never goes in a mail");
+    hasNot(read("pages/1/Roof.md"), "asked::", "a draft is not asked");
+    const felt = idOf("which felt");
+    const one = json("ask", "Rolf Moe", felt, "--question", "Which felt holds in snow?").mail;
+    ok(one.ids.length === 1, "only the line that was named");
+    has(one.text, "Which felt holds in snow?", "in the words given");
+    has(json("ask", "Rolf Moe", "--lang", "no").mail.text, "Hei Rolf", "in their language");
+    ok(json("ask", "rolf", "--about", "FELT buy").mail.ids.join() === felt, "or the lines with the words given, by first name");
+    hasNot(json("ask", "Rolf Moe", "--no-notes").mail.text, "He has the number", "the notes can stay home");
+    good("asked", "Rolf Moe", felt);
+    has(read("pages/1/Roof.md"), "- WAIT Ask [[p/Rolf Moe]] which felt", "once sent, the question waits on them");
+    has(read("pages/1/Roof.md"), "asked::", "and says when it was asked");
+    ok(run("ask", "Nobody Known").code === 1, "nothing to ask somebody with no lines");
 
     // Nothing outside the vault, whatever the name.
     ok(run("new", "../../escaped").code === 1 || !existsSync(join(dir, "escaped.md")), "a name cannot leave the vault");

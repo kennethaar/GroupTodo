@@ -9,8 +9,13 @@ function reviewTickRecord() {
   try {
     const t = JSON.parse(PREF.get("review.ticks", "{}") || "{}");
     if (t.at === at) {
-      const done = new Set(t.done || []), there = t.kept ? reviewTicksFromJournal(dateIn(at)) : {day: ""};
-      if (there.day) for (const s of reviewSteps().flatMap(g => g.steps)) if (there.done.has(s.key)) done.add(s.key); else done.delete(s.key);
+      const done = new Set(t.done || []), from = reviewTicksFromJournal(dateIn(at));
+      const there = t.kept || (t.day && from.day > t.day) ? from : {day: ""};
+      if (there.day) for (const s of reviewSteps().flatMap(g => g.steps)) {
+        if (there.done.has(s.key)) done.add(s.key);
+        // Started over there: its substeps go with it.
+        else if (done.delete(s.key)) for (const x of s.subs) for (const k of [x, ...x.kids]) done.delete(k.key);
+      }
       return {done, day: there.day || t.day || ""};
     }
   } catch (_) {}

@@ -6150,7 +6150,7 @@ placeholder="Add a task to the Journal">
 })();
 
 "use strict";
-const APP_VERSION = "1.277.0";
+const APP_VERSION = "1.278.0";
 document.getElementById("appVersion").textContent = "v" + APP_VERSION;
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
@@ -22794,7 +22794,7 @@ onclick: () => helpGoShow(id, null)}, "Go there") : null));
 box.append(helpFeedback());
 return box;
 }
-const HELP_NEWS = "## 1.277.0 - 2026-12-18\n\n- Vault and sync: you can now do the Weekly review from the command line.\n  `review` shows the step you are on and what it asks about, and there is a\n  command for each answer. Steps you tick off show up in the app too, so you\n  can start the review in one and finish it in the other. An AI assistant can\n  use it to take you through the review by chat or voice. `about` answers how\n  GroupToDo works, from the app's own help (#571).\n\n## 1.276.0 - 2026-12-18\n\n- Getting started (#576): imports are now marked as beta. A small bug button\n  in the bottom-right corner opens Report a problem, where you can say what\n  went wrong and send it by email (no account needed) or on GitHub. The\n  report lists which kinds of buttons you pressed in the last 30 seconds,\n  but never anything you typed, and you see the list before sending. A\n  one-time tip points out the bug button when you first open the app or\n  finish an import.\n- Settings (#576): Settings has a new Import part. Use it any time after\n  setup to bring in lists from Microsoft To Do, or notes from Obsidian,\n  Logseq, WorkFlowy, Dynalist or Markdown files. Import files has moved\n  there too.\n\n## 1.275.1 - 2026-12-18\n\n- Getting started (#576): a To Do task that becomes a project keeps its due\n  date as the project's deadline, and Undo after an import also removes a\n  context that only the imported tasks used.\n\n## 1.275.0 - 2026-12-18\n\n- Getting started (#576): bring your lists from Microsoft To Do. In To Do,\n  email a list to yourself and paste the email into GroupToDo, or pick\n  Microsoft To Do in Bring your notes in. Each list gets a card where you\n  pick what it becomes: each task a project, one project, tasks to do or\n  Someday/Maybe. Steps, notes, due dates and ★ come along, and #tags can\n  become contexts. Done tasks stay out unless you ask for them. Projects land\n  in Active, and Undo takes everything out again.\n\n## 1.274.2 - 2026-12-18\n\n- What's new (#578): it names where each new thing is, such as\n  \"Weekly review\", above what it is. The first sentence alone often did not\n  say which page it meant. This holds in the welcome message, the update\n  message and the What's new list.\n\n## 1.274.1 - 2026-12-18\n\n- States and Waiting for (#577): the tick's hover text now says what a click does.\n  On a done to do it reads \"Done. Click to undo\"; it used to say \"Not done\n  after all\", which looked as if the to do was not done. An open one says\n  \"Mark done\". Both add \"or press and hold for more\" where holding offers\n  the other states.\n\n## 1.274.0 - 2026-12-17\n\n- Horizons (#507): the page now starts with the areas you keep, then goals,\n  vision and purpose. Each horizon shows its plain name, with its height in\n  small grey type, where it used to say \"Horizon 3\". Projects and next\n  actions are gone from this page; they have views of their own. Horizons\n  you have not written yet share one line at the bottom, \"Not written yet:\n  Purpose & principles\". Click one to write it without leaving the page. Add\n  a responsibility is now a row on top of the list, vision and purpose each\n  have one Edit button, and a responsibility shows how many projects it has\n  only when it has any.\n\n## 1.273.0 - 2026-12-17\n\n- Weekly review › Finish: the starfield after Mark the review done is now a\n  short, quiet look up at your higher horizons. The cards are your areas of\n  focus, goals, vision and purpose, with a question where nothing is written\n  yet. Every second star asks a question, twelve stars end it, cards are\n  easier to hit, and the arrow keys steer. It ends with: there is always more\n  to do than there is time, so the question is whether you are doing the\n  right things.\n\n## 1.272.2 - 2026-12-17\n\n- Settings: picking a part in the index stops with that part at the top, lit\n  up, also the last part and also when the page is drawn again on the way.\n  Before, the page could run on to the bottom and leave the part out of sight.\n  Help and About GroupToDo now come last, after Integrations and Advanced:\n  they are not settings.\n\n## 1.272.1 - 2026-12-16\n\n- Projects: when a project's last action is ticked off, the question that\n  follows says \"‹Project›: no next action\" and offers four plain buttons: Add a\n  next action, Done, Not now (Someday/Maybe) and Let it go (Cancelled), with\n  Open the project under them. It stays until answered or closed, shows no\n  shelf numbers or key letters, and a move to Someday/Maybe or Cancelled can be\n  undone. A folder's guide file, or a sync app's conflict copy of it, no longer\n  shows up as an empty project. (#574)\n\n## 1.272.0 - 2026-12-16\n\n- People › List: puts who owes you first (oldest first, with aging pills: amber\n  after a week, red after two, and Ask for update only when someone outside the\n  area is late), followed by In open work (non-overlapping counts of items to\n  raise and open tasks) and Everyone else folded into one clickable line at the\n  bottom. Sharing status stays on the person's page (Not in this area) instead\n  of repeating on every list row. Board, Cards, Import contacts, Export\n  contacts (.vcf), Paste a reply and Import a reply wait under ⋯. Organisations\n  stays its own view with the same three zones and Other organisations folded\n  below. Each person's page now also has Export vCard (.vcf) under its ⋯ menu.\n  (#509)\n\n## 1.271.0 - 2026-12-16\n\n- Journal: opens with Needs you, and only when something does. Calendar sync\n  problems, late tasks (expandable inline with Move to today, capped at 5\n  with See all in Next) and overdue waiting-fors come first; projects to\n  check, a due weekly review and unread replies fold into one Also row while\n  anything urgent is up, and show straight away when only soft nudges remain.\n  Gone on a calm day. Below sit one quiet line for what is up next, your\n  Tasks card (+ Add a task, today's tasks, Started earlier and done today),\n  Notes for your day's lines, and Coming up folded to one line. View holds\n  Hide done, Track this day, Calendar settings, Open week view and Present.\n  The sidebar shows a quiet dot on Today that scrolls to Needs you instead\n  of a second alarm. (#495)\n\n## 1.270.0 - 2026-12-16\n\n- Waiting for › List: shows only what others owe you, grouped by person with\n  who owes you longest first. Your own to-dos to ask or remind someone move\n  to Next under @agenda (with a one-time hint). Each row shows how long it\n  has waited — amber after a week, red after two — and Ask for an update\n  appears on a person's header only when something of theirs is late. Filter\n  is Late · All, and Paste a reply, Import a reply and Export wait under ⋯.\n  Follow up steps through late items one at a time (Nudge, Got it, Still\n  fine · a week) from the head while any is late and from the weekly review.\n  Talking to narrows the screen to one person with both what they owe you\n  and what you meant to raise with them. (#501)\n\n## 1.269.0 - 2026-12-16\n\n- Next › List: a row of context pills (All + each active context, with a red\n  dot when anything in that context is late) sits above + Add, remembered on\n  this device. Next › Board now groups by state (To do, Doing with \"3 is the\n  aim\", Waiting) by default, with drag-to-change-state and clickable @context\n  chips; By context and By tag stay in the switcher. Next › Agenda replaces\n  the month grid with Late, Today, Tomorrow, This week and Later; Month waits\n  under ⋯ alongside Contexts, Sort contexts and Export. (#500)\n\n## 1.268.2 - 2026-12-16\n\n- Timer: always stays floating in the bottom right corner on a computer\n  instead of moving out of the sidebar when started. (#499)\n\n## 1.268.1 - 2026-12-16\n\n- Timer: slides smoothly between the sidebar and the bottom right corner when\n  started, stopped or dismissed, so you see where it goes (skipped when\n  reduced motion is on). (#499)\n\n## 1.268.0 - 2026-12-16\n\n- States and Waiting for: one look in every view. Every screen now uses the\n  same round tick for a task — Journal, pages, boards, chores, search, week\n  view and backlinks — with a quiet word beside the circle only for Doing,\n  Waiting, On hold or a custom stage. Export moves off the heading into ⋯ on\n  Next, Waiting for and Book (matching Projects and Pages). The Timer waits\n  quietly in the sidebar when idle and floats bottom right only while it runs\n  or rings. (#499)\n\n## 1.267.0 - 2026-12-16\n\n- Waiting for › List: reads like Next. Each row has Next's round tick: a\n  dashed amber ring for what someone owes you, a full ring for what is yours\n  to do. Under the title a quiet line says the project, a due date, how long\n  it has waited, \"to ask Sam\", or whose to do it is. The people stand in\n  one card, each a header with a count; click a name to see only them. What\n  you are to ask someone comes after what they owe you. + Add says Journal,\n  where the line lands. Search and sort wait behind Filter; All, Overdue and\n  Not asked yet stay in sight. Export is the ⤓ beside Paste a reply. (#499)\n\n## 1.266.0 - 2026-12-16\n\n- The top bar: add where you are. Every list starts with a + Add row on top.\n  A task typed on Next, a context, a project or a person's page lands in\n  that list, and the row says where. People, Organisations, Projects, Pages\n  and Routines add a person, an organisation, a project, a note or a\n  checklist the same way. On a person's page the row ends with who does it:\n  their name gives it to them, I do makes it your task with their name on\n  it. N goes to the row. The top bar is Back, Forward, Search or go to… and\n  Help; light or dark is on the Journal and in Settings. A task shows its\n  project and only what needs you; the rest shows when you point at it.\n  Next's readings are List, Board and Calendar; List contexts and Sort\n  contexts are under ⋯. Routines starts with your checklists, and keeps task\n  types, word lists, update notes and page templates, by name, under More.\n  The sidebar puts what you do first and what you look up below the line,\n  without counts. (#494)\n\n## 1.265.0 - 2026-12-15\n\n- Pages › List: your own pages, the way a notes app lists them. The pages\n  you pinned to the sidebar come first, then the 8 you edited last, then\n  every page A to Z, open. The app's own lists stay in Routines. Notes,\n  Projects and People are chips, and the other kinds wait under More. List\n  and Tree are the readings; Board, Mind map, Graph, New recipe and New from\n  a template are under ⋯. A row says its kind only when it is not a note,\n  and the day it was edited. (#505)\n";
+const HELP_NEWS = "## 1.278.0 - 2026-12-18\n\n- Vault and sync: `review-restart` starts the Weekly review over from the\n  command line, with no step ticked. `review` now also shows when the\n  review was begun, so you can tell whether the ticks are from this week (#571).\n- Waiting for: Ask for an update works from the command line. `ask` drafts the\n  same email the app writes, with a link on each line for the answer. You send\n  the email yourself, then run `asked` to mark the lines as asked (#571).\n\n## 1.277.0 - 2026-12-18\n\n- Vault and sync: you can now do the Weekly review from the command line.\n  `review` shows the step you are on and what it asks about, and there is a\n  command for each answer. Steps you tick off show up in the app too, so you\n  can start the review in one and finish it in the other. An AI assistant can\n  use it to take you through the review by chat or voice. `about` answers how\n  GroupToDo works, from the app's own help (#571).\n\n## 1.276.0 - 2026-12-18\n\n- Getting started (#576): imports are now marked as beta. A small bug button\n  in the bottom-right corner opens Report a problem, where you can say what\n  went wrong and send it by email (no account needed) or on GitHub. The\n  report lists which kinds of buttons you pressed in the last 30 seconds,\n  but never anything you typed, and you see the list before sending. A\n  one-time tip points out the bug button when you first open the app or\n  finish an import.\n- Settings (#576): Settings has a new Import part. Use it any time after\n  setup to bring in lists from Microsoft To Do, or notes from Obsidian,\n  Logseq, WorkFlowy, Dynalist or Markdown files. Import files has moved\n  there too.\n\n## 1.275.1 - 2026-12-18\n\n- Getting started (#576): a To Do task that becomes a project keeps its due\n  date as the project's deadline, and Undo after an import also removes a\n  context that only the imported tasks used.\n\n## 1.275.0 - 2026-12-18\n\n- Getting started (#576): bring your lists from Microsoft To Do. In To Do,\n  email a list to yourself and paste the email into GroupToDo, or pick\n  Microsoft To Do in Bring your notes in. Each list gets a card where you\n  pick what it becomes: each task a project, one project, tasks to do or\n  Someday/Maybe. Steps, notes, due dates and ★ come along, and #tags can\n  become contexts. Done tasks stay out unless you ask for them. Projects land\n  in Active, and Undo takes everything out again.\n\n## 1.274.2 - 2026-12-18\n\n- What's new (#578): it names where each new thing is, such as\n  \"Weekly review\", above what it is. The first sentence alone often did not\n  say which page it meant. This holds in the welcome message, the update\n  message and the What's new list.\n\n## 1.274.1 - 2026-12-18\n\n- States and Waiting for (#577): the tick's hover text now says what a click does.\n  On a done to do it reads \"Done. Click to undo\"; it used to say \"Not done\n  after all\", which looked as if the to do was not done. An open one says\n  \"Mark done\". Both add \"or press and hold for more\" where holding offers\n  the other states.\n\n## 1.274.0 - 2026-12-17\n\n- Horizons (#507): the page now starts with the areas you keep, then goals,\n  vision and purpose. Each horizon shows its plain name, with its height in\n  small grey type, where it used to say \"Horizon 3\". Projects and next\n  actions are gone from this page; they have views of their own. Horizons\n  you have not written yet share one line at the bottom, \"Not written yet:\n  Purpose & principles\". Click one to write it without leaving the page. Add\n  a responsibility is now a row on top of the list, vision and purpose each\n  have one Edit button, and a responsibility shows how many projects it has\n  only when it has any.\n\n## 1.273.0 - 2026-12-17\n\n- Weekly review › Finish: the starfield after Mark the review done is now a\n  short, quiet look up at your higher horizons. The cards are your areas of\n  focus, goals, vision and purpose, with a question where nothing is written\n  yet. Every second star asks a question, twelve stars end it, cards are\n  easier to hit, and the arrow keys steer. It ends with: there is always more\n  to do than there is time, so the question is whether you are doing the\n  right things.\n\n## 1.272.2 - 2026-12-17\n\n- Settings: picking a part in the index stops with that part at the top, lit\n  up, also the last part and also when the page is drawn again on the way.\n  Before, the page could run on to the bottom and leave the part out of sight.\n  Help and About GroupToDo now come last, after Integrations and Advanced:\n  they are not settings.\n\n## 1.272.1 - 2026-12-16\n\n- Projects: when a project's last action is ticked off, the question that\n  follows says \"‹Project›: no next action\" and offers four plain buttons: Add a\n  next action, Done, Not now (Someday/Maybe) and Let it go (Cancelled), with\n  Open the project under them. It stays until answered or closed, shows no\n  shelf numbers or key letters, and a move to Someday/Maybe or Cancelled can be\n  undone. A folder's guide file, or a sync app's conflict copy of it, no longer\n  shows up as an empty project. (#574)\n\n## 1.272.0 - 2026-12-16\n\n- People › List: puts who owes you first (oldest first, with aging pills: amber\n  after a week, red after two, and Ask for update only when someone outside the\n  area is late), followed by In open work (non-overlapping counts of items to\n  raise and open tasks) and Everyone else folded into one clickable line at the\n  bottom. Sharing status stays on the person's page (Not in this area) instead\n  of repeating on every list row. Board, Cards, Import contacts, Export\n  contacts (.vcf), Paste a reply and Import a reply wait under ⋯. Organisations\n  stays its own view with the same three zones and Other organisations folded\n  below. Each person's page now also has Export vCard (.vcf) under its ⋯ menu.\n  (#509)\n\n## 1.271.0 - 2026-12-16\n\n- Journal: opens with Needs you, and only when something does. Calendar sync\n  problems, late tasks (expandable inline with Move to today, capped at 5\n  with See all in Next) and overdue waiting-fors come first; projects to\n  check, a due weekly review and unread replies fold into one Also row while\n  anything urgent is up, and show straight away when only soft nudges remain.\n  Gone on a calm day. Below sit one quiet line for what is up next, your\n  Tasks card (+ Add a task, today's tasks, Started earlier and done today),\n  Notes for your day's lines, and Coming up folded to one line. View holds\n  Hide done, Track this day, Calendar settings, Open week view and Present.\n  The sidebar shows a quiet dot on Today that scrolls to Needs you instead\n  of a second alarm. (#495)\n\n## 1.270.0 - 2026-12-16\n\n- Waiting for › List: shows only what others owe you, grouped by person with\n  who owes you longest first. Your own to-dos to ask or remind someone move\n  to Next under @agenda (with a one-time hint). Each row shows how long it\n  has waited — amber after a week, red after two — and Ask for an update\n  appears on a person's header only when something of theirs is late. Filter\n  is Late · All, and Paste a reply, Import a reply and Export wait under ⋯.\n  Follow up steps through late items one at a time (Nudge, Got it, Still\n  fine · a week) from the head while any is late and from the weekly review.\n  Talking to narrows the screen to one person with both what they owe you\n  and what you meant to raise with them. (#501)\n\n## 1.269.0 - 2026-12-16\n\n- Next › List: a row of context pills (All + each active context, with a red\n  dot when anything in that context is late) sits above + Add, remembered on\n  this device. Next › Board now groups by state (To do, Doing with \"3 is the\n  aim\", Waiting) by default, with drag-to-change-state and clickable @context\n  chips; By context and By tag stay in the switcher. Next › Agenda replaces\n  the month grid with Late, Today, Tomorrow, This week and Later; Month waits\n  under ⋯ alongside Contexts, Sort contexts and Export. (#500)\n\n## 1.268.2 - 2026-12-16\n\n- Timer: always stays floating in the bottom right corner on a computer\n  instead of moving out of the sidebar when started. (#499)\n\n## 1.268.1 - 2026-12-16\n\n- Timer: slides smoothly between the sidebar and the bottom right corner when\n  started, stopped or dismissed, so you see where it goes (skipped when\n  reduced motion is on). (#499)\n\n## 1.268.0 - 2026-12-16\n\n- States and Waiting for: one look in every view. Every screen now uses the\n  same round tick for a task — Journal, pages, boards, chores, search, week\n  view and backlinks — with a quiet word beside the circle only for Doing,\n  Waiting, On hold or a custom stage. Export moves off the heading into ⋯ on\n  Next, Waiting for and Book (matching Projects and Pages). The Timer waits\n  quietly in the sidebar when idle and floats bottom right only while it runs\n  or rings. (#499)\n\n## 1.267.0 - 2026-12-16\n\n- Waiting for › List: reads like Next. Each row has Next's round tick: a\n  dashed amber ring for what someone owes you, a full ring for what is yours\n  to do. Under the title a quiet line says the project, a due date, how long\n  it has waited, \"to ask Sam\", or whose to do it is. The people stand in\n  one card, each a header with a count; click a name to see only them. What\n  you are to ask someone comes after what they owe you. + Add says Journal,\n  where the line lands. Search and sort wait behind Filter; All, Overdue and\n  Not asked yet stay in sight. Export is the ⤓ beside Paste a reply. (#499)\n\n## 1.266.0 - 2026-12-16\n\n- The top bar: add where you are. Every list starts with a + Add row on top.\n  A task typed on Next, a context, a project or a person's page lands in\n  that list, and the row says where. People, Organisations, Projects, Pages\n  and Routines add a person, an organisation, a project, a note or a\n  checklist the same way. On a person's page the row ends with who does it:\n  their name gives it to them, I do makes it your task with their name on\n  it. N goes to the row. The top bar is Back, Forward, Search or go to… and\n  Help; light or dark is on the Journal and in Settings. A task shows its\n  project and only what needs you; the rest shows when you point at it.\n  Next's readings are List, Board and Calendar; List contexts and Sort\n  contexts are under ⋯. Routines starts with your checklists, and keeps task\n  types, word lists, update notes and page templates, by name, under More.\n  The sidebar puts what you do first and what you look up below the line,\n  without counts. (#494)\n";
 function newsEntries(text) {
 const out = [];
 for (const e of String(text || "").split(/^## /m).slice(1)) {
@@ -23523,87 +23523,6 @@ const NEWS_ANIM = {
     - o
     say | Search or go to… sits at the top. Light or dark is in Settings.
     w 4500`,
-"1.265.0#505": `
-    cap | Pages, the way a notes app lists them
-    say | Your own pages: pinned first, then the ones you edited last, then all A to Z.
-    # Examples here (sourdough, wedding speech, lighthouse walk, boat engine,
-    # pilots' guild, marina) are used by no other animation. The stage is
-    # 190px. Every press comes right after a callout on that same part; each
-    # part is lit before its words. Chips, headings, counts and rows match
-    # viewPages and pageRow: 18+6+7+5+2 = 38, and a kind keeps the sections.
-    + fb row
-    s fb | gap:5px;flex-wrap:nowrap;font-size:11px
-    + c0 btn sel > fb | All pages 38
-    s c0 | background:var(--fg);color:var(--bg)
-    + c1 btn > fb | Notes 18
-    + c2 btn > fb | Projects 6
-    + c3 btn > fb | People 7
-    + cm btn > fb | More ▾
-    + mm card abs gone
-    s mm | top:30px;right:6px;z-index:2;font-size:11px;padding:2px 8px;box-shadow:var(--shadow);white-space:nowrap
-    + mm1 row > mm | Organisations · 5
-    + mm2 row > mm | Contexts · 2
-    + ls col
-    s ls | width:430px;font-size:11.5px;gap:1px;margin-top:4px
-    + h1 quiet > ls | PINNED TO THE SIDEBAR  1
-    + a1 card > ls | Sourdough starter log · 4 Dec
-    s a1 | padding:2px 8px
-    + h2 quiet > ls | RECENT
-    + b1 card > ls
-    s b1 | padding:2px 8px
-    + b1a row > b1 | Wedding speech draft · Today
-    + b1b row > b1 | Lighthouse walk route · Project · Yesterday
-    + h3 quiet > ls | ALL PAGES, A TO Z  38
-    + d1 card > ls | Boat engine manual · 2 Nov
-    s d1 | padding:2px 8px
-    + og col gone
-    s og | width:430px;font-size:11.5px;gap:1px;margin-top:4px
-    + oh2 quiet > og | RECENT
-    + og2 card > og | Marina office · Organisation · Yesterday
-    s og2 | padding:2px 8px
-    + oh3 quiet > og | ALL PAGES, A TO Z  5
-    + og1 card > og | Harbour pilots' guild · Organisation · 3 Nov
-    s og1 | padding:2px 8px
-    w 1200
-    o o a1 right
-    w 900
-    o o a1 right | New: what you pinned to the sidebar comes first
-    w 3400
-    o o b1 right
-    w 700
-    o o b1 right | Then the 8 you edited last
-    w 3000
-    o o d1 right
-    w 700
-    o o d1 right | Then every page, A to Z, nothing folded away
-    w 3400
-    o o cm below
-    w 700
-    o o cm below | The other kinds wait under More
-    w 2800
-    p cm
-    - o
-    c mm -gone
-    w 700
-    o o mm1 left | Pick one
-    w 1800
-    p mm1
-    - o
-    c mm +gone
-    t cm | Organisations · 5
-    s cm | background:var(--fg);color:var(--bg)
-    s c0 | background:var(--bg2);color:var(--fg)
-    c c0 -sel
-    c ls +gone
-    c og -gone
-    w 900
-    o o cm below
-    w 600
-    o o cm below | More shows the kind you picked
-    w 3000
-    - o
-    say | Tree is beside List. Board, Mind map, Graph, New recipe and templates are under ⋯.
-    w 5000`
 };
 function newsAnimKey(entry, item) {
 return entry.version + (item.issue ? "#" + item.issue : "");
@@ -32947,14 +32866,25 @@ notify(toWait.length === 1 ? "Waiting on " + trim(name) + "."
 : toWait.length + " lines now wait on " + trim(name) + ".",
 "info", {label: "Undo", run: back});
 }
+function askLinesFor(name) {
+const waits = waitingOnFrom(name).map(a =>
+peopleOnLine(a.block || a).some(n => samePerson(n, name)) ? Object.assign({}, a, {mention: name}) : a);
+return waits.concat(askingAbout(name)
+.filter(a => !waits.some(w => w.block === a.block)));
+}
+function askItem(a, {project = "", context = [], ask = ""}) {
+return inSpace(a.space, () => ({
+key: [a.space || "", a.path, ensureBlockId(a.path, a.block)].join("\u0001"),
+title: a.title, q: !!a.mention, project, ask,
+context: context.map(({depth, text}) => ({depth, text})),
+days: a.mention ? null : a.age != null && a.age > 0 ? a.age : null,
+}));
+}
 function openAskForUpdate(name, only = null, keep = null) {
 gsDid("waiting");
 const me = whoAmI();
 if (!me) { notify("Put your name in first - the message has to say who is asking.", "warn"); return; }
-const waits = waitingOnFrom(name).map(a =>
-peopleOnLine(a.block || a).some(n => samePerson(n, name)) ? Object.assign({}, a, {mention: name}) : a);
-const found = waits.concat(askingAbout(name)
-.filter(a => !waits.some(w => w.block === a.block)));
+const found = askLinesFor(name);
 if (!found.length) {
 notify("Nothing open with " + name + "'s name on it.", "warn");
 return;
@@ -33102,17 +33032,11 @@ email.focus();
 return;
 }
 setEmailOf(me, area, replyTo);
-const itemOf = a => inSpace(a.space, () => {
-const id = ensureBlockId(a.path, a.block);
-const d = a.age, i = found.indexOf(a);
-return {
-key: [a.space || "", a.path, id].join("\u0001"),
-title: a.title, q: !!a.mention, project: named.on ? aboutOf.get(a) : "",
-context: (contexts[i] || []).filter((_, j) => ctxPick[i].has(j)).map(({depth, text}) => ({depth, text})),
-ask: ownAsk(a),
-days: a.mention ? null : d != null && d > 0 ? d : null,
+const itemOf = a => {
+const i = found.indexOf(a);
+return askItem(a, {project: named.on ? aboutOf.get(a) : "", ask: ownAsk(a),
+context: (contexts[i] || []).filter((_, j) => ctxPick[i].has(j))});
 };
-});
 const owes = chosen.filter(a => !a.mention), qs = chosen.filter(a => a.mention);
 const waits = owes.map(itemOf), asks = qs.map(itemOf);
 const sends = split && waits.length && asks.length ? [[waits, owes, ""], [asks, qs, "_questions"]]
@@ -33959,6 +33883,24 @@ go,
 ],
 });
 }
+function askMail(name, items, area, subject, body) {
+const w = mailWords();
+return updateMail({mode: "ask", them: name, subject: subject, replyTo: emailOf(whoAmI(), area),
+greet: body.split("\n")[0],
+items: askItemsEdited(items, body, name).map(it => {
+const parts = String(it.key || "").split("\u0001"), ref = (parts[0] || Spaces.active || "") + "-" + (parts[2] || "");
+const context = it.edit ? it.edit.c : it.context || [];
+if (it.q) {
+const q = it.edit ? {subject: it.edit.s, ask: it.edit.t} : askQuestionParts(it, name);
+return {ref, kind: "question", t: q.ask || q.subject, about: q.ask ? q.subject : "", word: w.question,
+color: MAIL_COLOR.question, context};
+}
+const project = trim(it.project || "");
+const t = it.edit ? trim(it.edit.t.replace(new RegExp("\\s*\\(" + askEsc(project) + "\\)\\s*$"), "")) : askLineTitle(it, name);
+return {ref, kind: "wait", t, word: w.waitingFor, color: MAIL_COLOR.wait, context, about: project,
+meta: it.days ? w.open(it.days) : ""};
+})});
+}
 function openAskNote(name, items, file, sheetOf = null, area = Spaces.active || "", next = null, sent = null, back = null) {
 const note = askNote(name, items, file);
 const saved = emailOf(name, area);
@@ -33992,24 +33934,7 @@ const once = sent;
 sent = null;
 once(askItemsEdited(items, bodyNow(), name), next ? () => next.run() : null, edited() && keep.checked);
 };
-const mailNow = () => {
-const w = mailWords();
-return updateMail({mode: "ask", them: name, subject: subjNow(), replyTo: emailOf(whoAmI(), area),
-greet: bodyNow().split("\n")[0],
-items: askItemsEdited(items, bodyNow(), name).map(it => {
-const parts = String(it.key || "").split("\u0001"), ref = (parts[0] || Spaces.active || "") + "-" + (parts[2] || "");
-const context = it.edit ? it.edit.c : it.context || [];
-if (it.q) {
-const q = it.edit ? {subject: it.edit.s, ask: it.edit.t} : askQuestionParts(it, name);
-return {ref, kind: "question", t: q.ask || q.subject, about: q.ask ? q.subject : "", word: w.question,
-color: MAIL_COLOR.question, context};
-}
-const project = trim(it.project || "");
-const t = it.edit ? trim(it.edit.t.replace(new RegExp("\\s*\\(" + askEsc(project) + "\\)\\s*$"), "")) : askLineTitle(it, name);
-return {ref, kind: "wait", t, word: w.waitingFor, color: MAIL_COLOR.wait, context, about: project,
-meta: it.days ? w.open(it.days) : ""};
-})});
-};
+const mailNow = () => askMail(name, items, area, subjNow(), bodyNow());
 const reopen = () => { remember(); closeModal(); openAskNote(name, items, file, sheetOf, area, next, sent, back); };
 const toField = el("div", {class: "field", hidden: !!saved},
 el("label", {}, "Their address in " + (area || "this area") + ", for the email and the Teams chat"),
@@ -47438,6 +47363,7 @@ el("button", {class: "btn primary", type: "button", onclick: markReviewDone}, "M
 }
 function markReviewDone() {
 setSetting("last_review", todayStamp());
+delete settingsPage().props.review_started;
 REVIEW_STEP = null;
 notify("Weekly review logged for " + humanDate(todayISO()) + ".");
 const leaves = navItems().some(it => it && it.id === "review") && !reviewInNav();
@@ -47526,8 +47452,12 @@ const at = getSetting("last_review") || "";
 try {
 const t = JSON.parse(PREF.get("review.ticks", "{}") || "{}");
 if (t.at === at) {
-const done = new Set(t.done || []), there = t.kept ? reviewTicksFromJournal(dateIn(at)) : {day: ""};
-if (there.day) for (const s of reviewSteps().flatMap(g => g.steps)) if (there.done.has(s.key)) done.add(s.key); else done.delete(s.key);
+const done = new Set(t.done || []), from = reviewTicksFromJournal(dateIn(at));
+const there = t.kept || (t.day && from.day > t.day) ? from : {day: ""};
+if (there.day) for (const s of reviewSteps().flatMap(g => g.steps)) {
+if (there.done.has(s.key)) done.add(s.key);
+else if (done.delete(s.key)) for (const x of s.subs) for (const k of [x, ...x.kids]) done.delete(k.key);
+}
 return {done, day: there.day || t.day || ""};
 }
 } catch (_) {}
@@ -47535,7 +47465,8 @@ return reviewTicksFromJournal(dateIn(at));
 }
 function reviewTicksFromJournal(last) {
 const steps = reviewSteps().flatMap(g => g.steps);
-for (let day = todayISO(), n = 0; n < 60 && (!last || day > last); day = shiftISO(day, -1), n++) {
+const begun = dateIn(getSetting("review_started"));
+for (let day = todayISO(), n = 0; n < 60 && (!last || day > last || (begun && day >= begun)); day = shiftISO(day, -1), n++) {
 const path = journalPath(day);
 if (!V.pages.has(path)) continue;
 const head = getPage(path).blocks.find(b => !b.state && plainTitle(b.title || "").toLowerCase() === "weekly review");

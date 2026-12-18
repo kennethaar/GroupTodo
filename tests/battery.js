@@ -16042,6 +16042,12 @@ var GTD_TEST = (() => {
       getPage(day).blocks.find(b => plainTitle(b.title || "").toLowerCase() === "weekly review").children.find(b => parseTracker(b.title)?.key === other).title = other + ":: x";
       clearMemo();
       ok(reviewTicks().has(all[3].key), "a step ticked elsewhere shows as not done here");
+      // Started over elsewhere: a step with substeps loses those too.
+      const subbed = all.find(s => s.subs.length);
+      for (const x of subbed.subs) setReviewTick(x.key, true);
+      writeReviewTrackers(todayISO(), new Set()); clearMemo();
+      eq([...reviewTicks()], [], "a review started over elsewhere keeps old ticks here");
+      for (const s of [all[0], all[1], all[2]]) setReviewTick(s.key, true);
       setSetting("last_review", todayISO());
       PREF.set("review.ticks", ""); clearMemo();
       eq(reviewTicks().size, 0, "the ticks of a review already marked done came back");

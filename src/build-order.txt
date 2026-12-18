@@ -1602,6 +1602,8 @@ js/145-horizons-view/vars-EMAIL_PROP.js
 js/145-horizons-view/emailOf.js
 js/145-horizons-view/setEmailOf.js
 js/145-horizons-view/waitOnAsked.js
+js/145-horizons-view/askLinesFor.js
+js/145-horizons-view/askItem.js
 js/145-horizons-view/openAskForUpdate.js
 js/145-horizons-view/vars-ASK_PROMPT_PATH.js
 js/145-horizons-view/askPageForAi.js
@@ -1638,6 +1640,7 @@ js/145-horizons-view/vars-fileWhen.js
 js/145-horizons-view/askNote.js
 js/145-horizons-view/askTitleFrom.js
 js/145-horizons-view/offerAskWording.js
+js/145-horizons-view/askMail.js
 js/145-horizons-view/openAskNote.js
 js/145-horizons-view/vars-ACK_PROP.js
 js/145-horizons-view/updateMail.js

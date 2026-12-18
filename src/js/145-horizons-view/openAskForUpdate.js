@@ -6,15 +6,7 @@ function openAskForUpdate(name, only = null, keep = null) {
   gsDid("waiting");                  // chasing, for Getting started (#540)
   const me = whoAmI();
   if (!me) { notify("Put your name in first - the message has to say who is asking.", "warn"); return; }
-  /* Two kinds of line go to the same person: what they owe you, and your own
-     tasks that name them -- the questions. Both are in one mail unless you
-     would rather keep the questions apart from the chasing. A question once
-     asked waits on them, and still names them: it is asked again as a
-     question, not chased as something they owe. */
-  const waits = waitingOnFrom(name).map(a =>
-    peopleOnLine(a.block || a).some(n => samePerson(n, name)) ? Object.assign({}, a, {mention: name}) : a);
-  const found = waits.concat(askingAbout(name)
-    .filter(a => !waits.some(w => w.block === a.block)));
+  const found = askLinesFor(name);
   if (!found.length) {
     notify("Nothing open with " + name + "'s name on it.", "warn");
     return;
@@ -192,20 +184,11 @@ function openAskForUpdate(name, only = null, keep = null) {
     }
     setEmailOf(me, area, replyTo);
 
-    /* A durable id on each line, so their answer can find its way home even
-       after the file has been re-read and every in-memory id regenerated. */
-    const itemOf = a => inSpace(a.space, () => {
-      const id = ensureBlockId(a.path, a.block);
-      const d = a.age, i = found.indexOf(a);
-      return {
-        key: [a.space || "", a.path, id].join("\u0001"),
-        title: a.title, q: !!a.mention, project: named.on ? aboutOf.get(a) : "",
-        context: (contexts[i] || []).filter((_, j) => ctxPick[i].has(j)).map(({depth, text}) => ({depth, text})),
-        ask: ownAsk(a),
-        // How long it has been open, said in the mail's language.
-        days: a.mention ? null : d != null && d > 0 ? d : null,
-      };
-    });
+    const itemOf = a => {
+      const i = found.indexOf(a);
+      return askItem(a, {project: named.on ? aboutOf.get(a) : "", ask: ownAsk(a),
+        context: (contexts[i] || []).filter((_, j) => ctxPick[i].has(j))});
+    };
     // What owes you first, then the questions: two short lists, not one shuffled one.
     const owes = chosen.filter(a => !a.mention), qs = chosen.filter(a => a.mention);
     const waits = owes.map(itemOf), asks = qs.map(itemOf);

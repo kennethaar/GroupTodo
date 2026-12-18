@@ -48,24 +48,7 @@ function openAskNote(name, items, file, sheetOf = null, area = Spaces.active || 
     once(askItemsEdited(items, bodyNow(), name), next ? () => next.run() : null, edited() && keep.checked);
   };
   // The update mail, from the lines as the note now has them, a reworded one included.
-  const mailNow = () => {
-    const w = mailWords();
-    return updateMail({mode: "ask", them: name, subject: subjNow(), replyTo: emailOf(whoAmI(), area),
-      greet: bodyNow().split("\n")[0],
-      items: askItemsEdited(items, bodyNow(), name).map(it => {
-        const parts = String(it.key || "").split("\u0001"), ref = (parts[0] || Spaces.active || "") + "-" + (parts[2] || "");
-        const context = it.edit ? it.edit.c : it.context || [];
-        if (it.q) {
-          const q = it.edit ? {subject: it.edit.s, ask: it.edit.t} : askQuestionParts(it, name);
-          return {ref, kind: "question", t: q.ask || q.subject, about: q.ask ? q.subject : "", word: w.question,
-            color: MAIL_COLOR.question, context};
-        }
-        const project = trim(it.project || "");
-        const t = it.edit ? trim(it.edit.t.replace(new RegExp("\\s*\\(" + askEsc(project) + "\\)\\s*$"), "")) : askLineTitle(it, name);
-        return {ref, kind: "wait", t, word: w.waitingFor, color: MAIL_COLOR.wait, context, about: project,
-          meta: it.days ? w.open(it.days) : ""};
-      })});
-  };
+  const mailNow = () => askMail(name, items, area, subjNow(), bodyNow());
   const reopen = () => { remember(); closeModal(); openAskNote(name, items, file, sheetOf, area, next, sent, back); };
 
   /* Who it goes to, said under the title. The address is a field only when

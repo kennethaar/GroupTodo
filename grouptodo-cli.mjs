@@ -67,12 +67,21 @@ Write
   delete REF                    kept in .history, see restore
   restore REF [NUMBER]          an earlier version, the newest unless a number from history
 
+Ask for an update
+  ask NAME [ID...]              drafts the email the app writes: what they owe you and what you have to
+                                ask them, all of it or only the lines named. It is never sent from here.
+      --about WORDS (only the lines with these words)  --question TEXT (for one line)
+      --no-notes (leave out the lines under a task)  --lang en|sv|no|da|de
+      --address EMAIL (theirs)  --from EMAIL (yours)  both kept on the person's page
+  asked NAME ID...              you sent it: the lines are marked asked, and your questions wait on them
+
 Weekly review
   reviewed REF|ID               looked at and still on: a project, or a next action
   clarify ID note|todo|wait|someday|done     what a loose Journal line is
   dump "TEXT"                   one thing off your mind, under today's Mind dump
   hold REF DATE|open|none       a project out of sight until a day, or with no date
   review-tick STEP [off]        a step done
+  review-restart                start over: no step done. What you answered this week stays answered
   review-done                   the whole review done; the next one starts from the top
 
 Options
@@ -144,10 +153,12 @@ function loadApp(said) {
     renamePage, setProjectStatus, setBlockState, setDue, createProjectPage, pageTemplateFor, putPage, removePage, touch,
     ensureJournal, parseWhen, applyWhen, readMarks, linkKnownNames, contextOf, contextList, mergeLookalikeContext, createLinkedPages,
     stampAuthor, assignBlock, ensureDefaultTemplates, todayISO, dueDate, clearMemo,
-    reviewSteps, reviewTicks, setReviewTick, REVIEW_LIST_PATH, REVIEW_STEPS, reviewProjectDeck, reviewSomedayDeck, projectActions, projectHold,
-    HOLD_OPEN, setProjectHold, outcomeOf, runTemplateRules, todayStamp, dateIn, dateDiffDays, shiftISO, setSetting, getSetting, reviewNextAfter,
+    reviewSteps, reviewTicks, reviewTickRecord, setReviewTick, writeReviewTrackers, REVIEW_LIST_PATH, REVIEW_STEPS, reviewProjectDeck, reviewSomedayDeck, projectActions, projectHold,
+    HOLD_OPEN, setProjectHold, outcomeOf, runTemplateRules, todayStamp, dateIn, dateDiffDays, shiftISO, setSetting, getSetting, settingsPage, reviewNextAfter,
     waitingRows, waitAgeDays, askedDays, isWaitLate, unfinishedPast, actDeck, actReviewedThisWeek, actStampReviewed, upcomingBirthdays, reflectLog,
-    clarifyDeck, clKey, clDeal, clStampIfDone, dayCandidate, CL_ANSWERS, addMindDumpLine, mindDumpHead, CATCHUP_CAPTURED, CFG, isLate, HELP})`, ctx);
+    clarifyDeck, clKey, clDeal, clStampIfDone, dayCandidate, CL_ANSWERS, addMindDumpLine, mindDumpHead, CATCHUP_CAPTURED, CFG, isLate, HELP,
+    askLinesFor, askItem, askMail, askNote, askContextOf, askQuestionParts, askProjectOf, emailOf, setEmailOf, setBlockProp, blockProp, nowStamp, waitOnAsked, samePerson,
+    ASKED_PROP, ASK_Q_PROP, ASK_NOTE})`, ctx);
 }
 
 /* ---------- the folder ---------- */
@@ -484,8 +495,10 @@ function reviewOf(a, want, o) {
   const said = ({step, ...s}) => s, last = app.dateIn(app.getSetting("last_review") || "");
   const now = want ? stepAt(a, want, steps) : left[0] || null;
   const list = steps.map(s => `${s.done ? "x" : " "} ${String(s.number).padStart(2)}  ${s.title}`).join("\n");
-  const top = `Weekly review: ${steps.length - left.length} of ${steps.length} steps done. Last finished: ${last || "never"}.`;
-  const base = {last, total: steps.length, doneSteps: steps.length - left.length, steps: steps.map(said)};
+  const started = left.length < steps.length && app.reviewTickRecord().day || null, age = started ? app.dateDiffDays(started, app.todayISO()) : 0;
+  const top = `Weekly review: ${steps.length - left.length} of ${steps.length} steps done. Last finished: ${last || "never"}.` +
+    (started ? ` Begun ${ago(age)}.` : "") + (age >= app.CFG.reviewEveryDays ? " Those ticks are old: ask whether to go on or start over (review-restart)." : "");
+  const base = {last, started, total: steps.length, doneSteps: steps.length - left.length, steps: steps.map(said)};
   if (!now) return {...base, step: null, text: `${top}\n\nEvery step is done. Finish with: review-done`};
   // Two doors that open on one list (someday and on hold) are one list.
   const groups = [], heads = new Set();
@@ -632,6 +645,11 @@ const WRITE = {
 
 /* The review's own answers (#508), as its cards write them. */
 const projectAt = (a, ref) => { const p = findPage(a, ref); return a.app.statusDirOf(p) ? p : stop(a.app.pageRef(p) + " is not a project."); };
+const startReview = ({app}) => {
+  app.writeReviewTrackers(app.todayISO(), new Set());
+  app.setSetting("review_started", app.todayStamp());
+  app.clearMemo();
+};
 Object.assign(WRITE, {
   reviewed(a, [ref]) {
     const {app} = a, line = /^t[0-9a-f]{7}$/i.test(ref || "") && lineIds(a).by.get(low(ref));
@@ -679,13 +697,79 @@ Object.assign(WRITE, {
     if (!a.me) stop("Whose Journal? Set \"me\" in " + CONFIG + ".");
     if (off && low(off) !== "off") stop("review-tick STEP, or review-tick STEP off.");
     const s = stepAt(a, want || stop("Which step? See review."));
+    // A second review on the day one was finished: its ticks are new ones.
+    const {last_review, review_started} = a.app.settingsPage().props;
+    if (!off && a.app.dateIn(last_review || "") === a.app.todayISO() && !review_started) startReview(a);
     a.app.setReviewTick(s.step.key, !off);
     return {text: `Step ${s.number} ${off ? "not done" : "done"}: ${s.title}`};
+  },
+  "review-restart"(a) {
+    if (!a.me) stop("Whose Journal? Set \"me\" in " + CONFIG + ".");
+    startReview(a);
+    return {text: "Weekly review started over, no step done"};
   },
   "review-done"(a) {
     const steps = stepsOf(a), done = steps.filter(s => s.done).length;
     a.app.setSetting("last_review", a.app.todayStamp());
+    delete a.app.settingsPage().props.review_started;
     return {text: `Weekly review done, ${done} of ${steps.length} steps. Next: ${a.app.shiftISO(a.app.todayISO(), a.app.CFG.reviewEveryDays)}`};
+  },
+});
+
+/* ---------- ask for an update ----------
+   The app's own mail (askMail), with a link on each line that answers it and
+   a reference that brings the answer home. */
+function askLines(a, name, ids, about = "") {
+  const {app, hidden} = a, want = bare(name).replace(/^p\//, "");
+  if (!want) stop("Ask whom?");
+  if (!a.me) stop("Who is asking? Set \"me\" in " + CONFIG + ".");
+  // The name as their page has it: a first name will do when only one fits.
+  const people = [...app.V.pages.keys()].filter(p => app.pageKind(p) === "person" && !hidden.page(p)).map(app.pageTitle);
+  const same = people.filter(n => low(n) === low(want)), near = same.length ? same : people.filter(n => low(n).split(/\s+/).includes(low(want)));
+  if (near.length > 1) stop("Which " + want + "? " + near.join(", "));
+  const who = near[0] || want;
+  const all = app.askLinesFor(who).filter(t => !hidden.page(t.path) && !hidden.line(t.block))
+    .filter(t => low(about).split(/\s+/).filter(Boolean).every(w => low(t.title).includes(w)));
+  const of = lineIds(a).of, picked = ids.length ? ids.map(id => all.find(t => of.get(t.block) === low(id)) || stop("Line " + id + " is nothing to ask " + who + " about.")) : all;
+  if (!picked.length) stop("Nothing open with " + who + "'s name on it" + (about ? " about " + about : "") + ".");
+  return {who, picked: [...new Set(picked)].sort((x, y) => !!x.mention - !!y.mention), ids: picked.map(t => of.get(t.block))};
+}
+Object.assign(WRITE, {
+  ask(a, [name, ...ids], o) {
+    const {app, hidden} = a, {who, picked, ids: lines} = askLines(a, name, ids, o.about);
+    if (o.lang && !app.ASK_NOTE[o.lang]) stop("The email can be in: " + Object.entries(app.ASK_NOTE).map(([c, t]) => c + " (" + t.label + ")").join(", "));
+    if (o.lang) app.PREF.set("askLang", o.lang);
+    const address = (person, email) => {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) stop("Not an email address: " + email);
+      app.setEmailOf(person, a.name, email);
+    };
+    if (o.from) address(a.me, o.from);
+    if (o.address) address(who, o.address);
+    if (!app.emailOf(a.me, a.name)) stop("Your own email address is not known, so answers have nowhere to go. Give it once: --from you@example.com");
+    if (o.question) {
+      if (picked.length !== 1) stop("--question is for one line. Name its id.");
+      app.setBlockProp(picked[0].block, app.ASK_Q_PROP, o.question.replace(/\s+/g, " ").trim());
+      app.touch(picked[0].path);
+    }
+    const secret = b => (b.children || []).some(c => hidden.line(c) || secret(c));
+    const items = picked.map(t => app.askItem(t, {
+      project: hidden.page(t.projectPath || t.path) ? "" : app.askProjectOf(t),
+      ask: t.mention ? app.blockProp(t.block, app.ASK_Q_PROP) || "" : "",
+      // With a private line among them, none of the notes under a task go.
+      context: o["no-notes"] || secret(t.block) ? [] : app.askContextOf(t, who).filter(l => l.on),
+    }));
+    const note = app.askNote(who, items), m = app.askMail(who, items, a.name, note.subject, note.body);
+    const mail = {name: who, to: app.emailOf(who, a.name), subject: m.subject, html: m.html, text: m.text, plain: note.body, ids: lines};
+    return {mail, text: `Email to ${who} drafted, not sent: ${picked.length} line${picked.length > 1 ? "s" : ""}` +
+      (mail.to ? "" : `\nNo address for ${who} yet. Give it with --address, or fill it in when you send.`) + (o.json ? "" : `\n\n${mail.subject}\n\n${mail.text}`)};
+  },
+  asked(a, [name, ...ids]) {
+    const {app} = a;
+    if (!ids.length) stop("Which lines? ask names them.");
+    const {who, picked} = askLines(a, name, ids);
+    for (const t of picked) { app.setBlockProp(t.block, app.ASKED_PROP, a.me + " " + app.nowStamp()); app.touch(t.path); }
+    app.waitOnAsked(picked, who);
+    return {text: `Asked ${who} about ${picked.length} line${picked.length > 1 ? "s" : ""}`};
   },
 });
 
@@ -758,8 +842,8 @@ function change(config, folder, opts, cmd, args) {
 /* ---------- the command line ---------- */
 
 function parseArgs(argv) {
-  const opts = {}, args = [], flags = new Set(["json", "dry-run", "note", "help"]);
-  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome"]);
+  const opts = {}, args = [], flags = new Set(["json", "dry-run", "note", "help", "no-notes"]);
+  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "address", "from"]);
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--") { args.push(...argv.slice(i + 1)); break; }
     const m = /^--([a-z-]+)(?:=([\s\S]*))?$/.exec(argv[i]);

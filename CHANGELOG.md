@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.278.0 - 2026-12-18
+
+- Vault and sync: `review-restart` starts the Weekly review over from the
+  command line, with no step ticked. `review` now also shows when the
+  review was begun, so you can tell whether the ticks are from this week (#571).
+- Waiting for: Ask for an update works from the command line. `ask` drafts the
+  same email the app writes, with a link on each line for the answer. You send
+  the email yourself, then run `asked` to mark the lines as asked (#571).
+
 ## 1.277.0 - 2026-12-18
 
 - Vault and sync: you can now do the Weekly review from the command line.
