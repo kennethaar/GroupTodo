@@ -11748,8 +11748,9 @@ var GTD_TEST = (() => {
       btn("Apply 6, sort 9 new ›").click(); await settle();
       const undo = [...$$("#toasts .toast button")].find(x => x.textContent === "Undo");
       ok(undo, "with Undo");
-      ok([...$$("#toasts .toast")].some(t => /See how it works/.test(t.textContent)),
-        "the first time, a toast offers to show how the mini review works");
+      // Only while its animation is still in What's new: an expired one offers nothing (newsFirstUse).
+      eq([...$$("#toasts .toast")].some(t => /See how it works/.test(t.textContent)), !!NEWS_ANIM[CU_NEWS],
+        "the first time, a toast offers to show how the mini review works, while it has an animation");
       const [a, b, ...rest] = getPage(path).blocks, added = rest.filter(x => x.state);
       eq([a.state, blockProp(b, "SCHEDULED") ? dueDate(b) : null, blockProp(b, "DEADLINE") || null], ["DONE", "2026-11-28", null],
         "done, and a start date rather than a deadline");
