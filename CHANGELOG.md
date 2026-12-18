@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.275.1 - 2026-12-18
+
+- Getting started (#576): a To Do task that becomes a project keeps its due
+  date as the project's deadline, and Undo after an import also removes a
+  context that only the imported tasks used.
+
 ## 1.275.0 - 2026-12-18
 
 - Getting started (#576): bring your lists from Microsoft To Do. In To Do,

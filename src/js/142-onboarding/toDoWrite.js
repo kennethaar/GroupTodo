@@ -1,10 +1,10 @@
 /* #576 the lists into the vault. A task is written as a captured line, so
    its words read as any line's do; a ★ is high priority, a due date its
-   deadline, notes its body. A project is named without its tag (a context
+   deadline (a project's too), notes its body. A project is named without its tag (a context
    belongs on what you do): its steps take the tag unless they have their
    own. A name already used gets "(2)". Returns what was made, for Undo. */
 function toDoWrite(r, st) {
-  const made = [], lines = [];
+  const made = [], lines = [], ctxBefore = new Set(contextList().map(c => c.toLowerCase()));
   const add = (t, i, to, under, ctx) => {
     const c = toDoConv(t.title, st, i);
     const res = captureLine(c.text, Object.assign({due: t.due || null}, to, c.ctx ? {} : {context: ctx || undefined}));
@@ -28,6 +28,7 @@ function toDoWrite(r, st) {
       t.steps.forEach(x => add(x, i, {path}, null, tag ? ctxSlug(tag) : null));
       if (t.notes) getPage(path).blocks.unshift(newBlock({title: String(t.notes).split("\n")[0], body: String(t.notes).split("\n").slice(1)}));
       if (t.star) getPage(path).props.priority = "H";
+      if (t.due) getPage(path).props.deadline = "[[" + t.due + "]]";
       touch(path);
     }
     if (code) { setProjectStatus(path, code, {ask: false}); made[made.length - 1] = path = join(STATUS_DIRS[code], baseName(path) + ".md"); }
@@ -41,5 +42,5 @@ function toDoWrite(r, st) {
     else if (b === "tasks") [...open, ...done].forEach(t => withSteps(t, {}));
     else { open.forEach(t => project(t.title, t, i, b === "someday" ? "2" : null)); done.forEach(t => withSteps(t, {})); }
   });
-  return {made, lines};
+  return {made, lines, ctxBefore};
 }

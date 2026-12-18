@@ -9525,7 +9525,7 @@ var GTD_TEST = (() => {
     const mail = [
       "📋 HOUSE PROJECTS", "",
       "⬜ Paint the attic", I + "⬜ Buy rollers", I + "Notes: Pale grey, two coats.",
-      "⬜ New gutters", I + "⬜ Get three quotes",
+      "⬜ New gutters - Due Fri, March 6, 2026", I + "⬜ Get three quotes",
       "", "Completed", "✅ Fix the gate", "", "",
       "🛒 SHOPPING", "",
       "⬜ Light bulbs", "⬜ Wood glue", "", "",
@@ -9542,6 +9542,7 @@ var GTD_TEST = (() => {
     const picked = c => c.querySelector(".mst-chip[aria-checked=true]").textContent;
     const chip = (c, t) => [...c.querySelectorAll(".mst-chip")].find(b => b.textContent === t);
     const day = journalPath(T()), before = (getPage(day)?.blocks || []).length;
+    const hadShop = contextList().some(c => c.toLowerCase() === "shopping");
     const linesOf = path => (getPage(path)?.blocks || []).map(b => b.title);
     const proj = (name, code = "1") => join(STATUS_DIRS[code], slugify(name) + ".md");
     let toast = null;
@@ -9579,6 +9580,7 @@ var GTD_TEST = (() => {
       ok(V.pages.has(proj("Paint the attic")) && V.pages.has(proj("New gutters")), "the tasks with steps did not become projects in Active");
       has(linesOf(proj("Paint the attic")).join("|"), "Buy rollers", "a step did not become the project's task");
       has(linesOf(proj("Paint the attic")).join("|"), "Pale grey", "the notes did not come to the project");
+      has(getPage(proj("New gutters"))?.props?.deadline || "", "2026-03-06", "a project's due date was lost");
       ok(V.pages.has(proj("Kayak trip", "2")), "Someday/Maybe did not put it in Someday/Maybe");
       ok(!V.pages.has(proj("Shopping")), "a context list became a project");
       const jl = (getPage(day)?.blocks || []).slice(before);
@@ -9594,6 +9596,7 @@ var GTD_TEST = (() => {
       [...toast.querySelectorAll("button")].find(b => b.textContent === "Undo").click(); await settle();
       ok(!V.pages.has(proj("Paint the attic")) && !V.pages.has(proj("Kayak trip", "2")), "Undo left the projects");
       eq((getPage(day)?.blocks || []).length, before, "Undo left lines in the Journal");
+      if (!hadShop) ok(!contextList().some(c => c.toLowerCase() === "shopping"), "Undo left the context the import made");
       // Pasted into the capture box, the email opens the import instead of becoming lines.
       const cap = document.querySelector("#cap"), dt = new DataTransfer();
       dt.setData("text/plain", mail);
