@@ -73,6 +73,7 @@
 @media (prefers-reduced-motion:reduce){#roundRing,#roundBub{transition:none}}
 /* #576 Lists from Microsoft To Do */
 .mst-body{padding:0 16px}
+.mst-beta{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--bg2);border-left:3px solid var(--accent);font-size:13px;line-height:1.5}
 .mst-ta{width:100%;min-height:140px;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--bg2);padding:8px;font:13px/1.4 ui-monospace,monospace}
 .mst-card{padding:10px 0;border-bottom:1px solid var(--border)}
 .mst-name{display:flex;flex-direction:column;gap:2px;min-width:0}.mst-name small{color:var(--fg3);font-size:12px}

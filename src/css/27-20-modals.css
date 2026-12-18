@@ -291,3 +291,24 @@ details.tdmore>.field{padding:6px 0}
 /* The once-only tip on how a waiting task reads best (#347): quiet, not an alert. */
 .waittip{margin:10px 0 0;padding:8px 10px;border-radius:6px;background:var(--accent-soft);color:var(--fg);font-size:12.5px;line-height:1.45}
 .waittip code{font-size:12px;overflow-wrap:anywhere}
+
+#bugBtn{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:40;
+  width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--bg2);color:var(--fg3);opacity:.6;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#bugBtn:hover,#bugBtn:focus-visible{opacity:1;color:var(--fg)}
+#bugBtn svg{width:16px;height:16px}
+body:has(.timerfloat) #bugBtn{bottom:76px}
+@media (max-width:640px){#bugBtn{bottom:84px}body:has(.timerfloat) #bugBtn{bottom:88px}}
+#bugTip{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 44px);z-index:205;
+  width:min(300px,calc(100vw - 20px));box-sizing:border-box;background:var(--bg4);border:1px solid var(--border2);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px;font-size:13px}
+#bugTip::after{content:"";position:absolute;right:12px;bottom:-7px;width:12px;height:12px;background:var(--bg4);border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);transform:rotate(45deg)}
+#bugTip p{margin:4px 0 8px;line-height:1.45;color:var(--fg2)}
+#bugTip .x{float:right;background:none;border:0;cursor:pointer;color:var(--fg3)}
+body:has(.timerfloat) #bugTip{bottom:120px}
+@media (max-width:640px){#bugTip{bottom:128px}}
+#bugBtn.pulse{opacity:1;color:var(--accent);animation:bugpulse 1.2s ease-in-out infinite}
+@keyframes bugpulse{50%{box-shadow:0 0 0 6px var(--accent-soft)}}
+@media (prefers-reduced-motion:reduce){#bugBtn.pulse{animation:none}}
+.bugtrail-h{font-size:12.5px;color:var(--fg3);margin:10px 0 4px}
+.bugtrail-d{margin-top:10px;font-size:12.5px}.bugtrail-d summary{cursor:pointer;color:var(--fg2)}.bugtrail-d p{color:var(--fg3);margin:6px 0}
+.bugtrail{max-height:140px;overflow:auto;background:var(--bg2);border-radius:8px;padding:8px;font-size:11.5px;margin:0}

@@ -9520,6 +9520,39 @@ var GTD_TEST = (() => {
 
   /* #576 the import itself: Bring your notes in › Microsoft To Do, paste, a card per list with what
      it becomes (guessed from its layout), #tags offered as contexts, then Add with an Undo that stays. */
+  test("#576 bug button: the report lists the kinds of things clicked in the last 30 seconds, never their text", async () => {
+    let why = "";
+    try { bugButton(); } catch (e) { why = e.message; }
+    const b = document.querySelector("#bugBtn");
+    if (!b) throw new Error("no bug button: demo=" + !!window.GTD_DEMO + " " + why);
+    const secret = el("button", {class: "btn ghost", id: "secretId"}, "Call Dr Hansen about my rash");
+    document.body.append(secret); secret.click(); secret.remove();
+    CLICK_TRAIL.push({t: Date.now() - 40000, k: "old.click"});
+    const txt = clickTrailText();
+    if (!/button\.btn\.ghost/.test(txt)) throw new Error("click not listed: " + txt);
+    if (/Hansen|secretId/.test(txt)) throw new Error("text or id leaked: " + txt);
+    if (/old\.click/.test(txt)) throw new Error("kept a click older than 30 s");
+    b.click(); await new Promise(r => setTimeout(r, 50));
+    const mo = document.querySelector("#modalRoot .modal");
+    if (!/Report a problem/.test(mo?.textContent || "")) throw new Error("no report dialog");
+    if (!mo.querySelector(".bugtrail")) throw new Error("trail not shown to the user");
+    closeModal();
+  });
+
+  test("#576 bug tip: shown once, pointing at the bug; Got it puts it away for good", async () => {
+    bugButton(); closeModal(); PREF.set("tip.bug", ""); document.querySelector("#bugTip")?.remove();
+    const was = HELP_HINT_NOW; HELP_HINT_NOW = null;
+    bugTip(true);
+    const tip = document.querySelector("#bugTip");
+    HELP_HINT_NOW = was;
+    if (!tip) throw new Error("no tip");
+    if (!document.querySelector("#bugBtn").classList.contains("pulse")) throw new Error("bug does not pulse");
+    [...tip.querySelectorAll("button")].find(b => b.textContent === "Got it").click();
+    if (document.querySelector("#bugTip")) throw new Error("tip stayed");
+    bugTip(true);
+    if (document.querySelector("#bugTip")) throw new Error("tip came back");
+  });
+
   test("#576 To Do import: paste, a card per list, Add puts projects in Active, tasks in the Journal with contexts, Someday aside; Undo takes it all out", async () => {
     const I = "        ";
     const mail = [

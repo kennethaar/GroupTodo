@@ -1,4 +1,5 @@
 (async function init() {
+  bugButton();
   let t = loadMark("GroupToDo " + APP_VERSION + " starting");
   await probeStorage();
   installManifest();

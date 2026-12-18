@@ -5,6 +5,16 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.276.0 - 2026-12-18
+
+- Getting started (#576): imports are now marked as beta. A small bug button
+  in the bottom-right corner opens Report a problem, where you can say what
+  went wrong and send it by email (no account needed) or on GitHub. The
+  report lists which kinds of buttons you pressed in the last 30 seconds,
+  but never anything you typed, and you see the list before sending. A one-
+  time tip points out the bug button when you first open the app or finish
+  an import.
+
 ## 1.275.1 - 2026-12-18
 
 - Getting started (#576): a To Do task that becomes a project keeps its due

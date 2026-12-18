@@ -17,6 +17,6 @@ async function importOpenHere(app) {
   modal({
     center: true, title: "Your notes are in",
     body: el("div", {}, "They are in a new area, “" + name + "”. Your list is still where it was."),
-    foot: [el("div", {style: "flex:1"}), el("button", {class: "btn primary", onclick: () => { closeModal(); render(); }}, "OK")],
+    foot: [el("div", {style: "flex:1"}), el("button", {class: "btn primary", onclick: () => { closeModal(); render(); bugTip(true); }}, "OK")],
   });
 }

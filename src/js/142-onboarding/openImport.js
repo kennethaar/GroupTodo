@@ -42,7 +42,7 @@ function openImport(appName = null, stage = null) {
   }
   modal({
     center: true, title: "Bring your notes from " + a.name,
-    body: el("div", {}, strip, body),
+    body: el("div", {}, importBeta(a.name + " import problem"), strip, body),
     foot: [back, el("div", {style: "flex:1"}), ...main],
   });
   setTimeout(() => (main.at(-1) || back).focus(), 30);

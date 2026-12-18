@@ -7,7 +7,7 @@ function toDoPasteStep(text = "", st = null) {
     toDoCards(ta.value, ta.value === text ? st : null);
   };
   modal({center: true, title: TODO_TITLE,
-    body: el("div", {class: "mst-body"},
+    body: el("div", {class: "mst-body"}, importBeta("To Do import problem", "Check your lists afterwards. If something looks wrong, press Undo and"),
       el("ol", {class: "impsteps"},
         el("li", {}, "In To Do, open the list, tap ⋯, then Email list. Send it to yourself."),
         el("li", {}, "Copy the whole email and paste it below. Several at once is fine.")), ta),
