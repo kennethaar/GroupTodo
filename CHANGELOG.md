@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.279.4 - 2026-12-18
+
+- Getting started: the Microsoft To Do import now lists only the tags of the
+  tasks you bring in. Tags used only by done tasks appear once you tick the box
+  to import those too (#576).
+
 ## 1.279.3 - 2026-12-18
 
 - Getting started: Report a problem now adds more of what we need to see the

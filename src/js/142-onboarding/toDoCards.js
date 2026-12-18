@@ -5,7 +5,7 @@
 function toDoCards(text, st = null, focusAt = null) {
   const r = parseToDoMail(text);
   st = st || {pick: r.lists.map(toDoGuess), withDone: false, ctx: r.lists.map(toDoHaveCtx),
-    tags: r.lists.map(l => new Set(toDoListTags(l).filter(t => contextList().some(c => c.toLowerCase() === ctxSlug(t).toLowerCase()))))};
+    tags: r.lists.map(l => new Set(toDoListTags(l, true).filter(t => contextList().some(c => c.toLowerCase() === ctxSlug(t).toLowerCase()))))};
   const redraw = at => { const y = $("#modalRoot .modal .body")?.scrollTop || 0; toDoCards(text, st, at);
     const b = $("#modalRoot .modal .body"); if (b) b.scrollTop = y; };
   const parts = toDoPlan(r, st);
@@ -16,8 +16,8 @@ function toDoCards(text, st = null, focusAt = null) {
         el("div", {class: "mst-name"}, el("b", {}, toDoNice(l.name)), el("small", {}, toDoCounts(l))),
         toDoChips(toDoBare(l.name) + " becomes", st.pick[i], (v, key) => { st.pick[i] = v; redraw(key ? i : null); }),
         st.pick[i] === "tasks" ? toDoCtxRow(l, i, st, redraw) : null,
-        toDoListTags(l).length ? el("fieldset", {class: "mst-tags"}, el("legend", {}, "Tags to turn into contexts"),
-          ...toDoListTags(l).map(t => el("label", {}, el("input", {type: "checkbox", checked: st.tags[i].has(t) || null,
+        toDoListTags(l, st.withDone).length ? el("fieldset", {class: "mst-tags"}, el("legend", {}, "Tags to turn into contexts"),
+          ...toDoListTags(l, st.withDone).map(t => el("label", {}, el("input", {type: "checkbox", checked: st.tags[i].has(t) || null,
             onchange: e => { e.target.checked ? st.tags[i].add(t) : st.tags[i].delete(t); redraw(); }}),
             " #" + t + " → @" + ctxSlug(t) + (isNew(t) ? " (new)" : "")))) : null,
         el("div", {class: "mst-ex"}, toDoExample(l, st, i))))),

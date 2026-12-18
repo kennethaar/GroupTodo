@@ -9631,7 +9631,7 @@ var GTD_TEST = (() => {
       "📋 HOUSE PROJECTS", "",
       "⬜ Paint the attic", I + "⬜ Buy rollers", I + "Notes: Pale grey, two coats.",
       "⬜ New gutters - Due Fri, March 6, 2026", I + "⬜ Get three quotes",
-      "", "Completed", "✅ Fix the gate", "", "",
+      "", "Completed", "✅ Fix the gate #oldtag", "", "",
       "🛒 SHOPPING", "",
       "⬜ Light bulbs", "⬜ Wood glue", "", "",
       "📥 TASKS", "",
@@ -9673,6 +9673,7 @@ var GTD_TEST = (() => {
       const low = el("style", {}, ".modal .body{max-height:120px;flex:none}"); document.head.append(low);
       try {
         for (let n = 0; n < 2; n++) {                      // on, and off again
+          ok(m().textContent.includes("#oldtag") === !!n, n ? "a done task's tag is missing when done tasks come along" : "a tag only done tasks have is offered");
           body().scrollTop = 90; m().querySelector(".mst-done input").click();
           eq(body().scrollTop, 90, "a tick scrolls the lists back up");
         }
