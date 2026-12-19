@@ -5,6 +5,13 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.287.0 - 2026-12-19
+
+- Vault and sync: the command line can add nested lines. `outline` writes a whole
+  plan or work log at once, with its headings, tasks and notes, on a page or under
+  a line you already have. `add` can put one task or note under another line with
+  `--in` (#571).
+
 ## 1.286.0 - 2026-12-19
 
 - Vault and sync: the command line can count. `stats` gives tasks by state,

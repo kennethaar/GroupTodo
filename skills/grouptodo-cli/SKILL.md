@@ -47,6 +47,16 @@ For how the app itself works, ask it: `grouptodo about waiting for`. Do not answ
 
     grouptodo add "Call [[p/Ola Nordmann]] about the sink @phone tomorrow" --to "1/Fix sink"
     grouptodo add "The valve is the old type" --note --to "1/Fix sink"
+    grouptodo add "Ask for the fine sort" --note --in t1a2b3c    # under a line that is there
+    grouptodo outline "$(cat <<'END'
+    - Phase one:
+      - TODO Order gravel @computer friday
+        - ask for the fine sort
+      - WAIT Offer from [[p/Ola Nordmann]]
+    - Phase two:
+      - TODO Dig the trench @garden
+    END
+    )" --to "1/Lay a path"                # or --in ID; without either, today's page
     grouptodo done t1a2b3c
     grouptodo state t1a2b3c DOING        # start it; also TODO, WAIT, CANCELLED
     grouptodo due t1a2b3c friday
@@ -61,6 +71,7 @@ For how the app itself works, ask it: `grouptodo about waiting for`. Do not answ
     grouptodo restore "1/Fix sink" 2     # version 2 from history; no number = newest
 
 - Without `--to`, `add` writes on today's page. `--note` adds a plain line to any page: journal, project or note. Start a task with a physical verb.
+- Use `outline` for anything with lines inside lines: a project plan, a work log, meeting notes. Two spaces further in is one level down. Only a line that starts with TODO, DOING, WAIT or DONE is a task, and its context and date are read as `add` reads them; any other line is a note. For a whole project, run `new` first, then one `outline --to` with everything.
 - `@name` is a context, or hands the task to a person when no context has that name.
 - `[[1/New name]]`, `[[p/New name]]` in a task creates that page. Check the spelling first with `search`.
 - Take ids from a list made just now: an id changes when the line's words change.

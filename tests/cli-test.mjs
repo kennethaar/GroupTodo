@@ -222,6 +222,36 @@ export function cliTest(name) {
     for (const bad of [["stats", "cows"], ["stats", "done", "--by", "cows"], ["stats", "done", "--span", "soon"], ["stats", "done", "--since", "2026-13-01"]]) ok(run(...bad).code === 1, "an error, not a wrong number: " + bad.join(" "));
     writeFileSync(config, plainConfig);
 
+    // Lines inside lines, in one go: the tasks read as add reads them, the rest as it is written.
+    good("new", "1/Lay a path");
+    const plan = "- Phase one:\n  - TODO Order gravel @computer tomorrow\n    - ask for the fine sort\n  - WAIT Quote from [[p/Rolf Moe]]\n  - DONE Measure it\n- Phase two:\n    - TODO Dig @computer\n      mind the cable\n";
+    const planned = json("outline", plan, "--to", "1/Lay a path");
+    const laid = read("pages/1/Lay a path.md");
+    has(laid, "- Phase one:\n  - TODO Order gravel [[c/computer]]\n", "a task under a heading, its context read");
+    has(laid, "DEADLINE:: [[" + new Date(Date.now() + 86400e3).toLocaleDateString("sv-SE") + "]]", "and its date"); hasNot(laid, "tomorrow", "in its words no more");
+    has(laid, "\n    - ask for the fine sort\n", "a note under the task"); has(laid, "\n  - WAIT Quote from [[p/Rolf Moe]]\n", "a waiting for");
+    has(laid, "\n  - DONE Measure it\n", "a finished one"); ok(/DONE Measure it\n(    .*\n)*?    done_by:: Kari Lund/.test(laid), "stamped as a tick is");
+    has(laid, "- Phase two:\n  - TODO Dig [[c/computer]]\n", "four spaces are one step in"); has(laid, "mind the cable", "a line with no dash belongs to the one above");
+    const dig = planned.lines.find(l => l.line.includes("Dig"));
+    ok(planned.lines.length === 7 && dig && dig.id === idOf("Dig"), "the answer has the id of each line: " + JSON.stringify(planned.lines));
+    good("outline", "- TODO Mark the edge @computer\\n  - with string", "--in", dig.id);
+    has(read("pages/1/Lay a path.md"), "\n    - TODO Mark the edge [[c/computer]]\n", "under a line that is there, also when line breaks come as \\n");
+    has(read("pages/1/Lay a path.md"), "\n      - with string\n", "and deeper");
+    good("add", "Take a photo", "--note", "--in", dig.id);
+    has(read("pages/1/Lay a path.md"), "\n    - Take a photo\n", "add puts one line under another");
+    ok(run("outline", "  \n ").code === 1 && run("outline", "- x", "--in", "t000000").code === 1 && run("outline", "- x", "--in", dig.id, "--to", "1/Lay a path").code === 1, "nothing to add, no such line, or two places: an error");
+    good("outline", "- Site visit\n  - The ground is wet");
+    ok(!json("review", String(json("review").steps.find(s => s.title.includes("Clarify")).number), "--limit", "50").step.groups.flatMap(g => g.rows).some(r => r.line.includes("ground is wet")), "Clarify does not ask about a line under a line");
+    // What an assistant writes is kept, or refused in words: never lost, never half read.
+    good("outline", "- Visit:\n  - Note:: ground is wet\n  - Note:: Ola came late\n  - DONE Poured concrete friday\n  - [ ] Buy sand @computer\n  - [x] Sweep up\n  - TODO: Rake it @computer\n  TODO Water it @computer", "--to", "1/Lay a path");
+    const visit = read("pages/1/Lay a path.md");
+    has(visit, "  - Note:: ground is wet\n", "two lines that look like properties"); has(visit, "  - Note:: Ola came late\n", "are both kept");
+    has(visit, "- DONE Poured concrete friday\n", "the day in a finished line is when it was, not a deadline");
+    for (const t of ["TODO Buy sand", "DONE Sweep up", "TODO Rake it", "TODO Water it"]) has(visit, "  - " + t, "a task however it is written");
+    for (const bad of ["- Log:\n  ```\n  - TODO Fake\n  ```", "- Dig\n  DEADLINE:: [[2026-12-20]]", "- Dig\n  - TODO"]) ok(run("outline", bad, "--to", "1/Lay a path").code === 1, "refused: " + bad);
+    ok(read("pages/1/Lay a path.md") === visit, "and nothing of it written");
+    good("delete", "1/Lay a path");
+
     // Deleted is not gone.
     const was = read("pages/1/Bird table.md");
     good("delete", "1/Bird table");

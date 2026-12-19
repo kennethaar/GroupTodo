@@ -69,9 +69,12 @@ Read
 Write
   add "TEXT"                    a task on today's page, read as the app reads it:
                                 "Call Ola @phone tomorrow"
-      --to REF  --due DATE  --note (a plain line, not a task)
+      --to REF  --due DATE  --note (a plain line, not a task)  --in ID (under that line)
       --under TEXT              an email or other text kept under it, word for word, in a folded note
-  under ID --under TEXT         the same, under a line that is there already
+  outline "LINES"               lines inside lines, in one go, each two spaces further in than the one it
+                                is under. One that starts with TODO, DOING, WAIT or DONE is a task, any other a note
+      --to REF (else today's page)  --in ID (under that line)
+  under ID --under TEXT         an email or other text, kept word for word under a line that is there
   done ID                       tick a task off; a repeating one gets its next
   state ID TODO|DOING|WAIT|DONE|CANCELLED
   context ID NAME|none          where or with what: "context t1a2b3c home". One you already have
@@ -181,7 +184,7 @@ function loadApp(said) {
     clarifyDeck, clKey, clDeal, clStampIfDone, dayCandidate, CL_ANSWERS, addMindDumpLine, mindDumpHead, CATCHUP_CAPTURED, CFG, isLate, HELP,
     askLinesFor, askItem, askMail, askNote, askContextOf, askQuestionParts, askProjectOf, emailOf, setEmailOf, setBlockProp, blockProp, nowStamp, waitOnAsked, samePerson,
     ASKED_PROP, ASK_Q_PROP, ASK_NOTE, checklistPages, canSchedule, isRoutine, isAsNeeded, cadenceOf, routineSummary, addReviewSub, ensureReviewList, ownReviewList,
-    completedSinceHere, allLeafActions, isMessage, isArchived, addedDate, blockContext, areaOfProject, goalOfProject, orgOfBlock, nearestProjectAncestor,
+    parseOutlineText, completedSinceHere, allLeafActions, isMessage, isArchived, addedDate, blockContext, areaOfProject, goalOfProject, orgOfBlock, nearestProjectAncestor,
     assigneeOf, journalOwner, journalOwnerOf, isHorizonPage, ASSIGN_PROP})`, ctx);
 }
 
@@ -831,6 +834,51 @@ function keepUnder(a, path, block, text) {
   return `${rows.length} line${rows.length > 1 ? "s" : ""} of pasted text under it`;
 }
 
+/* Where a new line goes: under a line, on a page, or on today's. */
+function placeFor(a, o) {
+  const {app} = a;
+  if (o.in && o.to) stop("Give --to a page, or --in a line. The line knows its page.");
+  if (o.in) {
+    const {path, block} = findLine(a, o.in);
+    return {path, into: block.children || (block.children = []), where: `to ${app.pageRef(path)}, under ${PASTED.test(block.title) ? "a pasted text" : `"${block.title}"`}`};
+  }
+  if (!a.me && !o.to) stop("Whose day page? Set \"me\" in " + CONFIG + ".");
+  const path = o.to ? findPage(a, o.to) : app.ensureJournal(app.todayISO());
+  return {path, into: app.V.pages.get(path).blocks, where: "to " + app.pageRef(path)};
+}
+
+/* A to do from its words, as captureLine does it for the app's own capture
+   box, on any page. A day in the words of one that is over is no deadline. */
+function makeTask(a, path, into, text, props = {}, over = false) {
+  const {app} = a, when = over ? null : app.parseWhen(text), marks = app.readMarks(when ? when.title : text);
+  const title = app.linkKnownNames(marks.text.replace(/\s{2,}/g, " ").trim()), context = app.contextOf(title);
+  if (context && !app.contextList().includes(context)) app.mergeLookalikeContext(context);
+  const block = app.stampAuthor(app.newBlock({state: "TODO", title, props: {...props}}));
+  into.push(block);
+  if (when) app.applyWhen(block, {...when, title});
+  if (marks.who) app.assignBlock(path, block, marks.who, true);
+  return block;
+}
+
+/* An outline as the app's own reader takes it, when it is written the way an
+   assistant writes one. What that reader would drop or bend is kept as a line,
+   or refused in words. */
+const KEEP = "\uE000";                             // holds "- Word:: text" together as a line of its own
+function plainOutline(text) {
+  const rows = text.replace(/\r\n?/g, "\n").replaceAll(KEEP, "").split("\n"), bulleted = rows.some(r => /^\s*[-*+]\s/.test(r));
+  return rows.map(row => {
+    if (/^\s*(?:[-*+]\s+)?```/.test(row)) stop("An outline cannot hold a ``` block. Put that text under a line: under ID --under TEXT.");
+    const [, lead, dash, words] = /^(\s*)([-*+]\s+)?(.*)$/.exec(row);
+    const said = words.replace(/^\[ ?\]\s+/, "TODO ").replace(/^\[[xX]\]\s+/, "DONE ").replace(/^(TODO|DOING|WAIT|HOLD|DONE|CANCELLED):(?!:)\s*/, "$1 ");
+    if (dash) return lead + dash + (/^[\w-]+::/.test(said) ? KEEP : "") + said;
+    if (bulleted && /^[\w-]+::(\s|$)/.test(said)) stop("Not a line of its own: " + said + ". Start it with a dash, or write a date in the words of the task.");
+    return lead + (bulleted && /^(TODO|DOING|WAIT|HOLD|DONE|CANCELLED)\s/.test(said) ? "- " : "") + said;
+  }).join("\n");
+}
+
+/* A note written under a line belongs to it: Clarify does not ask what it is. */
+const partOfLine = (a, path, block) => { if (a.app.isJournalPath(path)) a.app.clDeal(path, block); };
+
 const WRITE = {
   under(a, [id, ...words], o) {
     const {path, block} = findLine(a, id), kept = keepUnder(a, path, block, o.under ?? words.join(" "));
@@ -839,24 +887,53 @@ const WRITE = {
   add(a, words, o) {
     const {app} = a, text = words.join(" ").replace(/\s*[\r\n]+\s*/g, " ").trim();
     if (!text) stop("Add what?");
-    if (!a.me && !o.to) stop("Whose day page? Set \"me\" in " + CONFIG + ".");
-    const path = o.to ? findPage(a, o.to) : app.ensureJournal(app.todayISO()), page = app.V.pages.get(path);
+    const {path, into, where} = placeFor(a, o);
     let block;
-    if (o.note) page.blocks.push(block = app.newBlock({title: text}));
+    if (o.note) into.push(block = app.newBlock({title: text}));
     else {
-      // As captureLine does it for the app's own capture box, on any page.
-      const when = app.parseWhen(text), marks = app.readMarks(when ? when.title : text);
-      const title = app.linkKnownNames(marks.text.replace(/\s{2,}/g, " ").trim()), context = app.contextOf(title);
-      if (context && !app.contextList().includes(context)) app.mergeLookalikeContext(context);
-      page.blocks.push(block = app.stampAuthor(app.newBlock({state: "TODO", title, props: {}})));
-      if (when) app.applyWhen(block, {...when, title});
+      block = makeTask(a, path, into, text);
       if (o.due) app.setDue(block, dateFrom(a, o.due));
-      if (marks.who) app.assignBlock(path, block, marks.who, true);
     }
+    if (o.note && o.in) partOfLine(a, path, block);
     app.createLinkedPages(block.title);
     app.touch(path);
     const due = app.dueDate(block), kept = o.under === undefined ? "" : ", with " + keepUnder(a, path, block, o.under);
-    return {text: `Added to ${app.pageRef(path)}: ${block.state ? block.state + " " : ""}${block.title}${due ? "  due " + due : ""}${kept}`};
+    return {text: `Added ${where}: ${block.state ? block.state + " " : ""}${block.title}${due ? "  due " + due : ""}${kept}`};
+  },
+  /* Lines inside lines. The app reads them, as it reads a pasted outline: a
+     line with a state is a task, any other is a note. */
+  outline(a, words, o) {
+    const {app} = a;
+    let text = words.join(" ");
+    if (!/[\r\n]/.test(text) && /\\n\s*[-*+] /.test(text)) text = text.replace(/\\n/g, "\n").replace(/\\t/g, "\t");   // a shell that kept \n as two signs
+    if (o.due || o.note || o.under !== undefined) stop("outline takes --to or --in only. Write a date in the words of its line.");
+    const parsed = app.parseOutlineText(plainOutline(text)), all = [];
+    if (!parsed.length) stop("Which lines? One on each row, the ones under another two spaces further in.");
+    if (app.flattenBlocks(parsed).length > 300) stop("At most 300 lines at a time.");
+    const {path, into, where} = placeFor(a, o);
+    const put = (from, siblings, inside) => {
+      for (const p of from) {
+        const props = Object.fromEntries(Object.entries(p.props || {}).filter(([k]) => low(k) !== "id"));
+        let b;
+        p.title = p.title.replace(KEEP, "");
+        if (p.state && !p.title) stop("A line says only " + p.state + ". What is the task?");
+        if (p.state) {
+          b = makeTask(a, path, siblings, p.title, props, /^(DONE|CANCELLED)$/.test(p.state));
+          if (p.state !== "TODO") app.setBlockState(path, b, p.state, {nextNow: true});
+        } else siblings.push(b = app.newBlock({title: p.title, props}));
+        b.body = p.body || [];
+        if (!b.state && inside) partOfLine(a, path, b);
+        app.createLinkedPages(b.title);
+        all.push(b);
+        put(p.children || [], b.children, true);
+      }
+    };
+    put(parsed, into, !!o.in);
+    app.touch(path);
+    a.ids = null;
+    const lines = all.map(b => ({id: lineIds(a).of.get(b), state: b.state || null, line: b.title})), tasks = all.filter(b => b.state).length;
+    return {lines, text: `Added ${where}: ${lines.length} line${lines.length > 1 ? "s" : ""}, ${tasks} task${tasks === 1 ? "" : "s"}: ${parsed.map(p => p.title.replace(KEEP, "")).join("; ").slice(0, 200)}` +
+      lines.map(l => `\n  ${l.id}  ${l.state ? l.state + " " : ""}${l.line}`).join("")};
   },
   done: (a, [id]) => setState(a, id, "DONE"),
   state: (a, [id, state = ""]) => setState(a, id, state.toUpperCase()),
@@ -1172,7 +1249,7 @@ function change(config, folder, opts, cmd, args) {
 
 function parseArgs(argv) {
   const opts = {}, args = [], flags = new Set(["json", "dry-run", "note", "help", "no-notes", "list"]);
-  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "step", "address", "from", "under", "by", "span", "since", "until"]);
+  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "step", "address", "from", "under", "by", "span", "since", "until", "in"]);
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--") { args.push(...argv.slice(i + 1)); break; }
     const m = /^--([a-z-]+)(?:=([\s\S]*))?$/.exec(argv[i]);
