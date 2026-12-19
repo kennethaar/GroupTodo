@@ -5,6 +5,20 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.285.0 - 2026-12-19
+
+- Help: 12 topics have a See how it works button that plays a short animation,
+  where words are not enough. Links, Dates, Hold, Repeat, Queries, Present,
+  Slide layouts, People Board and Contexts Sort have a new one (#471).
+- Help: the Dates topic said Tab takes a date. It is Enter, unless you chose Tab
+  in Settings (#471).
+- Help: a topic with no picture no longer shows the word null (#471).
+- Plan it with an AI: hiding names no longer changes the app's own sentences. A
+  person called "The Shop" turned "The text belongs to" into "#person3b text
+  belongs to" (#345).
+- Plan it with an AI: a next action the project already has is not added again,
+  and the AI is asked to keep its words (#345).
+
 ## 1.284.0 - 2026-12-19
 
 - Settings: What's new plays the newest animations, up to 30, with their names in

@@ -11,7 +11,8 @@ function newsStage(entries, listBox) {
   const list = [];
   for (const e of entries) for (const it of e.items) {
     const k = newsAnimKey(e, it);
-    if (NEWS_ANIM[k]) list.push({k, it, e});
+    const script = it.script || NEWS_ANIM[k];
+    if (script) list.push({k, it, e, script});
   }
   if (!list.length) return null;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -47,10 +48,10 @@ function newsStage(entries, listBox) {
     const x = list[at];
     const named = text => {
       head.textContent = "";
-      head.append(el("strong", {}, text), el("span", {class: "quiet"}, " · v" + x.e.version));
+      head.append(el("strong", {}, text), x.e.version ? el("span", {class: "quiet"}, " · v" + x.e.version) : "");
     };
     // What it shows and its intro, at once: read from the script before it plays.
-    const steps = newsSteps(NEWS_ANIM[x.k]), first = o => (steps.find(s => s[0] === o) || [])[2];
+    const steps = newsSteps(x.script), first = o => (steps.find(s => s[0] === o) || [])[2];
     named(first("cap") || x.it.lead);
     step.textContent = first("say") || "";
     [...dots.children].forEach((d, j) => j === at ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current"));

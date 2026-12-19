@@ -16,10 +16,12 @@ function applyPlanAnswer(src, raw) {
       const fields = plan.fields.map(f => ({...f, value: planFixLine(f.value, false)}));
       for (const a of plan.actions) a.title = planFixLine(a.title, true);
       let target = plans.length === 1 && src.project && getPage(src.project.path) ? src.project.path : planFindProject(plan.name);
-      let made = false;
+      let made = false, added = plan.actions.length;
       if (target) {
         keep(target);
-        for (const a of plan.actions) getPage(target).blocks.push(planActionBlock(a));
+        const fresh = plan.actions.filter(a => !planHasAction(target, a.title));
+        added = fresh.length;
+        for (const a of fresh) getPage(target).blocks.push(planActionBlock(a));
       } else {
         const loose = plan.actions.filter(a => !fields.some(f => f.actions.includes(a)));
         const blocks = fields.map(f => {
@@ -56,7 +58,7 @@ function applyPlanAnswer(src, raw) {
           if (first && !links(first)) { keep(src.path); first.title = trim(first.title + " " + ref); touch(src.path); }
         }
       }
-      done.push({target, made, actions: plan.actions.length, completed: statusDirOf(target) === "0"});
+      done.push({target, made, actions: added, completed: statusDirOf(target) === "0"});
     }
     noteTodoTouched();
   });
@@ -70,7 +72,8 @@ function applyPlanAnswer(src, raw) {
   render();
   if (done.length === 1) {
     const d = done[0], title = inSpace(space, () => pageTitle(d.target));
-    notify((d.made ? "Made the project “" + title + "”" : "Added to “" + title + "”") +
+    if (!d.actions) notify("“" + title + "” has that next action already, so it was not added again.", "info", {label: "Open", run: () => openPageIn(space, d.target)});
+    else notify((d.made ? "Made the project “" + title + "”" : "Added to “" + title + "”") +
       (d.actions === 1 ? " with its next action." : " with " + d.actions + " actions.") + " Ctrl+Z takes it back.",
       "info", {label: "Open", run: () => openPageIn(space, d.target)});
     if (d.completed)

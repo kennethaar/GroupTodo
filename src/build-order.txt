@@ -1124,6 +1124,8 @@ js/90-view-state/helpTopicNode.js
 js/90-view-state/vars-HELP_NEWS.js
 js/90-view-state/newsEntries.js
 js/90-view-state/vars-NEWS_ANIM.js
+js/90-view-state/vars-HELP_ANIM.js
+js/90-view-state/helpAnimPlay.js
 js/90-view-state/newsAnimKey.js
 js/90-view-state/newsSteps.js
 js/90-view-state/newsPlay.js
@@ -1256,6 +1258,7 @@ js/90-view-state/parsePlanAnswer.js
 js/90-view-state/planFixLine.js
 js/90-view-state/planFindProject.js
 js/90-view-state/planActionBlock.js
+js/90-view-state/planHasAction.js
 js/90-view-state/planNameMatches.js
 js/90-view-state/openPlanNameMatch.js
 js/90-view-state/planOfferNameMatch.js

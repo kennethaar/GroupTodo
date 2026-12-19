@@ -46,6 +46,8 @@ const ASK_HIDE_SHAPES = [
   ["address", /(?<![\p{L}\p{N}.,-])(?:(?:D|N|DK|SE|NO|DE|CH|AT)-\d{4,5}|\d{5}) (?!(?:Euro|EUR|Kroner|Kronen|NOK|SEK|DKK|USD|GBP|CHF|Dollars?|Stück|Stk|Personen|Mitarbeiter|Liter|Kilo)(?!\p{L}))\p{Lu}[\p{L}-]+/gu],
   ["phone", new RegExp("(?<![\\p{L}\\p{N}.,:/-])(?:\\+|\\((?=\\d))?\\d(?:(?:" + ASK_GAP + "|[./()-]){0,3}\\d){6,14}(?![\\p{L}\\p{N}]|[.,:]\\d)", "gu"), askPhoneLike],
 ];
+// Part of a name, but no name by themselves: "The" in "The Shop" starts half the sentences there are.
+const ASK_HIDE_SMALL = new Set(["the", "this", "that", "and", "for", "from", "with", "of", "den", "det", "der", "die", "das", "dem", "des", "ein", "eine", "und", "og"]);
 // Words the prompt itself is made of, never offered as names to hide.
 const ASK_HIDE_PLAIN = new Set(["TODO", "WAIT", "DONE", "DOING", "NEXT", "NOW", "LATER", "HOLD", "CANCELLED", "SOMEDAY",
   "PROJECT", "PAGES", "ITEMS", "Project", "Task", "On", "My", "Question", "Summary", "Why", "Same", "Names", "Keep", "I",

@@ -7,7 +7,8 @@ function helpTopicNode(id, {here = false, read = openHelp} = {}) {
   box.append(el("div", {class: "helpeyebrow"}, here ? "This page" : (HELP_PARTS.find(p => p[0] === t.part) || [, ""])[1],
     t.gtd ? el("span", {class: "helpgtd", title: "Where this sits in Getting Things Done"}, "GTD · ", GTD_STEP[t.gtd]) : null));
   box.append(el("h2", {}, t.title), el("p", {class: "helpwhat"}, t.what));
-  if (!here) box.append(helpShot(id));
+  if (HELP_ANIM[id]) box.append(el("button", {class: "btn sm helpplay", type: "button", onclick: () => helpAnimPlay(id)}, "▶ See how it works"));
+  if (!here) box.append(helpShot(id) || "");
   if (t.steps && t.steps.length) {
     box.append(el("h3", {}, here ? "What you can do" : "How"));
     box.append(el("ol", {class: "helpsteps"}, ...t.steps.map(s => {

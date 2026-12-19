@@ -191,11 +191,25 @@ var GTD_TEST = (() => {
     /* #471 follow-up: no two of the 30 share an example word (in a line or a typed
        text), so a new one never looks like one seen before. The app's own
        words (GTD terms, review steps) may repeat. */
-    const appWords = new Set(["catch", "project", "projects", "someday", "waiting", "meeting", "notes", "action", "actions", "review", "inbox"]);
+    // Help has its own (HELP_ANIM), where words are not enough: a real topic, and a script that plays.
+    const own = Object.fromEntries(Object.entries(HELP_ANIM).filter(([, v]) => !NEWS_ANIM[v]).map(([k, v]) => ["help " + k, v]));
+    for (const [id, v] of Object.entries(HELP_ANIM)) {
+      ok(HELP[id], id + " is no help topic");
+      ok(newsSteps(NEWS_ANIM[v] || v).length > 3, id + " has no script, or one that was deleted: move it here first");
+    }
+    openHelp("links");
+    const play = [...document.querySelectorAll(".helpplay")].pop();
+    ok(play, "the topic does not offer See how it works");
+    ok(![...play.parentNode.childNodes].some(n => n.nodeType === 3 && /null/.test(n.data)), "a topic with no picture says null");
+    play.click();
+    has(document.querySelector(".modal .newshead").textContent, "Link a name");
+    ok(!/ · v/.test(document.querySelector(".modal .newshead").textContent), "a version that is none");
+    closeModal();
+    const appWords = new Set(["catch", "query", "project", "projects", "someday", "waiting", "meeting", "notes", "action", "actions", "review", "inbox"]);
     const seen = new Map();
-    for (const k of keys) {
+    for (const k of [...keys, ...Object.keys(own)]) {
       const own = new Set();
-      for (const s of newsSteps(NEWS_ANIM[k])) {
+      for (const s of newsSteps(NEWS_ANIM[k] || own[k])) {
         const words = s[0] === "+" && /\bln\b/.test(s[2]) ? s[3] : s[0] === "ty" ? s[2] : "";
         if (!words || REVIEW_STEPS.some(([, st]) => st.some(([t]) => words.includes(t.split(" [[")[0])))) continue;
         for (const w of words.toLowerCase().match(/\p{L}{5,}/gu) || []) if (!appWords.has(w)) own.add(w);
@@ -12613,6 +12627,28 @@ var GTD_TEST = (() => {
       clearMemo();
       go(was.view, was.pagePath ? {pagePath: was.pagePath} : {});
     }
+  });
+
+  test("#345 Plan never hides its own sentences, and does not add a next action that is there", () => {
+    const person = join(DIRS.people, "The Use Project.md"), path = scratchProject("345 already there", [["TODO", "Test the course"], ["DONE", "Book the room"]]);
+    try {
+      putPage(person, {props: {title: "The Use Project"}, blocks: []});
+      clearMemo();
+      const src = {space: V.space, path, ids: [], text: "- TODO Test the course with The Use Project", project: {path, title: pageTitle(path)}};
+      const text = planPromptFor(src, [], false).text;
+      has(text, "The text belongs to the existing project \"");
+      has(text, ". Use exactly that name as the project name. If the text already has");
+      ok(!text.includes("The Use Project"), "the whole name is sent");
+      ok(/Test the course with #person\d+\n/.test(text), "the whole name is not hidden");
+      ok(/The meeting/.test(askHide("Ask Use. The meeting").text), "The on its own is taken for a name");
+      const n = () => getPage(path).blocks.length, was = n(), answer = a => "- [[1/x]]\n  - Decide (Next):\n    - TODO " + a;
+      ok(applyPlanAnswer(src, answer("test the course. [[c/PC]]")));
+      eq(n(), was, "the same next action was added again");
+      ok(applyPlanAnswer(src, answer("Book the room")));
+      eq(n(), was + 1, "one that is done stops a new one");
+      ok(applyPlanAnswer(src, answer("Test the course on a phone")));
+      eq(n(), was + 2, "another action was not added");
+    } finally { removePage(person); removePage(path); clearMemo(); }
   });
 
   test("#345 Let AI write it: an answer with a stray placeholder saves nothing by itself", () => {

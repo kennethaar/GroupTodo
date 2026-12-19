@@ -31,8 +31,8 @@ function askHideTerms(recipient = "", found = {people: [], orgs: []}) {
     full.push({words: n, kind: "person", real: n});
     const w = personBareName(n).split(/\s+/);
     for (const a of also) form(a, "person", n);
-    // "von" and "de" are no name on their own.
-    if (w.length > 1) for (const part of w) if (/^\p{Lu}[\p{L}'’-]+$/u.test(part)) form(part, "person", n);
+    // "von" and "de" are no name on their own, nor is "The".
+    if (w.length > 1) for (const part of w) if (!ASK_HIDE_SMALL.has(part.toLowerCase()) && /^\p{Lu}[\p{L}'’-]+$/u.test(part)) form(part, "person", n);
   }
   // The person asked keeps their first name whoever else shares it.
   const rf = trim(recipient).split(/\s+/)[0];

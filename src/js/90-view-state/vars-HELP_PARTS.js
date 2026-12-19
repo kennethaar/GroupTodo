@@ -1151,7 +1151,7 @@ const HELP = {
       "dialogue", "quotes", "quotation", "guillemets", "dash", "typography", "smart", "tidy"]},
   dates: {part: "write", title: "Dates and reminders", gtd: "organise",
     what: "Write when in plain words. A time sets a reminder.",
-    steps: ["Type tomorrow, friday or in 3 days, then Tab.",
+    steps: ["Type tomorrow, friday or in 3 days, then Enter.",
       "A date at the end of a task is its due date.",
       "Write a time: kl 13, 14:30, in 45 minutes.",
       "Click the time pill to move it or change its reminder.",

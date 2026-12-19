@@ -147,8 +147,15 @@ file, and every HTML mockup, with `node docs/ux/mockup-serve.mjs <file>`:
 the user comments on any part, and the comments land in
 `<file>.comments.json` for you to read.
 
-No two of the 30 animations may share an example: before writing one, read
-every script in `vars-NEWS_ANIM.js` and pick lines, people, projects, places
+A help topic gets an animation in `vars-HELP_ANIM.js` only where words are
+not enough: something moves, changes by itself, or is in two places at once.
+It is keyed by topic, plays from See how it works, does not count among the 30
+and is never deleted for age. A value may be a `NEWS_ANIM` key instead: move
+that script here before it is deleted there. When a screen changes, fix the
+help animation that shows it.
+
+No two animations may share an example: before writing one, read every script
+in `vars-NEWS_ANIM.js` and `vars-HELP_ANIM.js` and pick lines, people, projects, places
 and words none of them uses. A reused example makes a new thing look like
 one already seen, so the user skips it. When the app's own labels or steps
 change, fix the animations that show them. Test #471 checks example words
