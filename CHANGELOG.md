@@ -5,6 +5,12 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.284.0 - 2026-12-19
+
+- Settings: What's new plays the newest animations, up to 30, with their names in
+  a list to pick from. Before, it showed this version only, and most animations
+  had been deleted too early (#471).
+
 ## 1.283.1 - 2026-12-19
 
 - Waiting for: the animation about hidden names now says why they are hidden and

@@ -138,8 +138,8 @@ grows, merge steps instead of adding one. Then run:
 
 A change that brings new GUI also gets a What's new animation: a text script
 in `vars-NEWS_ANIM.js`, keyed `version#issue` (format in `newsSteps.js`), drawn
-by the app, never video. Keep only the newest 30; delete older ones. Test #471
-fails if a key's version has left `HELP_NEWS`: delete that animation. Only
+by the app, never video. Put it first, and delete the oldest so 30 stay. An
+animation stays when its version leaves `HELP_NEWS`: Settings plays all 30. Only
 new things get one. Never add an animation for a fix, or to make up a count.
 Before adding one, show it to the user as an HTML file that plays it, and
 wait for their OK. A script pasted in the reply is not enough. Serve that
@@ -311,9 +311,7 @@ step and finish screens, Waiting for (`reviewWaitList`), Review projects
 head (`reviewMindDump`), help rows `{only: true}` (`helpRowShown`), action
 lists off the start page (the deck asks; birthdays on Look ahead,
 `reviewBirthdays`; nudges via `goReviewStepFor`). Next: starfield and Worth
-a look out; What's new animation (show the user first); merge to `main`. Each WR
-changelog entry pushes an old animation out; merging the WR entries into one
-at the merge was suggested, not decided.
+a look out; What's new animation (show the user first); merge to `main`.
 
 Later: PDF comments #551 (mockup B2, `docs/ux/pdf-comments-mockup.html`;
 one animation when it lands), then #552 newer pdf.js, #548-#550. Parked:

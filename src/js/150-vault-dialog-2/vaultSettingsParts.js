@@ -117,7 +117,7 @@ function vaultSettingsParts() {
     settingsRow("Version " + APP_VERSION, null, btn("Check now", () => checkForUpdate({quiet: false}))),
   ] : [];
   const newsRow = settingsRow("What's new", null,
-    btn("Read", () => whatsNewDialog(newsEntries(HELP_NEWS).slice(0, 1))));
+    btn("Watch", newsAllDialog));
 
   const fileInput = el("input", {
     type: "file", accept: ".md,.org,text/markdown", multiple: true, style: "display:none",

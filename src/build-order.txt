@@ -1129,6 +1129,8 @@ js/90-view-state/newsSteps.js
 js/90-view-state/newsPlay.js
 js/90-view-state/newsStage.js
 js/90-view-state/newsFirstUse.js
+js/90-view-state/newsAnimEntries.js
+js/90-view-state/newsAllDialog.js
 js/90-view-state/newsShowOne.js
 js/90-view-state/helpNews.js
 js/90-view-state/vars-RUN_WAYS.js

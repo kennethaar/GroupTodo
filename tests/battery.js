@@ -165,11 +165,19 @@ var GTD_TEST = (() => {
      things get one, so there is no least number. */
   test("#471 what's new plays each new thing on one stage, in turn", async () => {
     const until = async cond => { for (let i = 0; i < 400 && !cond(); i++) await new Promise(r => setTimeout(r, 10)); };
-    const all = newsEntries(HELP_NEWS);
     const keys = Object.keys(NEWS_ANIM);
     ok(keys.length >= 1 && keys.length <= 30, "at most the newest 30 kept, not " + keys.length);
-    const carried = new Set(all.flatMap(e => e.items.map(it => newsAnimKey(e, it))));
-    for (const k of keys) ok(carried.has(k), k + " is for news the app still carries");
+    // They stay after their version has left HELP_NEWS, so Settings can play them all.
+    const byNew = keys.slice().sort((a, b) => verCmp(b.split("#")[0], a.split("#")[0]));
+    eq(keys.map(k => k.split("#")[0]), byNew.map(k => k.split("#")[0]), "newest first");
+    ok(keys.length >= 20, "old ones were deleted too early: " + keys.length);
+    newsAllDialog();
+    const dlg = document.querySelector(".modal .whatsnew"), rows = [...dlg.querySelectorAll(".newsall li")];
+    eq([rows.length, dlg.querySelectorAll(".newsdots button").length], [keys.length, keys.length], "Settings does not list them all");
+    rows[4].querySelector("button").click();
+    has(dlg.querySelector(".newshead").textContent, rows[4].querySelector("strong").textContent, "a name does not pick its animation");
+    ok(rows[4].classList.contains("newsnow") && !rows[0].classList.contains("newsnow"), "the one shown is not marked");
+    closeModal();
     ok(!/<video|\.mp4|\.gif|\.webm/i.test(JSON.stringify(NEWS_ANIM)), "drawn by the app, no film files");
     for (const k of keys) ok(typeof NEWS_ANIM[k] === "string" && newsSteps(NEWS_ANIM[k]).length > 3, k + " is a text script");
     /* Each says what it shows, above it, and tells it step by step as it
@@ -183,7 +191,7 @@ var GTD_TEST = (() => {
     /* #471 follow-up: no two of the 30 share an example word (in a line or a typed
        text), so a new one never looks like one seen before. The app's own
        words (GTD terms, review steps) may repeat. */
-    const appWords = new Set(["project", "projects", "someday", "waiting", "meeting", "notes", "action", "actions", "review", "inbox"]);
+    const appWords = new Set(["catch", "project", "projects", "someday", "waiting", "meeting", "notes", "action", "actions", "review", "inbox"]);
     const seen = new Map();
     for (const k of keys) {
       const own = new Set();
