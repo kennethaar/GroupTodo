@@ -71,6 +71,7 @@ For how the app itself works, ask it: `grouptodo about waiting for`. Do not answ
     grouptodo restore "1/Fix sink" 2     # version 2 from history; no number = newest
 
 - Without `--to`, `add` writes on today's page. `--note` adds a plain line to any page: journal, project or note. Start a task with a physical verb.
+- Where it goes: something that happened (a visit, a call, a decision, a work log) goes in today's Journal, with no `--to`, and its first line links the project or person: `- Site visit [[1/Fix sink]]`. It then shows on that page too. Plans, next actions and facts to look up later go on the project's own page with `--to`; so does a next action that comes out of a visit or a call. Tick a task off where it is, and do not also note that in the Journal.
 - Use `outline` for anything with lines inside lines: a project plan, a work log, meeting notes. Two spaces further in is one level down. Only a line that starts with TODO, DOING, WAIT or DONE is a task, and its context and date are read as `add` reads them; any other line is a note. For a whole project, run `new` first, then one `outline --to` with everything.
 - `@name` is a context, or hands the task to a person when no context has that name.
 - `[[1/New name]]`, `[[p/New name]]` in a task creates that page. Check the spelling first with `search`.
