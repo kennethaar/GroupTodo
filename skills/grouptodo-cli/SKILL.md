@@ -1,6 +1,6 @@
 ---
 name: grouptodo-cli
-description: "Read and change tasks, projects and pages in GroupToDo (a GTD app on a folder of markdown files) with the grouptodo command. Use for any request about the user's own tasks, next actions, projects, waiting-fors, journal or notes: what is due, add a task, tick off, start, rename or move a project, find broken links, or go through the Weekly review together."
+description: "Read and change tasks, projects and pages in GroupToDo (a GTD app on a folder of markdown files) with the grouptodo command. Use for any request about the user's own tasks, next actions, projects, waiting-fors, journal or notes: what is due, add a task, tick off, start, rename or move a project, find broken links, count things (tasks by state, finished by context in a period, who is mentioned most), or go through the Weekly review together."
 ---
 
 # GroupToDo from the command line
@@ -25,6 +25,19 @@ Use it instead of opening, searching or editing the vault's .md files:
     grouptodo links "p/Ola Nordmann"
     grouptodo check                      # broken links, stuck projects, orphans
     grouptodo history "1/Fix sink"       # earlier versions, numbered
+
+For any "how many", "how often" or "who most", run `stats` once. Never count lines in the files: that counts private pages too, and finished checklist lines that are not work. "How many have I done?" is DONE in plain `stats`; for a period, `stats done`.
+
+    grouptodo stats                                  # tasks by state, projects by status, pages by kind, open by context
+    grouptodo stats done --span last-week            # finished, by context, and the projects finished
+    grouptodo stats done --by project --since 2026-10-01 --until 2026-10-31
+    grouptodo stats done --context phone --list      # with the tasks themselves
+    grouptodo stats added --by month --span year
+    grouptodo stats open --by area                   # next actions as they are now
+    grouptodo stats mentions --span month            # people and orgs linked in the Journal
+    grouptodo stats mentions projects --span 14d
+
+`--by` is context, project, area, goal, person, org, who, state, day, week or month. `--span` is today, yesterday, week, last-week, month, last-month, year, last-year, all, or days such as 14d; without it, the last 30 days. `person` is who the task names, `who` is who finished or added it. Do not compare `open` with `done`: `open` counts only the next steps, `done` counts a task and each step under it. Mentions count lines that link to a name; a name written without a link is not counted, so say so if the number looks low. Tell the user the dates the number is for.
 
 `--json` for structured output, `--limit N` for longer lists, `--area NAME` for another area (`grouptodo areas`).
 

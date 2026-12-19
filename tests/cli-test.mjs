@@ -171,6 +171,57 @@ export function cliTest(name) {
     good("set", "1/Bird table", "area", "[[a/Garden]]");
     has(read("pages/1/Bird table.md"), "area:: [[a/Garden]]", "a page property is set");
 
+    // Counting: a folder of its own, with dates that do not move.
+    const sums = join(dir, "sums"), put = (rel, text) => { mkdirSync(dirname(join(sums, rel)), {recursive: true}); writeFileSync(join(sums, rel), text); };
+    const did = day => `  done_by:: Kari Lund ${day}T10:00:00Z\n`;
+    put("pages/1/Shed.md", "title:: Shed\nstatus:: 1 = active\narea:: [[a/House]]\n\n- TODO Buy felt [[c/shop]]\n- WAIT Quote from [[p/Rolf Moe]]\n- DONE Ring [[p/Rolf Moe]] at [[o/Acme]] [[c/phone]]\n" + did("2026-10-05") +
+      "- DONE Ring the council [[c/phone]]\n" + did("2026-10-20") + "- DONE Too early [[c/phone]]\n" + did("2026-09-30") + "- DONE Swordfish call [[c/phone]]\n  id:: vn-2\n" + did("2026-10-06") + "- CANCELLED Paint it\n");
+    put("pages/0/Old roof.md", "title:: Old roof\nstatus:: 0 = completed\ncompleted:: [[2026-10-09]]\n\n- DONE Strip it [[c/garden]]\n" + did("2026-10-08"));
+    put("pages/2/Boat.md", "title:: Boat\nstatus:: 2 = someday\n\n- TODO Find drawings\n");
+    put("pages/a/House.md", "title:: House\ntype:: area\n");
+    put("pages/p/Rolf Moe.md", "title:: Rolf Moe\ntype:: person\n");
+    put("pages/p/Secret Sam.md", "title:: Secret Sam\ntype:: person\n");
+    put("pages/o/Acme.md", "title:: Acme\ntype:: org\n");
+    put("journals/Kari Lund/2026-10-07.md", "title:: 2026-10-07\n\n- Lunch with [[p/Rolf Moe]] from [[o/Acme]]\n- [[p/Rolf Moe]] called, and [[p/Rolf Moe]] again\n- Saw [[p/Secret Sam]]\n- [[p/Rolf Moe]] on Swordfish\n  id:: vn-3\n");
+    put("journals/Kari Lund/2026-10-08.md", "title:: 2026-10-08\n\n- Wrote to [[p/Rolf Moe]] and [[p/New Nina]]\n- DONE Post it\n");
+    put("journals/Kari Lund/2026-11-08.md", "title:: 2026-11-08\n\n- [[p/Rolf Moe]] much later\n");
+    const plainConfig = readFileSync(config, "utf-8");
+    writeFileSync(config, JSON.stringify({areas: {Sums: sums}, private: {pages: ["pages/p/Secret *"], ids: ["vn-"]}}));
+    const october = ["--since", "2026-10-01", "--until", "2026-10-31"], by = (r, head) => Object.fromEntries((head || r.groups).map(g => [g.name, g.count]));
+    const all0 = json("stats");
+    ok(all0.tasks.TODO === 2 && all0.tasks.WAIT === 1 && all0.tasks.CANCELLED === 1 && all0.tasks.DONE === 5, "tasks by state, private ones left out: " + JSON.stringify(all0.tasks));
+    ok(all0.nextActions.total === 2, "someday is not a next action");
+    ok(all0.projects.active === 1 && all0.projects.someday === 1 && all0.projects.completed === 1, "projects by status");
+    ok(all0.pages.people === 1 && all0.pages.organisations === 1 && all0.pages.areas === 1 && all0.pages["journal days"] === 3, "pages by kind: " + JSON.stringify(all0.pages));
+    const done = json("stats", "done", ...october);
+    ok(done.total === 4 && by(done)["@phone"] === 2 && by(done)["@garden"] === 1 && by(done)["(no context)"] === 1, "finished by context in a span: " + JSON.stringify(done));
+    ok(done.projectsFinished.join() === "0/Old roof", "with the projects finished in it");
+    ok(by(json("stats", "done", "--by", "area", ...october))["a/House"] === 2, "by area");
+    ok(by(json("stats", "done", "--by", "person", ...october))["p/Rolf Moe"] === 1, "by person");
+    ok(by(json("stats", "done", "--by", "org", ...october))["o/Acme"] === 1, "by organisation");
+    const listed = good("stats", "done", "--context", "phone", "--list", ...october);
+    has(listed, "Ring the council", "the tasks themselves"); hasNot(listed, "Strip it", "only that context");
+    const met = json("stats", "mentions", ...october), rolf = met.groups.find(g => g.name === "p/Rolf Moe");
+    ok(rolf.count === 3 && rolf.days === 2 && rolf.last === "2026-10-08", "a person counts once for each line: " + JSON.stringify(rolf));
+    ok(by(met)["o/Acme"] === 1 && by(met)["p/New Nina"] === 1, "organisations, and a name with no page yet");
+    hasNot(JSON.stringify([all0, met, json("stats", "mentions", "--span", "all")]), "Secret", "a private person is never named");
+    ok(json("stats", "mentions", "orgs", ...october).groups.every(g => g.name.startsWith("o/")), "only organisations when asked");
+    ok(json("stats", "open", "--by", "context").groups.some(g => g.name === "@shop"), "open next actions by context");
+    put("pages/1/Hidden plan.md", "title:: Hidden plan\nstatus:: 1 = active\norg:: [[o/Hush]]\narea:: [[a/Hush]]\ngoal:: [[g/Hush]]\n");
+    put("journals/Kari Lund/2025-03-03.md", "title:: 2025-03-03\n\n- DONE Plan it [[1/Hidden plan]]\n- [[a/House]]\n  - DONE Sweep\n  done_by:: Kari Lund 2025-03-03T10:00:00Z\n");
+    put("journals/Other Guy/2025-03-03.md", "title:: 2025-03-03\n\n- DONE His own\n");
+    put("pages/a/House.md", "title:: House\ntype:: area\n\n- DONE Air it\n" + did("2025-03-04"));
+    writeFileSync(config, JSON.stringify({me: "Kari Lund", areas: {Sums: sums}, private: {pages: ["pages/p/Secret *", "pages/1/Hidden *"], ids: ["vn-"]}}));
+    const march = ["--since", "2025-03-01", "--until", "2025-03-31"];
+    for (const k of ["org", "area", "goal", "project"]) hasNot(good("stats", "done", "--by", k, ...march), "Hush", "a private project's " + k + " is never named");
+    ok(by(json("stats", "done", "--by", "area", ...march))["a/House"] === 2, "an area's own page, and lines under its name, are in it");
+    has(good("stats", "done", ...march), "Other Guy 1", "it says so when somebody else's are counted");
+    has(run("stats", "done", "--context", "fone").err, "phone", "a context that is not there is an error with the ones there are");
+    put("pages/0/No day.md", "title:: No day\nstatus:: 0 = completed\n");
+    has(good("stats", "done", ...october), "1 completed project with no date", "a project with no completed date is not dropped in silence");
+    for (const bad of [["stats", "cows"], ["stats", "done", "--by", "cows"], ["stats", "done", "--span", "soon"], ["stats", "done", "--since", "2026-13-01"]]) ok(run(...bad).code === 1, "an error, not a wrong number: " + bad.join(" "));
+    writeFileSync(config, plainConfig);
+
     // Deleted is not gone.
     const was = read("pages/1/Bird table.md");
     good("delete", "1/Bird table");

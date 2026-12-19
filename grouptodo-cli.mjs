@@ -53,6 +53,15 @@ Read
   links REF                     pages that link to this one
   check                         broken links, pages nobody links to, projects with no next action
   history REF                   earlier versions of a page
+  stats                         how many: tasks by state, projects by status, pages by kind, next actions by context
+  stats done|added|open         finished or added in a span, or open now, counted by context
+      --by context|project|area|goal|person|org|who|state|day|week|month
+                                (person: named on the task; who: finished or added it)
+      --context NAME  --project REF  --list (the tasks too)
+  stats mentions [KIND...]      who and what your Journal links to in a span: people and orgs, or
+                                contexts, projects, areas, goals
+      --span today|yesterday|week|last-week|month|last-month|year|last-year|all, or 14d
+      --since 2026-10-01  --until 2026-10-31        without any: the last 30 days
   review [STEP]                 the Weekly review: where you are, and what the step asks about.
                                 STEP is its number; without one, the first step not done
   about WORDS                   how GroupToDo works, from the app's own help
@@ -171,7 +180,9 @@ function loadApp(said) {
     waitingRows, waitAgeDays, askedDays, isWaitLate, unfinishedPast, actDeck, actReviewedThisWeek, actStampReviewed, upcomingBirthdays, reflectLog,
     clarifyDeck, clKey, clDeal, clStampIfDone, dayCandidate, CL_ANSWERS, addMindDumpLine, mindDumpHead, CATCHUP_CAPTURED, CFG, isLate, HELP,
     askLinesFor, askItem, askMail, askNote, askContextOf, askQuestionParts, askProjectOf, emailOf, setEmailOf, setBlockProp, blockProp, nowStamp, waitOnAsked, samePerson,
-    ASKED_PROP, ASK_Q_PROP, ASK_NOTE, checklistPages, canSchedule, isRoutine, isAsNeeded, cadenceOf, routineSummary, addReviewSub, ensureReviewList, ownReviewList})`, ctx);
+    ASKED_PROP, ASK_Q_PROP, ASK_NOTE, checklistPages, canSchedule, isRoutine, isAsNeeded, cadenceOf, routineSummary, addReviewSub, ensureReviewList, ownReviewList,
+    completedSinceHere, allLeafActions, isMessage, isArchived, addedDate, blockContext, areaOfProject, goalOfProject, orgOfBlock, nearestProjectAncestor,
+    assigneeOf, journalOwner, journalOwnerOf, isHorizonPage, ASSIGN_PROP})`, ctx);
 }
 
 /* ---------- the folder ---------- */
@@ -451,6 +462,185 @@ const READ = {
     const versions = versionsOf(a.root, path).map((v, i) => ({number: i + 1, saved: new Date(v.at).toLocaleString("sv-SE"), bytes: statSync(v.file).size}));
     return {versions, text: versions.length ? versions.map(v => `${String(v.number).padStart(3)}  ${v.saved}  ${v.bytes} bytes`).join("\n") : "No earlier versions of " + bare(ref) + "."};
   },
+};
+
+/* ---------- how many ----------
+   Counted the way the app's own lists and Report count: a checklist is not
+   work, a finished task has the day it was ticked off, and one without a stamp
+   on a day page has that day. What is private is in no number. */
+
+const STATUS_WORD = {"1": "active", "2": "someday", "3": "waiting", "0": "completed", "-": "cancelled"};
+const KIND_WORD = {area: "areas", goal: "goals", horizon: "horizons", person: "people", org: "organisations", context: "contexts", zettel: "notes",
+  page: "other pages", checklist: "checklists", review: "reviews", recipe: "recipes", email: "emails", journal: "journal days"};
+const MENTION_KINDS = {people: ["p"], orgs: ["o"], contexts: ["c"], projects: Object.keys(STATUS_WORD), areas: ["a"], goals: ["g"]};
+const PRIVATE = "(private)";
+
+/* A span is whole days, both ends in it. */
+function spanOf(a, o) {
+  const {app} = a, today = app.todayISO(), shift = app.shiftISO;
+  if (o.span && (o.since || o.until)) stop("Give --span, or --since and --until.");
+  const day = t => low(t) === "today" ? today : low(t) === "yesterday" ? shift(today, -1) : /^\d{4}-\d{2}-\d{2}$/.test(t) ? dateFrom(a, t) : stop("Not a day: " + t + ". Use 2026-10-05, today or yesterday.");
+  if (o.since || o.until) {
+    const from = o.since ? day(o.since) : "0000-01-01", to = o.until ? day(o.until) : today;
+    return from <= to ? {from, to} : stop(o.until ? "--since is after --until." : "--since is in the future.");
+  }
+  const word = low(o.span || "30d"), back = /^(\d{1,5})d$/.exec(word), monday = shift(today, -((new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7));
+  const month = today.slice(0, 8) + "01", year = today.slice(0, 4), before = shift(month, -1);
+  if (back && Number(back[1]) > 0) return {from: shift(today, 1 - Number(back[1])), to: today};
+  return {today: {from: today, to: today}, yesterday: {from: shift(today, -1), to: shift(today, -1)}, week: {from: monday, to: today},
+    "last-week": {from: shift(monday, -7), to: shift(monday, -1)}, month: {from: month, to: today}, "last-month": {from: before.slice(0, 8) + "01", to: before},
+    year: {from: year + "-01-01", to: today}, "last-year": {from: (year - 1) + "-01-01", to: (year - 1) + "-12-31"}, all: {from: "0000-01-01", to: "9999-12-31"}}[word]
+    || stop("--span is today, yesterday, week, last-week, month, last-month, year, last-year, all, or days such as 14d.");
+}
+const spanText = s => s.from === "0000-01-01" ? s.to === "9999-12-31" ? "at any time" : "up to " + s.to : s.from === s.to ? "on " + s.from : `from ${s.from} to ${s.to}`;
+
+/* What a link is called in a count. A private page's name is never told, also
+   when only a link to it is left. */
+function nameOf(a, ref) {
+  const path = a.app.findExistingPage(ref) || a.app.resolveWikiPath(ref);
+  return a.hidden.page(path) ? PRIVATE : a.app.pageRef(path);
+}
+const linksOn = (a, b) => a.app.linksIn([b.title, ...(b.body || [])].join("\n"));
+
+/* A project's own area, goal and organisation, unless the project is private:
+   then they are as private as it is. */
+const ofProject = (a, r, read) => !r.projectPath ? "" : a.hidden.page(r.projectPath) ? PRIVATE : read(r.projectPath) || "";
+function areaOfRow(a, r) {
+  const x = ofProject(a, r, a.app.areaOfProject);
+  if (x) return x === PRIVATE ? x : nameOf(a, "a/" + x);
+  if (a.app.pageKind(r.path) === "area") return a.app.pageRef(r.path);
+  for (let b = r.block; b; b = b._parent) { const l = a.app.linksIn(b.title).find(l => /^a\//i.test(l)); if (l) return nameOf(a, l); }
+  return "(no area)";
+}
+
+const GROUP = {
+  context: (a, r) => [r.context ? nameOf(a, "c/" + r.context).replace(/^c\//, "@") : "(no context)"],
+  project: (a, r) => [r.projectPath && a.app.statusDirOf(r.projectPath) ? a.hidden.page(r.projectPath) ? PRIVATE : a.app.pageRef(r.projectPath) : "(no project)"],
+  area: (a, r) => [areaOfRow(a, r)],
+  goal: (a, r) => { const x = ofProject(a, r, a.app.goalOfProject); return [!x ? "(no goal)" : x === PRIVATE ? x : nameOf(a, "g/" + x)]; },
+  person: (a, r) => {
+    const names = linksOn(a, r.block).filter(l => /^p\//i.test(l)).concat(r.assignee ? ["p/" + r.assignee] : []).map(l => nameOf(a, l));
+    return names.length ? [...new Set(names)] : ["(nobody named)"];
+  },
+  org: (a, r) => { const shut = r.projectPath && a.hidden.page(r.projectPath), x = a.app.orgOfBlock(r.path, r.block, shut ? null : r.projectPath); return [x ? nameOf(a, "o/" + x) : shut ? PRIVATE : "(no organisation)"]; },
+  who: (a, r) => [r.who ? nameOf(a, "p/" + r.who).replace(/^p\//, "") : "(not known)"],
+  state: (a, r) => [r.block.state],
+  day: (a, r) => [r.when || "(no date)"],
+  week: (a, r) => [r.when ? "week of " + a.app.shiftISO(r.when, -((new Date(r.when + "T12:00:00Z").getUTCDay() + 6) % 7)) : "(no date)"],
+  month: (a, r) => [r.when ? r.when.slice(0, 7) : "(no date)"],
+};
+const byCount = (x, y) => y.count - x.count || (x.name < y.name ? -1 : 1);
+const countLine = g => `  ${String(g.count).padStart(5)}  ${g.name}`;
+
+/* Tasks written in the span. Without its Added:: stamp, a line on a day page
+   was written that day. */
+function addedRows(a) {
+  const {app} = a, out = [];
+  for (const [path, page] of app.V.pages) {
+    if (app.isStencilPath(path) || app.isArchived(path)) continue;
+    const day = app.isJournalPath(path) ? app.dateIn(app.baseName(path)) : null;
+    for (const b of app.flattenBlocks(page.blocks)) {
+      if (!b.state || app.isMessage(b)) continue;
+      out.push({path, block: b, when: app.addedDate(b) || day, who: app.blockProp(b, "by") || app.journalOwnerOf(path) || "",
+        context: app.blockContext(b), assignee: app.assigneeOf(b, page), projectPath: app.projectOfBlock(path, b)});
+    }
+  }
+  return out;
+}
+
+function countTasks(a, what, o) {
+  const {app, hidden} = a, by = low(o.by || "context"), ctx = o.context && bare(o.context).replace(/^c\//i, "").replace(/^@/, "");
+  if (!Object.hasOwn(GROUP, by)) stop("--by is one of: " + Object.keys(GROUP).join(", ") + ".");
+  if (what === "open" && (o.span || o.since || o.until)) stop("Open is as it is now. For a span, use stats added or stats done.");
+  if (what === "open" && ["who", "day", "week", "month"].includes(by)) stop("Open tasks have no " + by + " here. Use stats added.");
+  if (ctx) {
+    const have = [...new Set(app.contextList().concat(app.completedSinceHere("0000-01-01").filter(r => r.context && !hidden.page(r.path) && !hidden.line(r.block)).map(r => r.context)))]
+      .filter(c => nameOf(a, "c/" + c) !== PRIVATE);
+    if (!have.some(c => low(c) === low(ctx) || low(c).startsWith(low(ctx) + "/"))) stop("You have no context called " + ctx + ". There is: " + (have.join(", ") || "none") + ".");
+  }
+  const span = what === "open" ? null : spanOf(a, o), inProject = o.project && findPage(a, o.project);
+  const raw = what === "open" ? app.leafActions() : what === "added" ? addedRows(a) : app.completedSinceHere("0000-01-01");
+  const mine = raw.filter(r => !hidden.page(r.path) && !hidden.line(r.block) && (!inProject || r.path === inProject || r.projectPath === inProject) &&
+    (!ctx || !!r.context && app.inContext({context: low(r.context)}, low(ctx)) || !!r.context && app.inContext(r, ctx)));
+  const rows = span ? mine.filter(r => r.when && r.when >= span.from && r.when <= span.to) : mine;
+  const undated = span ? mine.filter(r => !r.when).length : 0, counts = new Map();
+  for (const r of rows) for (const n of GROUP[by](a, r)) counts.set(n, (counts.get(n) || 0) + 1);
+  const groups = [...counts].map(([name, count]) => ({name, count}));
+  groups.sort(["day", "week", "month"].includes(by) ? (x, y) => x.name < y.name ? -1 : 1 : byCount);
+  const closed = what !== "done" || ctx || inProject ? [] : app.projectsIn("0").filter(p => !hidden.page(p) && !app.isArchived(p))
+    .map(p => ({ref: app.pageRef(p), day: app.dateIn(String(app.V.pages.get(p).props.completed || ""))}));
+  const projectsFinished = closed.filter(p => p.day && p.day >= span.from && p.day <= span.to).map(p => p.ref), noDay = closed.filter(p => !p.day).length;
+  const whose = span && by !== "who" ? new Map() : null;
+  if (whose) for (const r of rows) { const n = GROUP.who(a, r)[0]; whose.set(n, (whose.get(n) || 0) + 1); }
+  const tasks = o.list ? rows.slice().sort((x, y) => (x.when || "") < (y.when || "") ? -1 : 1)
+    .map(r => ({id: lineIds(a).of.get(r.block), when: r.when || null, state: r.block.state, title: r.block.title, page: app.pageRef(r.path)})) : undefined;
+  const head = {open: "Open next actions", done: "Finished", added: "Added"}[what] + (span ? " " + spanText(span) : "") + `: ${rows.length} task${rows.length === 1 ? "" : "s"}` + (ctx ? " in @" + ctx : "") + (inProject ? " in " + app.pageRef(inProject) : "");
+  const several = by === "person" && groups.reduce((n, g) => n + g.count, 0) > rows.length;
+  return {what, span, by, total: rows.length, undated, groups, projectsFinished, projectsUndated: noDay, whose: whose && Object.fromEntries(whose), tasks, text: [head,
+    rows.length && `By ${by}${several ? " (a task that names two people counts for both)" : ""}:\n` + cut(groups, o, countLine),
+    projectsFinished.length && `Projects finished: ${projectsFinished.length}\n` + cut(projectsFinished, o, p => "  " + p),
+    tasks && tasks.length && "Tasks:\n" + cut(tasks, o, t => `  ${t.id}  ${t.when ? t.when + "  " : ""}${t.state}  ${t.title}  | ${t.page}`),
+    whose && [...whose.keys()].filter(n => n !== "(not known)").length > 1 && "Not only yours: " + [...whose].map(([n, c]) => n + " " + c).join(", "),
+    undated && `Not counted: ${undated} task${undated === 1 ? "" : "s"} with no date.`, noDay && `Not listed: ${noDay} completed project${noDay === 1 ? "" : "s"} with no date.`].filter(Boolean).join("\n")};
+}
+
+/* Links on the lines of your own day pages. A line counts once for a name,
+   however often it is on it; a name written without a link is not seen. */
+function countMentions(a, kinds, o) {
+  const {app, hidden} = a, span = spanOf(a, o), want = kinds.length ? kinds.map(low) : ["people", "orgs"], found = new Map();
+  const odd = want.find(k => !Object.hasOwn(MENTION_KINDS, k));
+  if (odd !== undefined) stop("No kind " + odd + ". There is: " + Object.keys(MENTION_KINDS).join(", ") + ".");
+  const starts = new Set(want.flatMap(k => MENTION_KINDS[k]));
+  for (const [path, page] of app.V.pages) {
+    const day = app.isJournalPath(path) && app.dateIn(app.baseName(path)), owner = day && app.journalOwnerOf(path);
+    if (!day || day < span.from || day > span.to || hidden.page(path) || owner && owner !== app.journalOwner()) continue;
+    app.walkBlocks(page.blocks, b => {
+      if (hidden.line(b)) return;
+      const names = linksOn(a, b).concat(app.linksIn(String(app.blockProp(b, app.ASSIGN_PROP) || ""))).filter(l => l.includes("/")).map(l => nameOf(a, l));
+      for (const name of new Set(names)) {
+        if (name === PRIVATE || !starts.has(name.split("/")[0])) continue;
+        const f = found.get(name) || {name, count: 0, on: new Set()};
+        f.count++; f.on.add(day); found.set(name, f);
+      }
+    });
+  }
+  const groups = [...found.values()].map(f => ({name: f.name, count: f.count, days: f.on.size, last: [...f.on].sort().pop()})).sort(byCount);
+  return {what: "mentions", span, kinds: want, groups, text: `Linked in your Journal ${spanText(span)}, lines for each name:` +
+    (groups.length ? "\n" + cut(groups, o, g => countLine(g) + `  (${g.days} day${g.days === 1 ? "" : "s"}, last ${g.last})`) : "\nNone.")};
+}
+
+function countAll(a, o) {
+  const {app, hidden} = a, today = app.todayISO(), week = app.shiftISO(today, 7), seen = [...app.V.pages.keys()].filter(p => !hidden.page(p));
+  const tasks = Object.fromEntries(app.TODO_STATES.map(s => [s, 0])), pages = {}, projects = {};
+  for (const path of seen) {
+    const kind = app.pageKind(path);
+    if (kind !== "project" && kind !== "verb") { const k = KIND_WORD[kind] || KIND_WORD.page; pages[k] = (pages[k] || 0) + 1; }
+    if (!app.isStencilPath(path)) app.walkBlocks(app.V.pages.get(path).blocks, b => { if (b.state in tasks && !hidden.line(b) && !app.isMessage(b)) tasks[b.state]++; });
+  }
+  for (const [code, word] of Object.entries(STATUS_WORD)) projects[word] = app.projectsIn(code).filter(p => !hidden.page(p)).length;
+  const mine = list => list.filter(t => !hidden.page(t.path) && !hidden.line(t.block)), next = mine(app.leafActions());
+  const nextActions = {total: next.length, overdue: next.filter(t => t.due && t.due < today).length, "due today": next.filter(t => t.due === today).length,
+    "due in the next 7 days": next.filter(t => t.due > today && t.due <= week).length, onHold: mine(app.allLeafActions()).length - next.length};
+  const contexts = countTasks(a, "open", {}).groups, row = x => Object.entries(x).map(([k, v]) => `${k} ${v}`).join(", ");
+  const {total, onHold, ...due} = nextActions;
+  return {tasks, nextActions, projects, pages, contexts, text: [`Tasks written anywhere, by state: ${row(tasks)}`,
+    `Open next actions (what Next and Waiting for are made of): ${total}. Of these, ${row(due)}. On hold, not counted: ${onHold}`,
+    `Projects: ${row(projects)}`, `Pages: ${row(pages)}`, "Open next actions by context:\n" + (cut(contexts, o, countLine) || "  none")].join("\n")};
+}
+
+READ.stats = (a, [what, ...rest], o) => {
+  if (!what) {
+    const odd = ["by", "span", "since", "until", "context", "project", "list"].find(k => o[k] !== undefined);
+    if (odd) stop("--" + odd + " goes with stats done, added, open or mentions.");
+    return countAll(a, o);
+  }
+  if (low(what) === "mentions") {
+    const odd = ["by", "context", "project", "list"].find(k => o[k] !== undefined);
+    if (odd) stop("--" + odd + " does not go with stats mentions.");
+    return countMentions(a, rest, o);
+  }
+  if (!["done", "added", "open"].includes(low(what)) || rest.length) stop("stats alone, or stats done, added, open or mentions. See: grouptodo help");
+  return countTasks(a, low(what), o);
 };
 
 /* ---------- the Weekly review ----------
@@ -981,8 +1171,8 @@ function change(config, folder, opts, cmd, args) {
 /* ---------- the command line ---------- */
 
 function parseArgs(argv) {
-  const opts = {}, args = [], flags = new Set(["json", "dry-run", "note", "help", "no-notes"]);
-  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "step", "address", "from", "under"]);
+  const opts = {}, args = [], flags = new Set(["json", "dry-run", "note", "help", "no-notes", "list"]);
+  const named = new Set(["area", "vault", "limit", "project", "context", "state", "due", "to", "outcome", "about", "question", "lang", "step", "address", "from", "under", "by", "span", "since", "until"]);
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--") { args.push(...argv.slice(i + 1)); break; }
     const m = /^--([a-z-]+)(?:=([\s\S]*))?$/.exec(argv[i]);

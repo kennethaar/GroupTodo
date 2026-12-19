@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.286.0 - 2026-12-19
+
+- Vault and sync: the command line can count. `stats` gives tasks by state,
+  projects by status, and how many areas, goals, people and contexts you have.
+  `stats done` counts the tasks finished in a week, a month or any dates, by
+  context, project, area or person. `stats mentions` counts the people and
+  organisations your Journal links to. Tasks on private pages are not counted,
+  and private names are not shown (#571).
+
 ## 1.285.0 - 2026-12-19
 
 - Help: 12 topics have a See how it works button that plays a short animation,
