@@ -9,7 +9,7 @@ function backlinkTick(path, block) {
     onkeydown: stop,
     onclick: e => {
       stop(e);
-      rowSetState({path, block, state: block.state, space},
-        () => setBlockState(path, block, done ? "TODO" : "DONE"), false);
+      tickTap(e.currentTarget, () => rowSetState({path, block, state: block.state, space},
+        () => setBlockState(path, block, done ? "TODO" : "DONE"), false));
     }}, ...tickParts(block.state, block));
 }

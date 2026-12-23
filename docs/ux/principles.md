@@ -114,7 +114,8 @@ list is done. *Why:* the old onboarding had up to four guides on the first
 Journal, a tour that counted visits and had to ask, and the idea of unlocks
 fails Krug: a lock adds doubt per click and spends goodwill, a celebration
 is happy talk. *Apply:* onboarding, first-use notes, any checklist the app
-keeps for the user. *Source:* #540.
+keeps for the user. Ticking your own to dos may throw confetti while
+Celebrations is on (Kenneth's decision, v1.288.0). *Source:* #540.
 
 **P25. Add where you are, on top.** Every screen that lists things starts
 with one "+ Add …" row at the top of its list, the To Do way: "Add a task",

@@ -5,6 +5,15 @@ beside the name, top left. Every change that is pushed raises it: the last
 number for a fix, the middle one for a feature, the first one for a change
 that breaks existing vaults. Newest first.
 
+## 1.288.0 - 2026-12-23
+
+- Next › List: a to do you tick by hand, on any list, fills its circle and draws
+  the check.
+  A little confetti flies off it. The last one on Today, or every tenth tick
+  this week, is a big burst. Bulk ticks and un-ticks stay
+  quiet. Settings › Preferences › Celebrations turns the confetti off, and the
+  review's Starfield button is now called Celebrations too (#579).
+
 ## 1.287.0 - 2026-12-19
 
 - Vault and sync: the command line can add nested lines. `outline` writes a whole

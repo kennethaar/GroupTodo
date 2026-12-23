@@ -63,12 +63,12 @@ function viewQuickActions(head) {
     const done = k.state === "DONE", words = plainTitle(k.title || "");
     return el("button", {class: "tick", type: "button", data: {state: k.state},
       title: done ? "Done. Click to undo" : "Mark done", "aria-label": (done ? "Undo done: " : "Mark done: ") + words,
-      onclick: () => {
+      onclick: e => tickTap(e.currentTarget, () => {
         qkPush("a", [[r.space, r.path]], words, done ? "to do" : "done");
         inS(r, () => setBlockState(r.path, k, done ? "TODO" : "DONE"));
         clearMemo();
         render();
-      }}, ...tickParts(k.state, k));
+      })}, ...tickParts(k.state, k));
   };
   const out = inS(r, () => qcOutline(r.path, r.block, heading, tick));
   const missing = lacks(r);

@@ -1,7 +1,8 @@
-/* A burst of confetti over the page (#442): a short one from the middle, or a
-   big one from both bottom corners. Only to look at: it takes no clicks, is
+/* A burst of confetti over the page (#442): a short one from the middle, a
+   small one from a point (a ticked circle, `at`), or a big one from both
+   bottom corners. Only to look at: it takes no clicks, is
    hidden from screen readers, and is not drawn with reduced motion. */
-function confetti(big = false) {
+function confetti(big = false, at = null) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const w = innerWidth, h = innerHeight, dpr = devicePixelRatio || 1;
   const cv = el("canvas", {class: "confetti" + (big ? " big" : ""), "aria-hidden": "true"});
@@ -11,16 +12,16 @@ function confetti(big = false) {
   if (!g) { cv.remove(); return; }
   g.scale(dpr, dpr);
   const hues = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#ec407a"];
-  const life = big ? 3600 : 1600;
-  const from = big ? [[0, h, -1], [w, h, 1]] : [[w / 2, h * 0.55, 0]];
+  const life = big ? 3600 : at ? 900 : 1600;
+  const from = big ? [[0, h, -1], [w, h, 1]] : at ? [[at.x, at.y, 0]] : [[w / 2, h * 0.55, 0]];
   const bits = [];
   for (const [x, y, side] of from)
-    for (let i = 0; i < (big ? 160 : 70); i++) {
+    for (let i = 0; i < (big ? 160 : at ? 25 : 70); i++) {
       // Up and out: from a corner inwards, from the middle any way up.
       const a = side ? -Math.PI / 2 - side * (0.15 + Math.random() * 0.6) : -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
-      const v = (big ? 13 : 8) + Math.random() * (big ? 9 : 6);
+      const v = (big ? 13 : at ? 4 : 8) + Math.random() * (big ? 9 : at ? 4 : 6);
       bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.4,
-        s: 5 + Math.random() * 6, c: hues[i % hues.length]});
+        s: (at ? 4 : 5) + Math.random() * (at ? 4 : 6), c: hues[i % hues.length]});
     }
   const t0 = performance.now();
   let last = t0;

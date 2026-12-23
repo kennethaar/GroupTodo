@@ -8,6 +8,6 @@ function holdable(btn, onTap, onHold) {
   btn.addEventListener("pointerdown", e => { if (e.button) return; cancel(); timer = setTimeout(() => { timer = null; hold(); }, 450); });
   for (const ev of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(ev, cancel);
   btn.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); cancel(); hold(); });
-  btn.addEventListener("click", e => { e.stopPropagation(); if (Date.now() - held < 800) return; onTap(); });
+  btn.addEventListener("click", e => { e.stopPropagation(); if (Date.now() - held < 800) return; tickTap(btn, onTap); });
   return btn;
 }

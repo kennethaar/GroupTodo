@@ -21,8 +21,8 @@ function viewReviewFinish() {
     el("div", {class: "rfoot"},
       el("span", {class: "plain"}, "Next review: " + humanDate(shiftISO(todayISO(), CFG.reviewEveryDays))),
       el("span", {class: "rfoot-sp"}),
-      el("button", {class: "textbtn", type: "button", title: "The starfield after the review is marked done",
+      el("button", {class: "textbtn", type: "button", title: "Confetti when you tick, the starfield after the review",
         onclick: () => { PREF.set("review.celebrate", {on: "quiet", quiet: "off", off: "on"}[PREF.get("review.celebrate", "on")] || "on"); render(); }},
-        "Starfield: " + {on: "on", quiet: "no sound", off: "off"}[PREF.get("review.celebrate", "on")]),
+        "Celebrations: " + {on: "on", quiet: "no sound", off: "off"}[PREF.get("review.celebrate", "on")]),
       el("button", {class: "btn primary", type: "button", onclick: markReviewDone}, "Mark the review done")));
 }

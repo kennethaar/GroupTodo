@@ -132,3 +132,15 @@ li.newsnow > strong, .helpnews li.newsnow { text-decoration: underline; text-dec
 @media (max-width: 700px) { .newsall .textbtn { min-height: 44px; } }
 .helpplay { margin: 2px 0 10px; }
 @media (max-width: 700px) { .helpplay { min-height: 44px; } }
+/* A tick that lands (tickFx) in What's new: the ring fills, pops, the check draws, then it
+   settles as the app's done tick; n-bit is one piece of confetti flying to --dx/--dy. */
+.newsplay .n-tk { position: relative; flex: none; width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 0 0 1.6px var(--todo); }
+.newsplay .n-tk.n-land { animation: n-land .75s ease-out forwards; }
+.newsplay .n-tk.n-land::after { content: ""; position: absolute; left: 4px; top: 3.5px; width: 6px; height: 3px; border: solid var(--bg2);
+  border-width: 0 0 2px 2px; transform: rotate(-45deg); animation: n-draw .65s .1s both; }
+@keyframes n-land { 0% { transform: scale(0); background: var(--done); box-shadow: none; } 35% { transform: scale(1.2); background: var(--done); box-shadow: none; }
+  60% { transform: scale(1); background: var(--done); box-shadow: none; } 100% { background: transparent; box-shadow: inset 0 0 0 1.6px var(--done); } }
+@keyframes n-draw { 0% { clip-path: inset(0 0 0 100%); border-color: var(--bg2); } 45% { clip-path: inset(0 0 0 0); border-color: var(--bg2); } 100% { clip-path: inset(0 0 0 0); border-color: var(--done); } }
+.newsplay .n-bit { position: absolute; left: 6px; top: 6px; width: 5px; height: 3px; border-radius: 1px; pointer-events: none; animation: n-bit .9s ease-out forwards; }
+.newsplay .n-bit.n-big { width: 7px; height: 4px; animation-duration: 1.6s; }
+@keyframes n-bit { to { transform: translate(var(--dx), var(--dy)) rotate(320deg); opacity: 0; } }

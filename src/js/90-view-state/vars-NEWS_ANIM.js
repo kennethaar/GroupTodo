@@ -4,6 +4,165 @@
    kept, also after their version has left HELP_NEWS: Settings plays them all
    (newsAllDialog). When a 31st comes, the oldest is deleted. */
 const NEWS_ANIM = {
+  "1.288.0#579": `
+    cap | A tick that lands
+    say | Tick a to do: the circle fills, the check draws and a little confetti flies.
+    # Examples here (Wax the skis, Hang the mirror) are used by no other
+    # animation. n-tk/n-land/n-bit copy tickFx and confetti; the big burst comes
+    # from the two bottom corners, as confetti(true) does in the app.
+    + pg col
+    s pg | width:430px;gap:6px;position:relative;min-height:190px
+    + hd > pg | Tasks · 2 open
+    s hd | font-weight:700;font-size:13px
+    + cd card > pg
+    s cd | padding:0;font-size:12.5px;overflow:visible
+    + r1 row > cd
+    s r1 | flex-wrap:nowrap;gap:9px;padding:7px 10px
+    + t1 tk > r1
+    + w1 > r1 | Wax the skis
+    + r3 row > cd
+    s r3 | flex-wrap:nowrap;gap:9px;padding:7px 10px;border-top:1px solid var(--border)
+    + t3 tk > r3
+    + w3 > r3 | Hang the mirror
+    + ql > pg
+    s ql | position:absolute;left:0;bottom:0;width:1px;height:1px
+    + qr > pg
+    s qr | position:absolute;right:0;bottom:0;width:1px;height:1px
+    w 1000
+    o o t1 right
+    w 500
+    o o t1 right | Tap the circle when it is done
+    w 2800
+    - o
+    p t1
+    c t1 +land
+    s w1 | text-decoration:line-through;color:var(--fg3)
+    + a0 bit > t1
+    s a0 | --dx:-5px;--dy:-24px;background:#e53935
+    + a1 bit > t1
+    s a1 | --dx:32px;--dy:-4px;background:#fb8c00
+    + a2 bit > t1
+    s a2 | --dx:1px;--dy:-26px;background:#fdd835
+    + a3 bit > t1
+    s a3 | --dx:-27px;--dy:-13px;background:#43a047
+    + a4 bit > t1
+    s a4 | --dx:14px;--dy:-29px;background:#1e88e5
+    + a5 bit > t1
+    s a5 | --dx:-28px;--dy:-3px;background:#8e24aa
+    + a6 bit > t1
+    s a6 | --dx:-40px;--dy:-10px;background:#ec407a
+    + a7 bit > t1
+    s a7 | --dx:12px;--dy:-8px;background:#e53935
+    + a8 bit > t1
+    s a8 | --dx:48px;--dy:-5px;background:#fb8c00
+    + a9 bit > t1
+    s a9 | --dx:15px;--dy:-23px;background:#fdd835
+    + a10 bit > t1
+    s a10 | --dx:-19px;--dy:-2px;background:#43a047
+    + a11 bit > t1
+    s a11 | --dx:2px;--dy:-11px;background:#1e88e5
+    + a12 bit > t1
+    s a12 | --dx:-22px;--dy:-8px;background:#8e24aa
+    + a13 bit > t1
+    s a13 | --dx:-34px;--dy:0px;background:#ec407a
+    t hd | Tasks · 1 open
+    w 900
+    - r1
+    + dn row > cd | › 1 done today
+    s dn | padding:6px 10px;font-size:11.5px;color:var(--fg3);border-top:1px solid var(--border)
+    w 1200
+    o o t3 below
+    w 500
+    o o t3 below | The last one on Today: a big burst
+    w 3200
+    - o
+    p t3
+    c t3 +land
+    s w3 | text-decoration:line-through;color:var(--fg3)
+    + b0 bit big > ql
+    s b0 | --dx:132px;--dy:-110px;background:#e53935
+    + b1 bit big > ql
+    s b1 | --dx:152px;--dy:-119px;background:#fb8c00
+    + b2 bit big > ql
+    s b2 | --dx:183px;--dy:-135px;background:#fdd835
+    + b3 bit big > ql
+    s b3 | --dx:147px;--dy:-61px;background:#43a047
+    + b4 bit big > ql
+    s b4 | --dx:189px;--dy:-81px;background:#1e88e5
+    + b5 bit big > ql
+    s b5 | --dx:137px;--dy:-131px;background:#8e24aa
+    + b6 bit big > ql
+    s b6 | --dx:124px;--dy:-81px;background:#ec407a
+    + b7 bit big > ql
+    s b7 | --dx:201px;--dy:-125px;background:#e53935
+    + b8 bit big > ql
+    s b8 | --dx:100px;--dy:-118px;background:#fb8c00
+    + b9 bit big > ql
+    s b9 | --dx:151px;--dy:-133px;background:#fdd835
+    + b10 bit big > ql
+    s b10 | --dx:27px;--dy:-77px;background:#43a047
+    + b11 bit big > ql
+    s b11 | --dx:164px;--dy:-87px;background:#1e88e5
+    + b12 bit big > ql
+    s b12 | --dx:122px;--dy:-87px;background:#8e24aa
+    + b13 bit big > ql
+    s b13 | --dx:94px;--dy:-158px;background:#ec407a
+    + b14 bit big > ql
+    s b14 | --dx:37px;--dy:-64px;background:#e53935
+    + b15 bit big > qr
+    s b15 | --dx:-195px;--dy:-60px;background:#fb8c00
+    + b16 bit big > qr
+    s b16 | --dx:-74px;--dy:-113px;background:#fdd835
+    + b17 bit big > qr
+    s b17 | --dx:-33px;--dy:-180px;background:#43a047
+    + b18 bit big > qr
+    s b18 | --dx:-116px;--dy:-161px;background:#1e88e5
+    + b19 bit big > qr
+    s b19 | --dx:-127px;--dy:-78px;background:#8e24aa
+    + b20 bit big > qr
+    s b20 | --dx:-164px;--dy:-110px;background:#ec407a
+    + b21 bit big > qr
+    s b21 | --dx:-219px;--dy:-129px;background:#e53935
+    + b22 bit big > qr
+    s b22 | --dx:-106px;--dy:-82px;background:#fb8c00
+    + b23 bit big > qr
+    s b23 | --dx:-99px;--dy:-145px;background:#fdd835
+    + b24 bit big > qr
+    s b24 | --dx:-23px;--dy:-164px;background:#43a047
+    + b25 bit big > qr
+    s b25 | --dx:-214px;--dy:-90px;background:#1e88e5
+    + b26 bit big > qr
+    s b26 | --dx:-54px;--dy:-123px;background:#8e24aa
+    + b27 bit big > qr
+    s b27 | --dx:-200px;--dy:-85px;background:#ec407a
+    + b28 bit big > qr
+    s b28 | --dx:-22px;--dy:-75px;background:#e53935
+    + b29 bit big > qr
+    s b29 | --dx:-139px;--dy:-184px;background:#fb8c00
+    t hd | Tasks
+    w 900
+    - r3
+    t dn | › 2 done today
+    say | Every tenth tick this week is a big one too.
+    w 3400
+    - cd
+    t hd | Settings › Preferences
+    say | Too much? Turn the confetti off in Settings.
+    + st card > pg
+    s st | padding:8px 10px;font-size:12.5px
+    + sr row > st
+    s sr | justify-content:space-between;flex-wrap:nowrap
+    + sl > sr | Celebrations
+    + sv btn > sr | On ▾
+    + sx quiet > st | Confetti when you tick, the starfield after the review
+    s sx | font-size:11px;margin-top:2px
+    w 2200
+    o o sv below
+    w 500
+    o o sv below | Off: no confetti. The circle still fills.
+    w 3600
+    - o
+    w 800`,
   "1.283.0#345": `
     cap | Names are hidden from your AI
     say | Why: an AI can help with a plan without knowing who it is about.

@@ -67,6 +67,7 @@ css/60-next-500.css
 css/61-waiting-501.css
 css/62-today-needs-495.css
 css/63-people-509.css
+css/64-tick-fx.css
 # script 1
 js/00-bootstrap/vars-APP_VERSION.js
 js/00-bootstrap/keepFocus.js
@@ -2550,6 +2551,7 @@ js/110-views/vars-actFirstWord.js
 js/110-views/actCtxRank.js
 js/110-views/confetti.js
 js/110-views/cheer.js
+js/110-views/tickFx.js
 js/110-views/actConfetti.js
 js/110-views/actFields.js
 js/110-views/actGoPass.js

@@ -86,6 +86,13 @@ function vaultSettingsParts() {
     PREF.set("sense.on", on ? "1" : "");
     notify(on ? "Offering a context when GroupToDo opens." : "Not sensing where you are.");
   }));
+  /* One switch for every celebration (the review page has the same as a button). */
+  const cheerRow = settingsRow("Celebrations", "Confetti when you tick, the starfield after the review",
+    settingsSelect("Celebrations", [["on", "On"], ["quiet", "No sound"], ["off", "Off"]],
+      PREF.get("review.celebrate", "on"), v => {
+        PREF.set("review.celebrate", v);
+        notify(v === "off" ? "No confetti or starfield." : v === "quiet" ? "Confetti and starfield, without sound." : "Confetti when you tick, and the starfield.");
+      }));
   const placesRow = settingsRow("Saved places", null, btn("Manage", () => { closeModal(); openSenseSetup(); }));
 
   /* GroupToDo */
@@ -145,7 +152,7 @@ function vaultSettingsParts() {
   return {
     sync: settingsGroup("Vault & sync", [memoryRow, folderRow, phoneRow, autoRow, inviteRow]),
     you: settingsGroup("You", [profileRow, hoursRow]),
-    prefs: settingsGroup("Preferences", [clockRow, choreRow, linksRow, askRow, senseRow, placesRow]),
+    prefs: settingsGroup("Preferences", [clockRow, choreRow, linksRow, askRow, senseRow, cheerRow, placesRow]),
     area: areaSettingsSection(),
     importRow,
     app: settingsGroup("GroupToDo", [appRow, langRow, zoneRow, ...updateRows, newsRow]),

@@ -4697,6 +4697,47 @@ var GTD_TEST = (() => {
       bursts().forEach(n => n.remove()); closeDoneToast(); removePage(path); clearMemo(); go("today"); await settle();
     }
   });
+  test("#579 a tick by hand lands: the circle fills, a small burst off it, a big one every 10th this week; un-ticks and bulk ticks stay quiet", async () => {
+    const path = scratchProject("579", [["TODO", "Oil the bike chain"], ["TODO", "Return the drill to Mats"], ["TODO", "Water the fern"]]);
+    const cel = PREF.get("review.celebrate", ""), wk = PREF.get("cheer.week", "");
+    const bursts = () => [...document.querySelectorAll(".confetti")], fx = () => document.querySelectorAll(".tickfx").length;
+    const clear = () => { bursts().forEach(n => n.remove()); document.querySelectorAll(".tickfx, .tickghost").forEach(n => n.remove()); TICK_CHEER_AT = 0; };
+    const [a, b, c] = getPage(path).blocks;
+    const tickOf = blk => document.querySelector(idSel(".task", blk.id, ".tick"));
+    try {
+      PREF.set("review.celebrate", "on"); PREF.set("cheer.week", "");
+      go("next"); await settle();
+      ok(tickOf(a), "the to do is on Next");
+      tickOf(a).click(); await settle();
+      eq(a.state, "DONE", "a tap ticks it off");
+      eq(fx(), 1, "the circle's tick lands");
+      const gh = document.querySelectorAll(".tickghost");
+      eq(gh.length, 1, "the row that left Next is held, ticked, while it fades");
+      eq(gh[0].querySelector(".tick")?.dataset.state, "DONE", "the held row's ring is ticked, not empty");
+      ok(!gh[0].querySelector("[data-id]"), "the held copy has no ids");
+      ok(bursts().length === 1 && !bursts()[0].classList.contains("big"), "a small burst off the circle");
+      clear();
+      const done = tickOf(a);
+      if (done) { done.click(); await settle(); eq(fx() + bursts().length, 0, "an un-tick is quiet"); }
+      clear();
+      const [w, y] = isoWeek(todayISO());
+      PREF.set("cheer.week", y + "-" + w + ":9");
+      tickOf(b).click(); await settle();
+      ok(bursts().some(n => n.classList.contains("big")), "the 10th tick this week is a big burst");
+      clear();
+      setBlockState(path, c, "DONE"); render(); await settle();
+      eq(fx() + bursts().length, 0, "a tick not by hand (bulk, paste, widget) is quiet");
+      setBlockState(path, c, "TODO"); render(); await settle();
+      PREF.set("review.celebrate", "off");
+      tickOf(c).click(); await settle();
+      eq(c.state, "DONE", "ticked with celebrations off");
+      eq(fx(), 1, "the tick still lands with celebrations off");
+      eq(bursts().length, 0, "celebrations off: no confetti");
+    } finally {
+      PREF.set("review.celebrate", cel); PREF.set("cheer.week", wk);
+      clear(); closeDoneToast(); removePage(path); clearMemo(); go("today"); await settle();
+    }
+  });
   test("#380 Review › Actions and Projects: an answer's key number does not cover its name", async () => {
     try {
       for (const sub of ["actions", "projects"]) {
